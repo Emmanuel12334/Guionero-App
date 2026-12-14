@@ -612,6 +612,14 @@ try {
     const r=el.getBoundingClientRect(),s=getComputedStyle(el);
     return{sel,rect:[r.x,r.y,r.width,r.height],display:s.display,position:s.position,flexDirection:s.flexDirection,overflow:s.overflow,background:s.backgroundColor,color:s.color};
   }),selectors);
+  // Paint opens on the board gallery; zoom lives in the ⋯ menu of the whiteboard.
+  const desktopPaintZoomIn=async p=>{
+    await p.locator('#pfGallery').waitFor({state:'visible'});
+    await p.locator('#pfBoardList .pf-board-open').first().click();
+    await p.locator('#pfMore').waitFor({state:'visible'});
+    await p.locator('#pfMore').click();
+    await p.locator('#pfMenu .pf-menu-item',{hasText:'Acercar'}).click();
+  };
   const baselineContext=await browser.newContext(desktopOptions);
   const baselinePage=await baselineContext.newPage(),baselineErrors=[];
   baselinePage.on('pageerror',e=>baselineErrors.push(e.message));
@@ -620,7 +628,7 @@ try {
   assert.deepEqual(baselineErrors,[],'Pre-update desktop baseline runtime errors: '+baselineErrors.join(' | '));
   await baselinePage.locator('#tabPaint').click();
   await baselinePage.waitForFunction(()=>document.querySelector('#panePaint').classList.contains('active'));
-  await baselinePage.locator('#paintZoomIn').click();
+  await desktopPaintZoomIn(baselinePage);
   const baselinePaintTransform=await baselinePage.locator('#paintWorld').evaluate(el=>el.style.transform);
   await baselinePage.locator('#tabNote').click();
   await baselinePage.waitForFunction(()=>document.querySelector('#paneNote').classList.contains('active'));
@@ -651,7 +659,7 @@ try {
   assert.deepEqual(desktopErrors,[],'Desktop runtime errors: '+desktopErrors.join(' | '));
   await desktopPage.locator('#tabPaint').click();
   await desktopPage.waitForFunction(()=>document.querySelector('#panePaint').classList.contains('active'));
-  await desktopPage.locator('#paintZoomIn').click();
+  await desktopPaintZoomIn(desktopPage);
   const updatedPaintTransform=await desktopPage.locator('#paintWorld').evaluate(el=>el.style.transform);
   assert.equal(updatedPaintTransform,baselinePaintTransform,'Desktop Paint mouse zoom changed');
   await desktopPage.locator('#tabNote').click();
