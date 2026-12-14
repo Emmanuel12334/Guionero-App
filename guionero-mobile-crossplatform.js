@@ -403,8 +403,29 @@
       if (event.type === 'pointercancel') {
         shapeContext.putImageData(shapeDrag.before, 0, 0);
       } else {
-        drawShapePreview(event);
-        try { window.GuioneroStudio?.exportState?.(); } catch (_) {}
+        const studio = window.GuioneroStudio;
+        const current = getShapePoint(event);
+        const box = {
+          x: Math.min(shapeDrag.start.x, current.x),
+          y: Math.min(shapeDrag.start.y, current.y),
+          w: Math.abs(current.x - shapeDrag.start.x),
+          h: Math.abs(current.y - shapeDrag.start.y)
+        };
+        if (studio?.addPaintShape && $('panePaint')?.classList.contains('pf-enabled')) {
+          /* En la pizarra la forma es un objeto: se puede mover y cambiar de tamaño después. */
+          shapeContext.putImageData(shapeDrag.before, 0, 0);
+          if (box.w >= 4 || box.h >= 4) {
+            studio.addPaintShape({
+              shape: shapeDrag.tool, ...box,
+              color: $('paintColor')?.value || '#202124',
+              strokeWidth: Math.max(1, Number($('paintSize')?.value) || 5),
+              opacity: Math.max(0.05, Math.min(1, Number($('guioneroMobilePaintShapeOpacity')?.value ?? 100) / 100))
+            }, { undo: false });
+          }
+        } else {
+          drawShapePreview(event);
+          try { studio?.exportState?.(); } catch (_) {}
+        }
       }
       shapeDrag = null;
       event.preventDefault();

@@ -276,3 +276,64 @@ body.android-device.android-keyboard-visible #panePaint.pf-enabled { --pf-under:
   #panePaint.pf-enabled.pf-layers-open #paintWorkarea #paintLayersPanel { top: auto !important; left: 8px !important; right: 8px !important; bottom: calc(8px + var(--pf-under)) !important; width: auto !important; max-height: 62% !important; }
 }
 @media print { #panePaint.pf-enabled .pf-float, #panePaint.pf-enabled .pf-pen-tray, #panePaint.pf-enabled .pf-gallery, #panePaint.pf-enabled .pf-selection-bar { display: none !important; } }
+
+/* ---------- gestos táctiles y pantallas pequeñas ---------- */
+/* El navegador no debe desplazar ni estirar la página al tocar el lienzo: un dedo dibuja o mueve objetos,
+   dos dedos mueven y acercan el lienzo. */
+#panePaint.pf-enabled #paintWorkarea,
+#panePaint.pf-enabled #paintWorkarea #paintViewport,
+#panePaint.pf-enabled #paintWorkarea #paintWorld,
+#panePaint.pf-enabled #paintWorkarea #paintBoard,
+#panePaint.pf-enabled #paintWorkarea #paintCanvas,
+#panePaint.pf-enabled #paintWorkarea .paint-image-object { touch-action: none !important; overscroll-behavior: none; }
+html:has(#panePaint.active.pf-enabled), body:has(#panePaint.active.pf-enabled) { overscroll-behavior: none; }
+#panePaint.pf-enabled .paint-image-object { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#panePaint.pf-enabled .paint-image-object [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+#panePaint.pf-enabled .paint-image-object.paint-object-lifted { filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .22)); }
+#panePaint.pf-enabled .paint-image-object .paint-transform-handle { transform: scale(calc(1 / var(--pf-zoom, 1))); }
+@media (pointer: coarse) {
+  #panePaint.pf-enabled .paint-image-object .paint-transform-handle::before { inset: -12px; }
+}
+.paint-image-object.paint-shape-object { overflow: visible; }
+.paint-shape-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+
+/* Menús, colores y capas no salen de la pantalla: si no caben, se desplazan por dentro. */
+#panePaint.pf-enabled .pf-menu,
+#panePaint.pf-enabled .pf-pop { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+#panePaint.pf-enabled #paintLayersPanel { overscroll-behavior: contain; touch-action: pan-y; }
+
+/* La transparencia de las formas queda encima de la bandeja de lápices. */
+body.guionero-mobile-device #panePaint.pf-enabled .guionero-mobile-shape-options {
+  position: absolute; z-index: 33; bottom: calc(128px + var(--pf-under));
+}
+#panePaint.pf-enabled:not(.pf-drawing) .guionero-mobile-shape-options { display: none !important; }
+
+@media (max-width: 560px) {
+  /* La barra del objeto seleccionado pasa a dos filas en lugar de esconder botones a los lados. */
+  #panePaint.pf-enabled .pf-selection-bar {
+    width: max-content; max-width: calc(100% - 16px); flex-wrap: wrap; justify-content: center; overflow: visible; border-radius: 22px; row-gap: 2px;
+  }
+  #panePaint.pf-enabled .pf-selection-bar .pf-icon-button { min-width: 40px; height: 40px; padding: 0 6px; }
+  #panePaint.pf-enabled .pf-selection-bar .pf-bar-sep { display: none; }
+  #panePaint.pf-enabled .pf-menu { min-width: 0; width: min(300px, calc(100% - 16px)); border-radius: 18px; padding: 6px; }
+  #panePaint.pf-enabled .pf-menu-item { min-height: 42px; font-size: 15px; }
+  .pf-menu-header { padding: 6px 8px 8px; }
+}
+@media (max-width: 380px) {
+  #panePaint.pf-enabled .pf-round { width: 44px; height: 44px; min-width: 44px; }
+  #panePaint.pf-enabled .pf-pill { height: 44px; }
+  #panePaint.pf-enabled .pf-pill .pf-icon-button { min-width: 40px; padding: 0 4px; }
+  #panePaint.pf-enabled .pf-pen-tray { height: 96px; padding: 0 8px; gap: 4px; }
+  .pf-pen-scroller { gap: 2px; }
+  #panePaint.pf-enabled .pf-pen { width: 34px; }
+  .pf-pen svg { width: 30px; height: 78px; transform: translateY(22px); }
+  #panePaint.pf-enabled .pf-color-button { width: 40px; height: 40px; }
+  .pf-color-dot { width: 28px; height: 28px; }
+  #panePaint.pf-enabled .pf-selection-bar .pf-icon-button { min-width: 38px; height: 38px; }
+  .pf-gallery-title { font-size: 30px; }
+}
+@media (max-height: 640px) {
+  #panePaint.pf-enabled .pf-menu-item { min-height: 38px; }
+  #panePaint.pf-enabled .pf-pen-tray { height: 92px; }
+  #panePaint.pf-enabled .pf-selection-bar { bottom: calc(68px + var(--pf-under)); }
+}
