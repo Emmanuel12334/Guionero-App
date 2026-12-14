@@ -151,52 +151,57 @@ async function paintPointerDrag(page, useTouch, from, to) {
   }
 }
 
-async function testPaintText(page, label, useTouch) {
+async function tapOrClick(page, selector, useTouch) {
+  const target = page.locator(selector).first();
+  await target.waitFor({ state: 'visible' });
+  if (useTouch) {
+    await target.scrollIntoViewIfNeeded();
+    const rect = await target.boundingBox();
+    const hit = await page.evaluate(({ sel, x, y }) => {
+      const el = document.querySelector(sel), top = document.elementFromPoint(x, y);
+      const name = n => n ? (n.tagName.toLowerCase() + (n.id ? '#' + n.id : '') + (n.className && typeof n.className === 'string' ? '.' + n.className.trim().split(/\s+/).join('.') : '')) : 'nada';
+      return { ok: !!(el && top && (el === top || el.contains(top))), top: name(top), vw: innerWidth, vh: innerHeight };
+    }, { sel: selector, x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
+    assert.ok(hit.ok, selector + ' no se puede tocar: encima está ' + hit.top + ' (rect ' + JSON.stringify(rect) + ', pantalla ' + hit.vw + 'x' + hit.vh + ')');
+    const cdp = await page.context().newCDPSession(page);
+    try {
+      const point = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ id: 92, ...point }] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    } finally { await cdp.detach(); }
+  } else {
+    await target.click();
+  }
+}
+
+async function openPaintEditor(page, useTouch) {
   await page.locator('#tabPaint').click();
-  if (useTouch) {
-    await page.locator('#androidPaintToolsToggle').waitFor({ state: 'visible' });
-    await touchTap(page, '#androidPaintToolsToggle');
-    await page.waitForFunction(() => document.getElementById('paintToolbar')?.classList.contains('android-paint-tools-open'));
+  // Al abrir Paint la galería se vuelve a dibujar; espera a que termine antes de tocar una tarjeta.
+  await page.waitForTimeout(250);
+  if (await page.locator('#pfGallery').isVisible()) {
+    await tapOrClick(page, '#pfBoardList .pf-board-open', useTouch);
   }
-  const toolbar = page.locator('#paintToolbar');
-  if (await toolbar.evaluate(el => el.classList.contains('paint-toolbar-collapsed'))) await page.locator('#paintToolbarToggle').click();
-  await page.locator('#paintTextBtn').click();
-  if (useTouch) {
-    await page.waitForFunction(() => !document.getElementById('paintToolbar')?.classList.contains('android-paint-tools-open'));
-    assert.equal(await page.locator('#paintTool').inputValue(), 'text', 'Android: la herramienta TEXTO queda seleccionada');
-  }
-  const box = await page.locator('#paintCanvas').boundingBox();
-  assert.ok(box && box.width > 80 && box.height > 50, label + ': canvas Paint visible');
-  const from = { x: box.x + 35, y: box.y + 35 };
-  const to = { x: box.x + 190, y: box.y + 115 };
-  await paintPointerDrag(page, useTouch, from, to);
+  await page.locator('#pfText').waitFor({ state: 'visible' });
+}
+
+async function testPaintText(page, label, useTouch) {
+  await openPaintEditor(page, useTouch);
+  const box = await page.locator('#paintViewport').boundingBox();
+  assert.ok(box && box.width > 80 && box.height > 50, label + ': lienzo Paint visible');
+  await tapOrClick(page, '#pfText', useTouch);
   const textBox = page.locator('.paint-text-object .paint-text-content[contenteditable="true"]').last();
   await textBox.waitFor({ state: 'visible', timeout: 8000 });
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('role')), 'textbox', label + ': cursor focused in new text box');
   await textBox.fill('Primera línea\nSegunda línea');
   await page.evaluate(() => document.activeElement?.blur());
-  if (useTouch) {
-    await touchTap(page, '#androidPaintToolsToggle');
-    await page.waitForFunction(() => document.getElementById('paintToolbar')?.classList.contains('android-paint-tools-open'));
-  }
-  if (useTouch && !(await page.locator('#paintTextAlign').isVisible())) {
-    const diagnostic = await page.evaluate(() => {
-      const el = document.getElementById('paintTextAlign'), chain = [];
-      for (let node = el; node && node.id !== 'panePaint'; node = node.parentElement) {
-        const cs = getComputedStyle(node), rect = node.getBoundingClientRect();
-        chain.push({ id: node.id, cls: node.className?.baseVal || node.className, display: cs.display, visibility: cs.visibility, opacity: cs.opacity, rect: { x: rect.x, y: rect.y, w: rect.width, h: rect.height }, hidden: node.hidden });
-      }
-      return { body: document.body.className, toolbar: document.getElementById('paintToolbar')?.className, align: { display: getComputedStyle(el).display, visibility: getComputedStyle(el).visibility }, chain };
-    });
-    throw new Error('Android: control de alineación no visible: ' + JSON.stringify(diagnostic));
-  }
-  await page.locator('#paintTextAlign').selectOption('center');
-  await page.locator('#paintFontSize').fill('48');
-  await page.locator('#paintFontSize').press('Tab');
-  if (useTouch) {
-    await touchTap(page, '#androidPaintToolsToggle');
-    await page.waitForFunction(() => !document.getElementById('paintToolbar')?.classList.contains('android-paint-tools-open'));
-  }
+  // La barra del elemento seleccionado cambia tamaño y alineación del texto.
+  await page.locator('#pfSelectionBar').waitFor({ state: 'visible' });
+  const sizeBefore = await page.evaluate(() => window.GuioneroStudio.getSelectedPaintObject()?.fontSize);
+  await tapOrClick(page, '#pfSelectionBar [aria-label="Letra más grande"]', useTouch);
+  await page.waitForFunction(before => window.GuioneroStudio.getSelectedPaintObject()?.fontSize > before, sizeBefore);
+  await tapOrClick(page, '#pfSelectionBar [aria-label="Alineación"]', useTouch);
+  await page.waitForFunction(() => window.GuioneroStudio.getSelectedPaintObject()?.align === 'center');
+  const expectedSize = await page.evaluate(() => window.GuioneroStudio.getSelectedPaintObject()?.fontSize);
   const stateBefore = await page.evaluate(() => {
     const state = window.GuioneroStudio.exportState(), board = state.boards.find(b => b.id === state.activeBoard);
     const object = board?.objects.find(o => o.kind === 'text');
@@ -204,7 +209,8 @@ async function testPaintText(page, label, useTouch) {
   });
   assert.ok(stateBefore, label + ': objeto de texto persistido en Paint');
   assert.equal(stateBefore.text, 'Primera línea\nSegunda línea');
-  assert.equal(stateBefore.fontSize, 48);
+  assert.equal(stateBefore.fontSize, expectedSize);
+  assert.ok(expectedSize > sizeBefore, label + ': A+ agranda la letra');
   assert.equal(stateBefore.align, 'center');
   assert.ok(stateBefore.layerExists, label + ': objeto asociado a una capa');
 
@@ -233,7 +239,7 @@ async function testPaintText(page, label, useTouch) {
   assert.ok(restored, label + ': el texto se recupera al abrir el proyecto');
   assert.equal(restored.text, 'Primera línea\nSegunda línea');
   assert.equal(restored.w, stateAfter.w);
-  assert.equal(restored.fontSize, 48);
+  assert.equal(restored.fontSize, expectedSize);
   const png = await page.evaluate(() => window.GuioneroStudio.composePaintBoard());
   assert.ok(png.startsWith('data:image/png;base64,'), label + ': compositor rasteriza el texto a PNG');
   console.log('PASS Paint texto ' + label);

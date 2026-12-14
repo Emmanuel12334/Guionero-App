@@ -182,21 +182,27 @@ const server = http.createServer((req, res) => {
     const nodeAfter = await page.locator('#noteWorld').evaluate(el => el.style.transform);
     assert.notEqual(nodeAfter, nodeBefore, 'Node pinch should update the graph camera');
 
-    // Paint exposes the actual editor, image import, freehand tools and canvas view.
+    // Paint opens on the board gallery, then the free-form board with floating controls.
     await page.locator('#tabPaint').tap();
     await page.waitForFunction(() => document.querySelector('#panePaint').classList.contains('active'));
+    await page.locator('#pfGallery').waitFor({ state: 'visible' });
+    assert.ok(await page.locator('#pfBoardList .pf-board-card').count() >= 1, 'Paint gallery should list at least one board');
+    await page.locator('#pfBoardList .pf-board-open').first().tap();
+    await page.locator('#pfDraw').waitFor({ state: 'visible' });
     assert.ok(await page.locator('#paintCanvas').isVisible());
     const workareaStyle = await page.locator('#paintWorkarea').evaluate(el => getComputedStyle(el).backgroundImage);
     assert.match(workareaStyle, /radial-gradient/i, 'Paint should show its dotted grid');
-    for (const id of ['#guioneroMobilePaintDraw','#guioneroMobilePaintText','#guioneroMobilePaintImage','#guioneroMobilePaintPan','#guioneroMobilePaintGrid','#guioneroMobilePaintShapes']) {
-      assert.ok(await page.locator(id).isVisible(), id + ' must be available in Paint dock');
+    for (const id of ['#pfBack', '#pfUndo', '#pfShare', '#pfMore', '#pfLibrary', '#pfDraw', '#pfText', '#pfAttach', '#pfNewBoard']) {
+      assert.ok(await page.locator(id).isVisible(), id + ' must be available in Paint');
     }
+    assert.equal(await page.locator('#androidPaintDock').isVisible(), false, 'old Paint dock is replaced');
 
-    await page.locator('#guioneroMobilePaintShapes').tap();
-    assert.equal(await page.locator('#guioneroMobilePaintShapeMenu').isVisible(), true);
-    await page.locator('#guioneroMobilePaintShapeMenu [data-paint-shape="rect"]').tap();
+    await page.locator('#pfLibrary').tap();
+    await page.locator('#pfMenu').waitFor({ state: 'visible' });
+    await page.locator('#pfMenu .pf-menu-item', { hasText: 'Rectángulo' }).tap();
     assert.equal(await page.locator('#paintTool').inputValue(), 'rect');
-    assert.ok(await page.locator('#guioneroMobilePaintShapeOpacity').isVisible());
+    assert.ok(await page.locator('#pfPenTray').isVisible(), 'pen tray opens while drawing');
+    assert.ok(await page.locator('#pfDone').isVisible(), 'done button shows while drawing');
 
     // Draw a rectangle on the selected layer and verify that the raster model persists it.
     const canvasRect = await page.locator('#paintCanvas').boundingBox();
@@ -222,21 +228,26 @@ const server = http.createServer((req, res) => {
     assert.ok(drawResult.changed > 0, 'shape gesture should add pixels to the active Paint layer');
     assert.ok(drawResult.hasRasterLayer, 'shape should remain part of the saved editable layer');
 
-    // Grid toggle does not modify the project's objects.
+    // Hiding the dots does not modify the project's objects.
+    await page.locator('#pfDone').tap();
     const objectCountBefore = await page.evaluate(() => {
       const s=window.GuioneroStudio.exportState(),b=s.boards.find(v=>v.id===s.activeBoard);
       return (b.objects||[]).length;
     });
-    await page.locator('#guioneroMobilePaintGrid').tap();
+    await page.locator('#pfMore').tap();
+    await page.locator('#pfMenu .pf-menu-item', { hasText: 'Ocultar puntos' }).tap();
     await page.waitForTimeout(40);
+    assert.ok(await page.locator('#panePaint').evaluate(el => el.classList.contains('pf-no-dots')));
     const objectCountAfter = await page.evaluate(() => {
       const s=window.GuioneroStudio.exportState(),b=s.boards.find(v=>v.id===s.activeBoard);
       return (b.objects||[]).length;
     });
     assert.equal(objectCountAfter, objectCountBefore, 'Grid visibility must not alter Paint objects');
+    await page.locator('#pfMore').tap();
+    await page.locator('#pfMenu .pf-menu-item', { hasText: 'Mostrar puntos' }).tap();
 
     assert.deepEqual(runtimeErrors, [], 'iOS WebKit mobile run should not log uncaught page errors');
-    console.log('PASS iOS WebKit mobile shell, Script toolbar, Node touch camera, Paint dock/grid/shapes');
+    console.log('PASS iOS WebKit mobile shell, Script toolbar, Node touch camera, Paint gallery/board/shapes');
   } finally {
     await context.close();
     await browser.close();

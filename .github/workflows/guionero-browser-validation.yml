@@ -32,6 +32,8 @@ jobs:
           node --check guionero-config.js
           node --check guionero-google-drive.js
           node --check tests/google-drive-sync.cjs
+          node --check guionero-paint-freeform.js
+          node --check tests/paint-freeform.cjs
       - name: Run Script Enter desktop, Android and iPhone tests
         run: node tests/script-enter-flow.cjs
       - name: Run Script format conversion desktop, Android and iPhone tests
@@ -45,6 +47,16 @@ jobs:
       - name: Run Google Drive auto-save tests (simulated Google)
         timeout-minutes: 5
         run: node tests/google-drive-sync.cjs
+      - name: Run Paint whiteboard tests (gallery, pens, notes, send to Node)
+        if: ${{ !cancelled() }}
+        run: node tests/paint-freeform.cjs
+      - name: Upload Paint screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: paint-screenshots
+          path: test-results/paint
+          if-no-files-found: ignore
 
   windows-script-enter:
     runs-on: windows-latest
