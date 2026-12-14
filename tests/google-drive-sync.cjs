@@ -1,0 +1,264 @@
+'use strict';
+// Prueba el guardado automático en Google Drive con un Google falso:
+// el inicio de sesión (GIS) y la API de Drive se simulan aquí, así que no hace falta una cuenta real.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { chromium, devices } = require('playwright');
+
+const root = path.resolve(__dirname, '..');
+const PORT = 4177;
+const ORIGIN = 'http://127.0.0.1:' + PORT;
+const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+const server = http.createServer((req, res) => {
+  const pathname = decodeURIComponent(new URL(req.url, ORIGIN).pathname);
+  const relative = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+  const file = path.resolve(root, relative);
+  if (!file.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404).end('Not found'); return; }
+    res.writeHead(200, { 'content-type': mime[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
+    res.end(data);
+  });
+});
+
+const SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const FAKE_GIS = `window.google={accounts:{oauth2:{
+  initTokenClient(cfg){return{requestAccessToken(){
+    window.__fakeGisRequests=(window.__fakeGisRequests||0)+1;
+    if(cfg.client_id!=='1234-prueba.apps.googleusercontent.com'){cfg.error_callback&&cfg.error_callback({type:'unknown',message:'client id'});return;}
+    setTimeout(()=>cfg.callback({access_token:'fake-token',expires_in:3600,scope:'${SCOPE}'}),20);
+  }};},
+  revoke(token,done){window.__fakeGisRevoked=token;done&&done();}
+}}};`;
+
+/* ---------- Drive falso ---------- */
+class FakeDrive {
+  constructor() { this.files = new Map(); this.next = 1; this.requests = []; }
+  create(meta, content) {
+    const id = 'file' + this.next++;
+    const file = { id, name: meta.name, mimeType: meta.mimeType || 'application/json', parents: meta.parents || [], appProperties: { ...(meta.appProperties || {}) }, content: content ?? null, version: 1, modifiedTime: new Date().toISOString(), trashed: false };
+    this.files.set(id, file);
+    return file;
+  }
+  touch(file) { file.version += 1; file.modifiedTime = new Date(Date.now() + 1000).toISOString(); }
+  meta(file) { const { content, ...rest } = file; return { ...rest, version: String(file.version) }; }
+  projects() { return [...this.files.values()].filter(f => f.appProperties.guioneroApp === '1'); }
+  folders() { return [...this.files.values()].filter(f => f.mimeType === 'application/vnd.google-apps.folder'); }
+  query(q) {
+    let list = [...this.files.values()].filter(f => !f.trashed);
+    const name = q.match(/name='((?:[^'\\]|\\.)*)'/); if (name) list = list.filter(f => f.name === name[1].replace(/\\(.)/g, '$1'));
+    if (q.includes("mimeType='application/vnd.google-apps.folder'")) list = list.filter(f => f.mimeType === 'application/vnd.google-apps.folder');
+    for (const m of q.matchAll(/appProperties has \{ key='([^']+)' and value='([^']*)' \}/g)) list = list.filter(f => f.appProperties[m[1]] === m[2]);
+    const parent = q.match(/'([^']+)' in parents/); if (parent) list = list.filter(f => f.parents.includes(parent[1]));
+    return list.sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime));
+  }
+  handle(method, url, headers, body) {
+    this.requests.push(method + ' ' + url.pathname);
+    if (headers.authorization !== 'Bearer fake-token') return [401, { error: { message: 'Invalid Credentials' } }];
+    const p = url.pathname;
+    if (method === 'GET' && p === '/drive/v3/about') return [200, { user: { emailAddress: 'prueba@example.com', displayName: 'Prueba' } }];
+    if (method === 'GET' && p === '/drive/v3/files') return [200, { files: this.query(url.searchParams.get('q') || '').map(f => this.meta(f)) }];
+    if (method === 'POST' && p === '/drive/v3/files') return [200, this.meta(this.create(JSON.parse(body), null))];
+    let m = p.match(/^\/drive\/v3\/files\/([^/]+)$/);
+    if (m) {
+      const file = this.files.get(decodeURIComponent(m[1]));
+      if (!file) return [404, { error: { message: 'File not found' } }];
+      if (method === 'GET' && url.searchParams.get('alt') === 'media') return [200, file.content, true];
+      if (method === 'GET') return [200, this.meta(file)];
+      if (method === 'PATCH') { const meta = JSON.parse(body); Object.assign(file.appProperties, meta.appProperties || {}); if (meta.name) file.name = meta.name; this.touch(file); return [200, this.meta(file)]; }
+    }
+    const boundary = (headers['content-type'] || '').match(/boundary=(.+)$/)?.[1];
+    const parts = boundary ? body.split('--' + boundary).slice(1, -1).map(part => part.slice(part.indexOf('\r\n\r\n') + 4).replace(/\r\n$/, '')) : [];
+    if (method === 'POST' && p === '/upload/drive/v3/files') return [200, this.meta(this.create(JSON.parse(parts[0]), parts[1]))];
+    m = p.match(/^\/upload\/drive\/v3\/files\/([^/]+)$/);
+    if (method === 'PATCH' && m) {
+      const file = this.files.get(decodeURIComponent(m[1]));
+      if (!file) return [404, { error: { message: 'File not found' } }];
+      const meta = JSON.parse(parts[0]);
+      if (meta.name) file.name = meta.name;
+      Object.assign(file.appProperties, meta.appProperties || {});
+      file.content = parts[1];
+      this.touch(file);
+      return [200, this.meta(file)];
+    }
+    return [400, { error: { message: 'Fake Drive: ruta no simulada ' + method + ' ' + p } }];
+  }
+}
+
+const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PATCH, OPTIONS' };
+async function newPage(browser, fake, options = {}) {
+  const context = await browser.newContext(options);
+  await context.addInitScript(() => {
+    window.GUIONERO_CONFIG = { googleClientId: '1234-prueba.apps.googleusercontent.com', googleDriveIdleMs: 300, googleDriveMaxWaitMs: 1500, googleDriveCheckMs: 600000 };
+  });
+  await context.route('https://accounts.google.com/**', route => {
+    if (new URL(route.request().url()).pathname === '/gsi/client') return route.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_GIS });
+    return route.fulfill({ status: 404, body: '' });
+  });
+  await context.route('https://www.googleapis.com/**', route => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    const [status, payload, raw] = fake.handle(request.method(), new URL(request.url()), request.headers(), request.postData() || '');
+    return route.fulfill({ status, headers: { ...cors, 'content-type': 'application/json; charset=utf-8' }, body: raw ? payload : JSON.stringify(payload) });
+  });
+  const page = await context.newPage();
+  page.on('pageerror', err => console.error('pageerror:', err.message));
+  await page.goto(ORIGIN + '/', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => !!window.GuioneroStudio && !!window.GuioneroProjectLibraryAPI && !!window.GuioneroGoogleDrive);
+  await page.evaluate(() => window.GuioneroProjectLibraryAPI.ready());
+  return { context, page };
+}
+const driveState = page => page.evaluate(() => window.GuioneroGoogleDrive.state());
+const waitState = (page, value, timeout = 10000) => page.waitForFunction(v => window.GuioneroGoogleDrive.state() === v, value, { timeout });
+async function waitFor(check, message, timeout = 10000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) { if (await check()) return; await new Promise(r => setTimeout(r, 100)); }
+  assert.fail(message);
+}
+async function typeInScript(page, text) {
+  await page.locator('#tabScript').click();
+  const line = page.locator('#script .script-line').last();
+  await line.click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(text);
+}
+function changeRemote(fake, fileId, title) {
+  const file = fake.files.get(fileId);
+  const project = JSON.parse(file.content);
+  project.title = title;
+  project.localState.title = title;
+  file.content = JSON.stringify(project);
+  fake.touch(file);
+}
+
+async function desktopFlow(browser) {
+  const fake = new FakeDrive();
+  const { context, page } = await newPage(browser, fake, { viewport: { width: 1280, height: 900 } });
+  try {
+    assert.equal(await driveState(page), 'off', 'Drive empieza desactivado');
+    assert.equal(fake.requests.length, 0, 'No se contacta Google antes de activar Drive');
+
+    // Conectar: crea la carpeta y sube el proyecto abierto.
+    await page.locator('#googleDriveBtn').click();
+    await page.locator('#gdriveConnectBtn').click();
+    await waitState(page, 'saved');
+    const activeId = await page.evaluate(() => window.GuioneroProjectLibraryAPI.activeId());
+    assert.equal(fake.folders().length, 1, 'Se crea una carpeta');
+    assert.equal(fake.folders()[0].name, 'Guionero');
+    assert.equal(fake.projects().length, 1, 'Se sube un archivo');
+    const file = fake.projects()[0];
+    assert.equal(file.appProperties.guioneroProjectId, activeId);
+    assert.deepEqual(file.parents, [fake.folders()[0].id]);
+    assert.ok(file.name.endsWith('.guionero'));
+
+    // Cada cambio se sube solo.
+    await typeInScript(page, 'HOLA DRIVE');
+    await waitFor(() => (fake.files.get(file.id).content || '').includes('HOLA DRIVE'), 'El texto escrito se sube a Drive');
+    await waitState(page, 'saved');
+    assert.equal(fake.projects().length, 1, 'Se actualiza el mismo archivo, no se crean copias');
+
+    // Otro dispositivo guardó una versión más nueva y este no tiene cambios: se ofrece abrirla.
+    changeRemote(fake, file.id, 'Version desde el telefono');
+    await page.evaluate(() => window.GuioneroGoogleDrive.syncNow());
+    await page.locator('[data-drive-choice="drive"]').click();
+    await page.waitForFunction(() => document.getElementById('mainTitle').value === 'Version desde el telefono');
+    await waitState(page, 'saved');
+    assert.equal(await page.evaluate(() => window.GuioneroProjectLibraryAPI.activeId()), activeId, 'Se actualiza el mismo proyecto');
+
+    // Cambios en los dos lados: no se sobrescribe nada hasta que la persona elige.
+    changeRemote(fake, file.id, 'Otra version remota');
+    await typeInScript(page, ' LOCAL');
+    await waitState(page, 'conflict');
+    assert.ok(!fake.files.get(file.id).content.includes('LOCAL'), 'No se sobrescribe Drive sin preguntar');
+    await page.locator('#googleDriveBtn').click();
+    await page.locator('#gdriveSyncNowBtn').click();
+    await page.locator('[data-drive-choice="local"]').click();
+    await waitFor(() => fake.files.get(file.id).content.includes('LOCAL'), 'Al elegir, se guarda la versión de este navegador');
+    await waitState(page, 'saved');
+
+    // El permiso de Google caduca: el botón pide reconectar y un toque lo arregla.
+    await page.evaluate(() => { const raw = JSON.parse(localStorage.getItem('guionero_gdrive_token_v1')); raw.expires_at = Date.now() - 1000; localStorage.setItem('guionero_gdrive_token_v1', JSON.stringify(raw)); });
+    await typeInScript(page, ' TRAS RECONECTAR');
+    await waitState(page, 'reconnect');
+    await page.locator('#googleDriveBtn').click();
+    await waitFor(() => fake.files.get(file.id).content.includes('TRAS RECONECTAR'), 'Después de reconectar, se suben los cambios pendientes');
+    await waitState(page, 'saved');
+
+    // Desconectar no borra nada y deja de subir.
+    await page.locator('#googleDriveBtn').click();
+    await page.locator('[data-drive-choice="disconnect"]').click();
+    assert.equal(await driveState(page), 'off');
+    const before = fake.requests.length;
+    await typeInScript(page, ' SIN DRIVE');
+    await page.waitForTimeout(2000);
+    assert.equal(fake.requests.length, before, 'Desconectado, no se contacta Drive');
+    console.log('OK: Google Drive · escritorio (conectar, subir cambios, versión más nueva, conflicto, reconectar, desconectar)');
+    return { fake, fileId: file.id };
+  } finally { await context.close(); }
+}
+
+async function secondDeviceFlow(browser, fake, fileId) {
+  const { context, page } = await newPage(browser, fake, { viewport: { width: 1280, height: 900 } });
+  try {
+    await page.locator('#googleDriveBtn').click();
+    await page.locator('#gdriveConnectBtn').click();
+    await waitState(page, 'saved');
+    const remoteTitle = JSON.parse(fake.files.get(fileId).content).title;
+    await page.locator('#googleDriveBtn').click();
+    await page.locator('[data-drive-choice="open"]').click();
+    await page.locator('[data-drive-file-id="' + fileId + '"]').click();
+    // Diálogo de la biblioteca: importar (y guardar el actual si lo pide).
+    const end = Date.now() + 15000;
+    while (Date.now() < end) {
+      if (await page.evaluate(t => document.getElementById('mainTitle').value === t, remoteTitle)) break;
+      const confirm = page.locator('.guionero-project-dialog button.primary');
+      if (await confirm.count() && await confirm.first().isVisible()) await confirm.first().click();
+      await page.waitForTimeout(150);
+    }
+    await page.waitForFunction(t => document.getElementById('mainTitle').value === t, remoteTitle);
+    await waitState(page, 'saved');
+    const newId = await page.evaluate(() => window.GuioneroProjectLibraryAPI.activeId());
+    assert.equal(fake.files.get(fileId).appProperties.guioneroProjectId, newId, 'El archivo de Drive queda unido al guion abierto en este dispositivo');
+    const count = fake.projects().length;
+    await typeInScript(page, ' DESDE EL SEGUNDO');
+    await waitFor(() => fake.files.get(fileId).content.includes('DESDE EL SEGUNDO'), 'El segundo dispositivo actualiza el mismo archivo');
+    assert.equal(fake.projects().length, count, 'No se crea un archivo duplicado');
+    console.log('OK: Google Drive · abrir un guion de Drive en otro dispositivo');
+  } finally { await context.close(); }
+}
+
+async function phoneFlow(browser) {
+  const fake = new FakeDrive();
+  const { context, page } = await newPage(browser, fake, { ...devices['Pixel 7'] });
+  try {
+    await page.locator('#mobileMenuBtn').tap();
+    const drive = page.locator('#googleDriveBtn');
+    await drive.waitFor({ state: 'visible', timeout: 8000 });
+    const box = await drive.boundingBox();
+    assert.ok(box.height >= 40, 'El botón de Drive se puede tocar en el teléfono: ' + JSON.stringify(box));
+    await drive.tap();
+    const dialog = page.locator('.gdrive-dialog');
+    await dialog.waitFor({ state: 'visible' });
+    const fit = await page.evaluate(() => { const r = document.querySelector('.gdrive-dialog').getBoundingClientRect(); return { left: r.left, right: r.right, width: innerWidth, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
+    assert.ok(fit.left >= 0 && fit.right <= fit.width + 1 && fit.overflow <= 2, 'La ventana de Drive cabe en el teléfono: ' + JSON.stringify(fit));
+    await page.locator('#gdriveConnectBtn').tap();
+    await waitState(page, 'saved');
+    assert.equal(fake.projects().length, 1);
+    console.log('OK: Google Drive · teléfono Android');
+  } finally { await context.close(); }
+}
+
+(async () => {
+  await new Promise(resolve => server.listen(PORT, '127.0.0.1', resolve));
+  const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+  try {
+    const { fake, fileId } = await desktopFlow(browser);
+    await secondDeviceFlow(browser, fake, fileId);
+    await phoneFlow(browser);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+})().catch(err => { console.error(err); process.exit(1); });
