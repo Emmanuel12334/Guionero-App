@@ -108,7 +108,9 @@ async function run(browserType, options, label, { cdp }) {
       }, { key: c.key, n: before[c.key] }, { timeout: 4000 }).catch(() => {});
       const after = await counts(page);
       assert.equal(after[c.key], before[c.key] + 1, label + ': un toque en ' + c.name + ' crea el nodo ' + JSON.stringify({ before, after }));
+      await page.locator('#nodeAddMenu').waitFor({ state: 'hidden', timeout: 2000 }).catch(() => {});
       assert.equal(await page.locator('#nodeAddMenu').isVisible(), false, label + ': el menú se cierra después de crear ' + c.name);
+      assert.equal(await page.locator('#noteAddNode').isVisible(), false, label + ': las opciones de Node se cierran para dejar ver el nodo nuevo');
       await closeInspectorIfOpen(page);
       const seen = await page.evaluate(key => {
         const s = window.GuioneroStudio.exportState();
@@ -172,6 +174,8 @@ async function run(browserType, options, label, { cdp }) {
     const ids = await page.evaluate(() => { const s = window.GuioneroStudio.exportState(); return { image: s.images[0].id, page: s.pages[s.pages.length - 1].id }; });
     await page.locator('#noteArrangePages').evaluate(el => el.click());
     await page.locator('#noteFit').evaluate(el => el.click());
+    // Bajar la vista para que los conectores no queden bajo el botón de opciones.
+    await page.evaluate(() => { const s = window.GuioneroStudio.exportState(); s.camera = { zoom: Math.max(.55, s.camera?.zoom || .8), pan: { x: (s.camera?.pan?.x || 0) + 20, y: (s.camera?.pan?.y || 0) + 90 } }; window.GuioneroStudio.importState(s, { notifyCloud: false }); });
     await page.waitForTimeout(150);
     const outPort = page.locator(`.node-port[data-node-id="${ids.image}"]`).first();
     const inPort = page.locator(`.node-port[data-node-id="${ids.page}"].port-image`).first();
