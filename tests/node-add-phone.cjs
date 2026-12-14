@@ -109,6 +109,16 @@ async function run(browserType, options, label, { cdp }) {
       const after = await counts(page);
       assert.equal(after[c.key], before[c.key] + 1, label + ': un toque en ' + c.name + ' crea el nodo ' + JSON.stringify({ before, after }));
       assert.equal(await page.locator('#nodeAddMenu').isVisible(), false, label + ': el menú se cierra después de crear ' + c.name);
+      await closeInspectorIfOpen(page);
+      const seen = await page.evaluate(key => {
+        const s = window.GuioneroStudio.exportState();
+        const list = { pages: s.pages, images: s.images, backgrounds: s.backgrounds, merges: s.utilityNodes || [] }[key];
+        const id = list[list.length - 1].id, el = document.querySelector('[data-node-id="' + id + '"]'), w = document.getElementById('noteCanvasWrap').getBoundingClientRect();
+        if (!el) return { id, missing: true };
+        const r = el.getBoundingClientRect(), cx = r.left + Math.min(r.width, 60) / 2, cy = r.top + Math.min(r.height, 40) / 2;
+        return { id, inView: cx >= w.left && cx <= w.right && cy >= w.top && cy <= w.bottom, rect: [Math.round(r.left), Math.round(r.top)], wrap: [Math.round(w.left), Math.round(w.top), Math.round(w.width), Math.round(w.height)] };
+      }, c.key);
+      assert.ok(seen.inView, label + ': el nodo nuevo de ' + c.name + ' aparece en la parte visible ' + JSON.stringify(seen));
       await shot('creado-' + c.name.toLowerCase());
      } catch (error) {
       problems.push(error.message.split('\n')[0]);
@@ -147,6 +157,8 @@ async function run(browserType, options, label, { cdp }) {
     await closeInspectorIfOpen(page);
     const content = page.locator('#noteToolbarContent');
     if (await content.count() && await content.evaluate(el => el.hidden)) await page.locator('#noteToolbarToggle').tap();
+    assert.equal(await page.locator('#noteOpenProject').isVisible(), false, label + ': Importar proyecto ya no está en Node');
+    assert.equal(await page.locator('#noteExport').isVisible(), false, label + ': Exportar proyecto ya no está en Node');
     await page.locator('#noteImport').scrollIntoViewIfNeeded();
     const beforeImport = await counts(page);
     console.log('DIAG ' + label + ' importar: ' + JSON.stringify(await whatIsOver(page, '#noteImport')) + ' ' + JSON.stringify(await whatIsOver(page, '#noteToolbarContent')));
@@ -158,6 +170,7 @@ async function run(browserType, options, label, { cdp }) {
     // Conectar la imagen a una página tocando los dos conectores.
     if (!(await content.evaluate(el => el.hidden))) await page.locator('#noteToolbarToggle').tap();
     const ids = await page.evaluate(() => { const s = window.GuioneroStudio.exportState(); return { image: s.images[0].id, page: s.pages[s.pages.length - 1].id }; });
+    await page.locator('#noteArrangePages').evaluate(el => el.click());
     await page.locator('#noteFit').evaluate(el => el.click());
     await page.waitForTimeout(150);
     const outPort = page.locator(`.node-port[data-node-id="${ids.image}"]`).first();
