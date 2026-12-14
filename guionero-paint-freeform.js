@@ -794,7 +794,7 @@
   };
   viewport.addEventListener('pointerup', endPointer, true);
   viewport.addEventListener('pointercancel', endPointer, true);
-  window.addEventListener('pointerup', event => { if (event.pointerType === 'touch' && !viewport.contains(event.target)) endPointer(event); }, true);
+  window.addEventListener('pointerup', event => { if (event.pointerType === 'touch' && !(event.target instanceof Node && viewport.contains(event.target))) endPointer(event); }, true);
 
   /* Que el navegador no desplace ni estire la página mientras se toca el lienzo
      (en iPhone, dibujar hacia abajo arrastraba toda la aplicación). */

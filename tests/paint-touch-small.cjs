@@ -56,15 +56,15 @@ const oneFingerDrag = (from, to, { hold = 0 } = {}) => [
   { type: 'touchEnd' }
 ];
 
-async function assertInside(page, selector, label) {
-  const info = await page.evaluate(sel => {
+async function assertInside(page, selector, label, hasText = '') {
+  const info = await page.evaluate(({ sel, hasText }) => {
     const tabs = document.querySelector('.studio-tabs');
     const tabsTop = tabs && getComputedStyle(tabs).position === 'fixed' ? tabs.getBoundingClientRect().top : innerHeight;
-    return [...document.querySelectorAll(sel)].filter(n => n.getClientRects().length).map(n => {
+    return [...document.querySelectorAll(sel)].filter(n => n.getClientRects().length && (!hasText || n.textContent.includes(hasText))).map(n => {
       const r = n.getBoundingClientRect();
       return { name: n.getAttribute('aria-label') || n.textContent.trim().slice(0, 30), l: r.left, r: r.right, t: r.top, b: r.bottom, vw: innerWidth, bottom: Math.min(innerHeight, tabsTop) };
     });
-  }, selector);
+  }, { sel: selector, hasText });
   assert.ok(info.length, label + ': hay elementos visibles para ' + selector);
   for (const x of info) {
     assert.ok(x.l >= -1 && x.r <= x.vw + 1 && x.t >= -1 && x.b <= x.bottom + 1, label + ': "' + x.name + '" se sale de la pantalla ' + JSON.stringify(x));
@@ -95,7 +95,7 @@ async function run(browserType, options, label, { cdp }) {
     await page.locator('#pfMenu').waitFor({ state: 'visible' });
     await page.locator('#pfMenu .pf-menu-item:has-text("Eliminar")').scrollIntoViewIfNeeded();
     await assertInside(page, '#pfMenu', label + ' menú de la tarjeta');
-    await assertInside(page, '#pfMenu .pf-menu-item:has-text("Eliminar")', label + ' Eliminar en el menú de la tarjeta');
+    await assertInside(page, '#pfMenu .pf-menu-item', label + ' Eliminar en el menú de la tarjeta', 'Eliminar');
     await shot('1-menu-tarjeta');
     await page.keyboard.press('Escape');
     await page.locator('#pfBoardList .pf-board-open').first().tap();
