@@ -106,8 +106,23 @@ async function run(browserType, options, label, { tapKind, dragKind, pinch }) {
       return b.layers.map(l => l.data || '').join('|') !== blank;
     }, blankData, { timeout: 5000 });
     await shot('2-dibujando');
+    await page.evaluate(() => {
+      window.__pfDebug = [];
+      const done = document.getElementById('pfDone');
+      ['pointerdown', 'pointerup', 'pointercancel', 'click', 'touchstart', 'touchend'].forEach(type =>
+        done.addEventListener(type, e => window.__pfDebug.push(type + (e.defaultPrevented ? '(prevented)' : '')), true));
+    });
     await tap(page, '#pfDone', tapKind);
-    await page.locator('#pfPenTray').waitFor({ state: 'hidden' });
+    try {
+      await page.locator('#pfPenTray').waitFor({ state: 'hidden', timeout: 4000 });
+    } catch (error) {
+      const info = await page.evaluate(() => {
+        const r = document.getElementById('pfDone').getBoundingClientRect();
+        const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return { events: window.__pfDebug, view: window.GuioneroPaintFreeform.getView(), top: top && (top.id || top.className), mode: document.getElementById('paintMode').value };
+      });
+      throw new Error(label + ': el botón ✓ no cerró la bandeja de lápices ' + JSON.stringify(info));
+    }
     assert.equal(await page.locator('#paintMode').inputValue(), 'select', label + ': al terminar se vuelve a seleccionar');
 
     // 4. Nota adhesiva y tabla desde el clip.
