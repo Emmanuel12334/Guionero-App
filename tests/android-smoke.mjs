@@ -321,7 +321,8 @@ try {
 
   const initialPaintTheme=await page.locator('body').getAttribute('data-theme');
   const paintExportCheck=async()=>page.evaluate(async()=>{
-    const board=document.querySelector('#paintBoard'),view=getComputedStyle(board).backgroundColor;
+    // En la pizarra nueva el papel blanco es el área de trabajo; la hoja de dibujo es transparente encima.
+    const paper=document.querySelector('#paintWorkarea'),view=getComputedStyle(paper).backgroundColor;
     const state=window.GuioneroStudio.exportState(),active=state.boards.find(b=>b.id===state.activeBoard);
     const [full,layer]=await Promise.all([
       window.GuioneroStudio.composePaintBoard(),
