@@ -63,7 +63,7 @@ async function openAddMenu(page, label) {
   await page.waitForTimeout(120);
 }
 
-async function run(browserType, options, label) {
+async function run(browserType, options, label, { cdp }) {
   const browser = await browserType.launch({ headless: true });
   const context = await browser.newContext(options);
   const page = await context.newPage();
@@ -119,12 +119,37 @@ async function run(browserType, options, label) {
      }
     }
 
+    // Un dedo real se mueve un poco al tocar. Un toque con ese pequeño movimiento sobre la opción también crea el nodo.
+    if (cdp) {
+      try {
+        await openAddMenu(page, label);
+        const b = await page.locator('#noteAddPageChoice').boundingBox();
+        const from = { x: b.x + 30, y: b.y + b.height / 2 };
+        const before = await counts(page);
+        const session = await page.context().newCDPSession(page);
+        try {
+          await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ id: 5, x: from.x, y: from.y }] });
+          for (const dx of [4, 8, 12]) await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ id: 5, x: from.x + dx, y: from.y + dx / 4 }] });
+          await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        } finally { await session.detach(); }
+        await page.waitForFunction(n => window.GuioneroStudio.exportState().pages.length === n + 1, before.pages, { timeout: 3000 }).catch(() => {});
+        const after = await counts(page);
+        assert.equal(after.pages, before.pages + 1, label + ': un toque con el dedo un poco movido sobre Página crea el nodo ' + JSON.stringify({ before, after }));
+        await shot('toque-movido');
+      } catch (error) {
+        problems.push(error.message.split('\n')[0]);
+        console.log('PROBLEMA ' + label + ': ' + problems[problems.length - 1]);
+        await page.evaluate(() => { const m = document.getElementById('nodeAddMenu'); if (m) m.hidden = true; });
+      }
+    }
+
     // El botón "＋ Importar imagen" de las opciones también crea un nodo de imagen.
     await closeInspectorIfOpen(page);
     const content = page.locator('#noteToolbarContent');
     if (await content.count() && await content.evaluate(el => el.hidden)) await page.locator('#noteToolbarToggle').tap();
     await page.locator('#noteImport').scrollIntoViewIfNeeded();
     const beforeImport = await counts(page);
+    console.log('DIAG ' + label + ' importar: ' + JSON.stringify(await whatIsOver(page, '#noteImport')) + ' ' + JSON.stringify(await whatIsOver(page, '#noteToolbarContent')));
     const chooser = page.waitForEvent('filechooser', { timeout: 4000 });
     await page.locator('#noteImport').tap({ timeout: 4000 });
     await (await chooser).setFiles({ name: 'foto-2.png', mimeType: 'image/png', buffer: PNG });
@@ -158,11 +183,11 @@ async function run(browserType, options, label) {
   await new Promise(resolve => server.listen(4177, '127.0.0.1', resolve));
   let failed = false;
   try {
-    for (const [type, opts, label] of [
-      [chromium, { ...devices['Pixel 5'], viewport: { width: 360, height: 640 } }, 'Android 360'],
-      [webkit, { ...devices['iPhone SE'] }, 'iPhone SE']
+    for (const [type, opts, label, arguments_cdp] of [
+      [chromium, { ...devices['Pixel 5'], viewport: { width: 360, height: 640 } }, 'Android 360', true],
+      [webkit, { ...devices['iPhone SE'] }, 'iPhone SE', false]
     ]) {
-      try { await run(type, opts, label); } catch (error) { failed = true; console.error('FAIL ' + label + ':', error.message); }
+      try { await run(type, opts, label, { cdp: arguments_cdp }); } catch (error) { failed = true; console.error('FAIL ' + label + ':', error.message.split('\n').slice(0, 14).join('\n')); }
     }
   } finally {
     await new Promise(resolve => server.close(resolve));
