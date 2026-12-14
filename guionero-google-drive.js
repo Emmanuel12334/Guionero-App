@@ -4,6 +4,8 @@
  * - Google Identity Services (GIS) entrega un permiso temporal (1 hora) con el alcance drive.file,
  *   que solo deja ver y cambiar los archivos que crea Guionero.
  * - Cada proyecto se guarda como un archivo .guionero dentro de una carpeta de Drive (por defecto «Guionero»).
+ *   Se suben todos los guiones de la biblioteca, no solo el que está abierto.
+ * - Cuando el permiso caduca, el siguiente toque en la página lo renueva solo (la ventana de Google se abre y se cierra).
  * - El almacenamiento local del navegador sigue siendo el guardado principal; Drive es una copia que se
  *   actualiza sola unos segundos después de cada cambio.
  * - Antes de subir, se compara la versión de Drive con la última que subió este navegador. Si otro
@@ -28,6 +30,8 @@
   const IDLE_MS = numberSetting('googleDriveIdleMs', 6000);
   const MAX_WAIT_MS = numberSetting('googleDriveMaxWaitMs', 45000);
   const CHECK_EVERY_MS = numberSetting('googleDriveCheckMs', 120000);
+  const OTHERS_EVERY_MS = numberSetting('googleDriveOthersMs', 10 * 60 * 1000);
+  const RENEW_PAUSE_MS = numberSetting('googleDriveRenewPauseMs', 15 * 60 * 1000);
   const CLIENT_ID_PATTERN = /^[\w.-]+\.apps\.googleusercontent\.com$/i;
 
   const button = $('googleDriveBtn');
@@ -81,7 +85,7 @@
     let title = 'Guardar automáticamente en Google Drive';
     if (next === 'saved' && lastSavedAt) title = 'Guardado en Google Drive a las ' + new Date(lastSavedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     else if (next === 'pending') title = 'Hay cambios que se subirán a Google Drive en unos segundos';
-    else if (next === 'reconnect') title = 'Google pide confirmar el acceso otra vez. Tus cambios siguen guardados en este navegador.';
+    else if (next === 'reconnect') title = 'Google pide renovar el permiso. Toca la página o este botón. Tus cambios siguen guardados en este navegador.';
     else if (next === 'conflict') title = 'Google Drive tiene una versión distinta de este guion. Toca para decidir qué hacer.';
     else if (next === 'offline') title = 'Sin conexión. Se subirá a Drive cuando vuelva Internet.';
     if (detail) title += '. ' + detail;
@@ -338,7 +342,7 @@ body.guionero-mobile-device #googleDriveBtn{min-height:44px}
   }
 
   /* ---------- Sincronización ---------- */
-  let busy = false, rerun = null, idleTimer = null, maxTimer = null, lastCheckAt = 0, reconnectToastShown = false;
+  let busy = false, rerun = null, idleTimer = null, maxTimer = null, lastCheckAt = 0, reconnectToastShown = false, lastOthersAt = 0;
   const postponed = new Set(); // projectId:version de Drive que el usuario decidió revisar después
 
   function clearTimers() { clearTimeout(idleTimer); clearTimeout(maxTimer); idleTimer = maxTimer = null; }
@@ -381,6 +385,7 @@ body.guionero-mobile-device #googleDriveBtn{min-height:44px}
         lastCheckAt = Date.now();
         await api.ready();
         await syncActiveProject(api, reason);
+        await syncOtherProjects(api, reason);
       } catch (err) { handleError(err); }
     });
   }
@@ -428,13 +433,63 @@ body.guionero-mobile-device #googleDriveBtn{min-height:44px}
     }
     // Drive cambió desde la última vez que este navegador lo vio.
     const key = projectId + ':' + remote.version;
-    const quiet = reason === 'change' || reason === 'check' || reason === 'hidden' || reason === 'online';
+    const quiet = reason === 'change' || reason === 'check' || reason === 'hidden' || reason === 'online' || reason === 'renew';
     if (quiet || (postponed.has(key) && reason !== 'user')) {
       setState('conflict');
       if (!postponed.has(key)) { postponed.add(key); toast('Google Drive tiene otra versión de «' + (snap.title || 'este guion') + '». Toca «Revisar Drive» para elegir. No se ha sobrescrito nada.'); }
       return;
     }
     await resolveRemoteChange(api, { projectId, snap, content, hash, link, remote, localChanged, key });
+  }
+
+  // Sube a Drive los guiones de la biblioteca que no están abiertos.
+  // Nunca pregunta nada: si uno cambió en otro dispositivo, se decide cuando se abra ese guion.
+  async function syncOtherProjects(api, reason) {
+    if (typeof api.storedProject !== 'function') return;
+    if (reason === 'change' || reason === 'hidden') return;
+    if (reason === 'check' && Date.now() - lastOthersAt < OTHERS_EVERY_MS) return;
+    lastOthersAt = Date.now();
+    const activeId = api.activeId();
+    let folderId = null, uploaded = 0;
+    for (const projectId of api.projectIds()) {
+      if (projectId === activeId) continue;
+      if (!validToken() || api.isBusy() || !isEnabled()) return;
+      const record = api.storedProject(projectId);
+      if (!record) continue;
+      const content = JSON.stringify(record);
+      const hash = await digest(api.contentKey(record));
+      let link = readLinks()[projectId] || null;
+      if (link?.fileId && link.hash === hash) continue;
+      try {
+        if (link?.fileId) {
+          let remote = null;
+          try { remote = await getFile(link.fileId); if (remote?.trashed) remote = null; }
+          catch (err) { if (!err.notFound) throw err; }
+          if (!remote) { removeLink(projectId); link = null; }
+          else if (String(remote.version) !== String(link.version)) continue;
+          else {
+            const updated = await updateFile(link.fileId, record, content);
+            setLink(projectId, { fileId: link.fileId, version: String(updated.version), hash });
+            uploaded++;
+            continue;
+          }
+        }
+        folderId = folderId || await ensureFolder();
+        const existing = await findProjectFile(projectId);
+        if (!existing) {
+          const created = await createFile(record, content, folderId);
+          setLink(projectId, { fileId: created.id, version: String(created.version), hash });
+          uploaded++;
+          continue;
+        }
+        const remoteProject = await downloadProject(existing.id);
+        if (await digest(api.contentKey(remoteProject)) === hash) setLink(projectId, { fileId: existing.id, version: String(existing.version), hash });
+      } catch (err) {
+        if (err?.auth || err?.offline) throw err;
+        console.warn('Guionero Drive: no se pudo subir otro guion', projectId, err);
+      }
+    }
+    if (uploaded && reason === 'connect') toast(uploaded === 1 ? 'También se guardó en Drive otro guion de tu biblioteca.' : 'También se guardaron en Drive otros ' + uploaded + ' guiones de tu biblioteca.');
   }
 
   async function resolveRemoteChange(api, { projectId, snap, content, hash, link, remote, localChanged, key }) {
@@ -509,7 +564,7 @@ body.guionero-mobile-device #googleDriveBtn{min-height:44px}
     console.warn('Guionero Drive:', err);
     if (err?.auth) {
       clearToken(); setState('reconnect');
-      if (!reconnectToastShown) { reconnectToastShown = true; toast('Toca «Reconectar Drive» para seguir guardando en Google Drive. Tus cambios siguen guardados en este navegador.'); }
+      if (!reconnectToastShown) { reconnectToastShown = true; toast('Google pide renovar el permiso de Drive. Toca la página y se renovará solo; tus cambios siguen guardados en este navegador.'); }
       return;
     }
     if (err?.offline) { setState('offline'); return; }
@@ -626,7 +681,7 @@ body.guionero-mobile-device #googleDriveBtn{min-height:44px}
         return;
       }
       if (!isEnabled()) {
-        box.appendChild(el('p', {}, 'Guionero guardará el guion que tengas abierto en tu Google Drive unos segundos después de cada cambio. También sigue guardando en este navegador.'));
+        box.appendChild(el('p', {}, 'Guionero guardará todos tus guiones en tu Google Drive y subirá cada cambio unos segundos después. También sigue guardando en este navegador.'));
         box.appendChild(el('label', { htmlFor: 'gdriveFolderInput' }, 'Carpeta de Drive'));
         const input = el('input', { id: 'gdriveFolderInput', type: 'text', value: folderName(), autocomplete: 'off', maxLength: 100 });
         box.appendChild(input);
@@ -647,7 +702,7 @@ body.guionero-mobile-device #googleDriveBtn{min-height:44px}
       if (lastSavedAt) box.appendChild(el('p', { className: 'gdrive-note' }, 'Último guardado en Drive: ' + new Date(lastSavedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '.'));
       if (lastError && state === 'error') box.appendChild(el('p', { className: 'gdrive-error' }, lastError));
       if (state === 'conflict') box.appendChild(el('p', { className: 'gdrive-error' }, 'Google Drive tiene una versión distinta del guion abierto. Mientras no elijas qué hacer, Guionero no la sobrescribe.'));
-      box.appendChild(el('p', { className: 'gdrive-note' }, 'Por seguridad, Google pide confirmar el acceso más o menos cada hora y cada vez que abres Guionero. Cuando pase, el botón dirá «Reconectar Drive»: un toque basta.'));
+      box.appendChild(el('p', { className: 'gdrive-note' }, 'Por seguridad, Google pide renovar el permiso más o menos cada hora y cada vez que abres Guionero. Se renueva solo con tu siguiente toque en la página: verás abrirse y cerrarse una ventana de Google.'));
       box.appendChild(actions(close, [
         { label: 'Desconectar', value: 'disconnect', onClick: () => { close('disconnect'); disconnect(); } },
         { label: 'Abrir un guion de Drive', value: 'open', onClick: () => { close('open'); openFromDrive(); } },
@@ -656,6 +711,31 @@ body.guionero-mobile-device #googleDriveBtn{min-height:44px}
       ]));
     });
   }
+
+  /* ---------- Renovar el permiso con el siguiente toque ---------- */
+  // Los navegadores solo dejan abrir la ventana de Google justo después de un toque o clic,
+  // así que el permiso caducado se renueva con el siguiente toque en cualquier parte de la página.
+  let renewing = false, renewPausedUntil = 0;
+  function renewOnTap(event) {
+    if (renewing || !isEnabled() || validToken()) return;
+    if (event.target?.closest?.('#googleDriveBtn, .gdrive-overlay')) return; // El botón y las ventanas de Drive se ocupan solos.
+    if (Date.now() < renewPausedUntil) return;
+    if (!window.google?.accounts?.oauth2) { loadGis().catch(() => {}); return; }
+    renewing = true;
+    setState('connecting');
+    requestToken('').then(() => {
+      renewing = false;
+      reconnectToastShown = false;
+      syncNow('renew');
+    }).catch(err => {
+      renewing = false;
+      // Si se cerró o se bloqueó la ventana, no volver a abrirla en cada toque: queda el botón «Reconectar Drive».
+      renewPausedUntil = Date.now() + RENEW_PAUSE_MS;
+      lastError = err?.message || String(err);
+      setState('reconnect');
+    });
+  }
+  document.addEventListener('click', renewOnTap, true);
 
   /* ---------- Arranque y eventos ---------- */
   button.addEventListener('click', openPanel);
@@ -670,13 +750,13 @@ body.guionero-mobile-device #googleDriveBtn{min-height:44px}
   });
   window.addEventListener('online', () => { if (isEnabled()) syncNow('online'); });
   setInterval(() => { if (document.visibilityState === 'visible') checkRemote(); }, CHECK_EVERY_MS);
-  setInterval(() => { if (isEnabled() && state === 'saved' && !validToken()) setState('reconnect'); }, 30000);
+  setInterval(() => { if (isEnabled() && state === 'saved' && !validToken()) { setState('reconnect'); loadGis().catch(() => {}); } }, 30000);
 
   // Exposed for tests and for debugging from the browser console.
   window.GuioneroGoogleDrive = Object.freeze({ state: () => state, syncNow: () => syncNow('user'), lastError: () => lastError });
 
   if (!isEnabled()) setState('off');
-  else if (!validToken()) setState('reconnect');
+  else if (!validToken()) { setState('reconnect'); loadGis().catch(() => {}); }
   else {
     setState('checking');
     loadGis().catch(() => {});

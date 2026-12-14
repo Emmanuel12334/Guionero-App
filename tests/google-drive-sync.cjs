@@ -27,6 +27,7 @@ const SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const FAKE_GIS = `window.google={accounts:{oauth2:{
   initTokenClient(cfg){return{requestAccessToken(){
     window.__fakeGisRequests=(window.__fakeGisRequests||0)+1;
+    if(window.__fakeGisFailNext){window.__fakeGisFailNext=false;setTimeout(()=>cfg.error_callback&&cfg.error_callback({type:'popup_closed'}),20);return;}
     if(cfg.client_id!=='1234-prueba.apps.googleusercontent.com'){cfg.error_callback&&cfg.error_callback({type:'unknown',message:'client id'});return;}
     setTimeout(()=>cfg.callback({access_token:'fake-token',expires_in:3600,scope:'${SCOPE}'}),20);
   }};},
@@ -179,12 +180,24 @@ async function desktopFlow(browser) {
     await waitFor(() => fake.files.get(file.id).content.includes('LOCAL'), 'Al elegir, se guarda la versión de este navegador');
     await waitState(page, 'saved');
 
-    // El permiso de Google caduca: el botón pide reconectar y un toque lo arregla.
+    // El permiso de Google caduca: el siguiente toque en la página lo renueva solo, sin tocar el botón de Drive.
     await page.evaluate(() => { const raw = JSON.parse(localStorage.getItem('guionero_gdrive_token_v1')); raw.expires_at = Date.now() - 1000; localStorage.setItem('guionero_gdrive_token_v1', JSON.stringify(raw)); });
+    const gisBefore = await page.evaluate(() => window.__fakeGisRequests || 0);
+    await typeInScript(page, ' TRAS RENOVAR');
+    await waitFor(async () => (await page.evaluate(() => window.__fakeGisRequests || 0)) > gisBefore, 'Un toque en la página pide a Google renovar el permiso');
+    await waitFor(() => fake.files.get(file.id).content.includes('TRAS RENOVAR'), 'Después de renovar, se suben los cambios pendientes');
+    await waitState(page, 'saved');
+
+    // Si la ventana de Google falla, no se reabre en cada toque y el botón «Reconectar Drive» sigue funcionando.
+    await page.evaluate(() => { const raw = JSON.parse(localStorage.getItem('guionero_gdrive_token_v1')); raw.expires_at = Date.now() - 1000; localStorage.setItem('guionero_gdrive_token_v1', JSON.stringify(raw)); window.__fakeGisFailNext = true; });
     await typeInScript(page, ' TRAS RECONECTAR');
     await waitState(page, 'reconnect');
+    const afterFail = await page.evaluate(() => window.__fakeGisRequests || 0);
+    await page.locator('#script .script-line').last().click();
+    await page.waitForTimeout(300);
+    assert.equal(await page.evaluate(() => window.__fakeGisRequests || 0), afterFail, 'Tras un fallo, un toque en la página no vuelve a abrir la ventana de Google');
     await page.locator('#googleDriveBtn').click();
-    await waitFor(() => fake.files.get(file.id).content.includes('TRAS RECONECTAR'), 'Después de reconectar, se suben los cambios pendientes');
+    await waitFor(() => fake.files.get(file.id).content.includes('TRAS RECONECTAR'), 'Después de reconectar con el botón, se suben los cambios pendientes');
     await waitState(page, 'saved');
 
     // Desconectar no borra nada y deja de subir.
@@ -195,7 +208,7 @@ async function desktopFlow(browser) {
     await typeInScript(page, ' SIN DRIVE');
     await page.waitForTimeout(2000);
     assert.equal(fake.requests.length, before, 'Desconectado, no se contacta Drive');
-    console.log('OK: Google Drive · escritorio (conectar, subir cambios, versión más nueva, conflicto, reconectar, desconectar)');
+    console.log('OK: Google Drive · escritorio (conectar, subir cambios, versión más nueva, conflicto, renovar con un toque, reconectar, desconectar)');
     return { fake, fileId: file.id };
   } finally { await context.close(); }
 }
@@ -222,11 +235,40 @@ async function secondDeviceFlow(browser, fake, fileId) {
     await waitState(page, 'saved');
     const newId = await page.evaluate(() => window.GuioneroProjectLibraryAPI.activeId());
     assert.equal(fake.files.get(fileId).appProperties.guioneroProjectId, newId, 'El archivo de Drive queda unido al guion abierto en este dispositivo');
-    const count = fake.projects().length;
     await typeInScript(page, ' DESDE EL SEGUNDO');
     await waitFor(() => fake.files.get(fileId).content.includes('DESDE EL SEGUNDO'), 'El segundo dispositivo actualiza el mismo archivo');
-    assert.equal(fake.projects().length, count, 'No se crea un archivo duplicado');
+    assert.equal(fake.projects().filter(f => f.appProperties.guioneroProjectId === newId).length, 1, 'No se crea un archivo duplicado del guion abierto');
     console.log('OK: Google Drive · abrir un guion de Drive en otro dispositivo');
+  } finally { await context.close(); }
+}
+
+async function allScriptsFlow(browser) {
+  const fake = new FakeDrive();
+  const { context, page } = await newPage(browser, fake, { viewport: { width: 1280, height: 900 } });
+  try {
+    await typeInScript(page, 'GUION PRIMERO');
+    const firstId = await page.evaluate(() => window.GuioneroProjectLibraryAPI.activeId());
+    await page.locator('#newScriptBtn').click();
+    const end = Date.now() + 15000;
+    while (Date.now() < end) {
+      if (await page.evaluate(id => window.GuioneroProjectLibraryAPI.activeId() !== id && !window.GuioneroProjectLibraryAPI.isBusy(), firstId)) break;
+      const confirm = page.locator('.guionero-project-dialog button.primary');
+      if (await confirm.count() && await confirm.first().isVisible()) await confirm.first().click();
+      await page.waitForTimeout(150);
+    }
+    const secondId = await page.evaluate(() => window.GuioneroProjectLibraryAPI.activeId());
+    assert.notEqual(secondId, firstId, 'Se creó un segundo guion');
+    await typeInScript(page, 'GUION SEGUNDO');
+
+    // Al conectar se suben los dos guiones, también el que no está abierto.
+    await page.locator('#googleDriveBtn').click();
+    await page.locator('#gdriveConnectBtn').click();
+    await waitFor(() => fake.projects().length === 2, 'Al conectar se suben todos los guiones de la biblioteca');
+    const byId = id => fake.projects().find(f => f.appProperties.guioneroProjectId === id);
+    assert.ok(byId(firstId), 'El guion que no está abierto también está en Drive');
+    assert.ok((byId(firstId).content || '').includes('GUION PRIMERO'), 'El guion que no está abierto se sube con su texto');
+    await waitFor(() => (byId(secondId)?.content || '').includes('GUION SEGUNDO'), 'El guion abierto se sube con su texto');
+    console.log('OK: Google Drive · subir todos los guiones de la biblioteca');
   } finally { await context.close(); }
 }
 
@@ -260,6 +302,7 @@ async function phoneFlow(browser) {
   try {
     const { fake, fileId } = await desktopFlow(browser);
     await secondDeviceFlow(browser, fake, fileId);
+    await allScriptsFlow(browser);
     await phoneFlow(browser);
   } finally {
     await browser.close();

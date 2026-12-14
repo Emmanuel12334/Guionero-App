@@ -60,7 +60,7 @@ La configuración y los tokens de sesión se guardan en el almacenamiento del na
 
 ### Guardado automático en Google Drive
 
-Guionero puede guardar el guion abierto en una carpeta de tu Google Drive unos segundos después de cada cambio, sin servidor propio. Necesita un ID de cliente de Google Cloud que se crea una sola vez y se pega en `guionero-config.js`. Los pasos y el funcionamiento están en [docs/GOOGLE_DRIVE.md](docs/GOOGLE_DRIVE.md).
+Guionero puede guardar todos los guiones de tu biblioteca en una carpeta de tu Google Drive unos segundos después de cada cambio, sin servidor propio. Necesita un ID de cliente de Google Cloud que se crea una sola vez y se pega en `guionero-config.js`. Los pasos y el funcionamiento están en [docs/GOOGLE_DRIVE.md](docs/GOOGLE_DRIVE.md).
 
 Solo pide el permiso `drive.file` (los archivos que crea Guionero). El permiso de Google dura una hora y se guarda en el almacenamiento del navegador; después, el botón pide reconectar con un toque. Antes de subir, Guionero compara la versión de Drive con la última que subió ese navegador y no sobrescribe cambios de otro dispositivo sin preguntar. El guardado local sigue siendo el principal.
 
