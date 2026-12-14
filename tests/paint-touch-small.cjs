@@ -44,6 +44,10 @@ async function touch(page, steps) {
   try {
     for (const step of steps) {
       if (step.wait) { await page.waitForTimeout(step.wait); continue; }
+      if (step.probe) { step.probe.push(await page.evaluate(() => {
+        const r = window.__pfProbe || {};
+        return { moving: window.GuioneroStudio.isPaintObjectMoving?.(), begin: r.begin, mode: document.getElementById('paintMode').value };
+      })); continue; }
       await cdp.send('Input.dispatchTouchEvent', { type: step.type, touchPoints: step.points || [] });
     }
   } finally { await cdp.detach(); }
@@ -177,11 +181,21 @@ async function run(browserType, options, label, { cdp }) {
       });
       box = await shapeEl.boundingBox();
       const c2 = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-      await touch(page, oneFingerDrag(c2, { x: c2.x + 50, y: c2.y + 30 }, { hold: 450 }));
+      await page.evaluate(() => {
+        const st = window.GuioneroStudio, orig = st.beginPaintObjectMove;
+        window.__pfProbe = {};
+        st.beginPaintObjectMove = (...args) => { const r = orig(...args); window.__pfProbe.begin = { args: args.slice(0, 2), r }; return r; };
+      });
+      const hit = await page.evaluate(({ x, y }) => { const n = document.elementFromPoint(x, y); return n ? (n.id || n.getAttribute('class') || n.tagName) : null; }, c2);
+      const probes = [];
+      const steps = oneFingerDrag(c2, { x: c2.x + 50, y: c2.y + 30 }, { hold: 450 });
+      steps.splice(2, 0, { probe: probes });
+      steps.splice(5, 0, { probe: probes });
+      await touch(page, steps);
       await page.waitForTimeout(100);
       const s2 = (await objects(page)).find(o => o.kind === 'shape');
       const zoom = (await view(page)).zoom;
-      assert.ok(Math.abs((s2.x - s1.x) * zoom - 50) < 12 && Math.abs((s2.y - s1.y) * zoom - 30) < 12, label + ': mantener y arrastrar mueve la forma ' + JSON.stringify({ s1, s2, zoom, events: await page.evaluate(() => window.__pfEvents) }));
+      assert.ok(Math.abs((s2.x - s1.x) * zoom - 50) < 12 && Math.abs((s2.y - s1.y) * zoom - 30) < 12, label + ': mantener y arrastrar mueve la forma ' + JSON.stringify({ s1, s2, zoom, events: await page.evaluate(() => window.__pfEvents), hit, probes }));
       await page.locator('#pfSelectionBar').waitFor({ state: 'visible' });
       await assertInside(page, '#pfSelectionBar .pf-icon-button', label + ' barra de la forma seleccionada');
 
