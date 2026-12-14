@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## Correcciones — 2026-12-14
+
+- Seguridad: el saneamiento del texto Script ahora elimina todos los atributos de los `span` (por ejemplo `onmouseover` u `onclick`) que podían llegar desde un archivo `.guionero` importado o desde la sincronización, y conserva solo el sombreado permitido.
+- Crear un guion nuevo desde Node o Paint vuelve a Script; la llamada anterior a `switchTab` nunca se ejecutaba porque esa función no es global.
+- EPUB: las líneas de parentética ya no se exportan con el estilo de acción y la fecha de modificación es la de la exportación.
+- Eliminadas claves duplicadas en el diccionario de traducción.
+
 ## Experiencia móvil Android — 2026-10-30
 
 - Añadida detección Android basada en plataforma y capacidades táctiles; la nueva interfaz solo se activa en dispositivos Android táctiles.
