@@ -46,7 +46,7 @@ async function touch(page, steps) {
       if (step.wait) { await page.waitForTimeout(step.wait); continue; }
       if (step.probe) { step.probe.push(await page.evaluate(() => {
         const r = window.__pfProbe || {};
-        return { moving: window.GuioneroStudio.isPaintObjectMoving?.(), begin: r.begin, mode: document.getElementById('paintMode').value };
+        return { moving: window.GuioneroStudio.isPaintObjectMoving?.(), begin: r.begin, mode: document.getElementById('paintMode').value, pf: window.GuioneroPaintFreeform.getView() };
       })); continue; }
       await cdp.send('Input.dispatchTouchEvent', { type: step.type, touchPoints: step.points || [] });
     }

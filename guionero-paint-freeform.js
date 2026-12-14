@@ -703,6 +703,13 @@
       }
       return;
     }
+    // El primer dedo de un toque nuevo empieza de cero: si un dedo anterior no avisó que se levantó,
+    // no debe contarse como segundo dedo.
+    if (event.isPrimary) {
+      pointers.clear();
+      cancelHold();
+      if (gesture?.type === 'pinch') gesture = null;
+    }
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (pointers.size === 2) {
       event.preventDefault();
@@ -901,7 +908,7 @@
     openBoard: id => openBoard(id),
     startDrawing: tool => startDrawing(tool),
     stopDrawing: () => stopDrawing(true),
-    getView: () => ({ view, drawing })
+    getView: () => ({ view, drawing, touches: pointers.size, holding: hold ? (hold.active ? 'moving' : 'waiting') : null, gesture: gesture?.type || null })
   };
 
   syncTray();
