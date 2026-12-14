@@ -169,13 +169,19 @@ async function run(browserType, options, label, { cdp }) {
       assert.equal(s1.x, s0.x, label + ': deslizar sin mantener no mueve la forma');
 
       // Mantener presionado y arrastrar: la forma se mueve.
+      await page.evaluate(() => {
+        window.__pfEvents = [];
+        for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'contextmenu', 'dragstart', 'lostpointercapture']) {
+          window.addEventListener(type, e => { const last = window.__pfEvents[window.__pfEvents.length - 1]; const tag = type + (e.defaultPrevented ? '!' : ''); if (last !== tag) window.__pfEvents.push(tag); }, true);
+        }
+      });
       box = await shapeEl.boundingBox();
       const c2 = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
       await touch(page, oneFingerDrag(c2, { x: c2.x + 50, y: c2.y + 30 }, { hold: 450 }));
       await page.waitForTimeout(100);
       const s2 = (await objects(page)).find(o => o.kind === 'shape');
       const zoom = (await view(page)).zoom;
-      assert.ok(Math.abs((s2.x - s1.x) * zoom - 50) < 12 && Math.abs((s2.y - s1.y) * zoom - 30) < 12, label + ': mantener y arrastrar mueve la forma ' + JSON.stringify({ s1, s2, zoom }));
+      assert.ok(Math.abs((s2.x - s1.x) * zoom - 50) < 12 && Math.abs((s2.y - s1.y) * zoom - 30) < 12, label + ': mantener y arrastrar mueve la forma ' + JSON.stringify({ s1, s2, zoom, events: await page.evaluate(() => window.__pfEvents) }));
       await page.locator('#pfSelectionBar').waitFor({ state: 'visible' });
       await assertInside(page, '#pfSelectionBar .pf-icon-button', label + ' barra de la forma seleccionada');
 

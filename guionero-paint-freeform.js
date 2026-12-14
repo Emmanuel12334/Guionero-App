@@ -792,6 +792,14 @@
       viewport.classList.remove('pf-panning');
     }
   };
+  // Mantener presionado no debe abrir el menú del navegador ni arrastrar la imagen fuera del lienzo:
+  // eso cancela el toque y el objeto dejaría de seguir al dedo.
+  viewport.addEventListener('contextmenu', event => {
+    if (isEditor() && pane.classList.contains('pf-enabled') && !editableTarget(event.target)) event.preventDefault();
+  }, true);
+  viewport.addEventListener('dragstart', event => {
+    if (isEditor() && pane.classList.contains('pf-enabled')) event.preventDefault();
+  }, true);
   viewport.addEventListener('pointerup', endPointer, true);
   viewport.addEventListener('pointercancel', endPointer, true);
   window.addEventListener('pointerup', event => { if (event.pointerType === 'touch' && !(event.target instanceof Node && viewport.contains(event.target))) endPointer(event); }, true);
