@@ -115,39 +115,88 @@
     syncMenuState();
   }
 
-  // Cuando el teclado reduce el viewport, conserva visible la línea que tiene el cursor.
+  /* Teclado en pantalla.
+     Chrome para Android y Safari en iPhone reducen solo el visualViewport cuando aparece el
+     teclado: innerHeight y 100dvh no cambian, así que la parte baja del editor quedaba debajo
+     del teclado. Mientras se escribe, la app se ajusta al área visible y el cursor se mantiene
+     a la vista. Paint queda fuera para no cambiar el tamaño del lienzo. */
+  const root = document.documentElement;
+  const isEditable = el => !!(el && (el.isContentEditable || /^(INPUT|TEXTAREA)$/.test(el.tagName || '') &&
+    !/^(checkbox|radio|range|color|button|submit|file)$/i.test(el.type || '')));
+  let fullHeight = window.innerHeight || 0;
+  let fullWidth = window.innerWidth || 0;
+  let viewportFrame = 0;
+  const syncKeyboardViewport = () => {
+    if (viewportFrame) cancelAnimationFrame(viewportFrame);
+    viewportFrame = requestAnimationFrame(() => {
+      viewportFrame = 0;
+      const vv = window.visualViewport;
+      const w = window.innerWidth || 0, h = window.innerHeight || 0;
+      if (Math.abs(w - fullWidth) > 80) { fullWidth = w; fullHeight = h; }
+      const active = document.activeElement;
+      const editing = isEditable(active);
+      if (!editing && h > fullHeight) fullHeight = h;
+      const visibleHeight = vv ? vv.height : h;
+      const keyboard = editing && fullHeight - Math.min(visibleHeight, h) > 120 &&
+        !active.closest?.('#panePaint');
+      body.classList.toggle('guionero-keyboard-open', keyboard);
+      body.classList.toggle('guionero-keyboard-script', keyboard && !!active.closest?.('#script'));
+      if (keyboard) {
+        root.style.setProperty('--guionero-vv-top', Math.max(0, vv ? vv.offsetTop : 0) + 'px');
+        root.style.setProperty('--guionero-vv-height', Math.max(160, visibleHeight) + 'px');
+      }
+      keepActiveScriptLineVisible();
+    });
+  };
+
+  // Mantiene visible el cursor (no la línea completa, que puede ser más alta que la pantalla).
   let activeLineFrame = 0;
-  const keepActiveScriptLineVisible = () => {
+  function keepActiveScriptLineVisible() {
     if (activeLineFrame) cancelAnimationFrame(activeLineFrame);
     activeLineFrame = requestAnimationFrame(() => {
+      activeLineFrame = 0;
       const workspace = $('workspace');
       const editor = $('script');
-      if (!workspace || !editor || !editor.contains(document.activeElement) &&
-          document.activeElement !== editor) return;
+      if (!workspace || !editor || !$('paneScript')?.classList.contains('active')) return;
+      if (!editor.contains(document.activeElement) && document.activeElement !== editor) return;
       const selection = window.getSelection?.();
       let node = selection?.anchorNode || document.activeElement;
       if (node?.nodeType === Node.TEXT_NODE) node = node.parentElement;
       const line = node?.closest?.('#script .script-line') ||
         editor.querySelector('.script-line[data-active="true"]');
       if (!line) return;
+      let rect = null;
+      if (selection?.rangeCount && editor.contains(selection.anchorNode)) {
+        const caret = selection.getRangeAt(0).cloneRange();
+        caret.collapse(false);
+        const box = caret.getClientRects?.()[0] || caret.getBoundingClientRect();
+        if (box && (box.height || box.width)) rect = box;
+      }
+      if (!rect) rect = line.getBoundingClientRect();
       const view = workspace.getBoundingClientRect();
-      const rect = line.getBoundingClientRect();
-      const margin = 12;
-      if (rect.bottom > view.bottom - margin) {
-        workspace.scrollTop += rect.bottom - view.bottom + margin;
-      } else if (rect.top < view.top + margin) {
-        workspace.scrollTop -= view.top - rect.top + margin;
+      const vv = window.visualViewport;
+      const visibleTop = Math.max(view.top, vv ? vv.offsetTop : 0);
+      const visibleBottom = Math.min(view.bottom, vv ? vv.offsetTop + vv.height : window.innerHeight);
+      const margin = 28;
+      if (rect.bottom > visibleBottom - margin) {
+        workspace.scrollTop += rect.bottom - visibleBottom + margin;
+      } else if (rect.top < visibleTop + 8) {
+        workspace.scrollTop -= visibleTop - rect.top + 8;
       }
     });
-  };
-  document.addEventListener('focusin', event => {
-    if (event.target === $('script') || $('script')?.contains(event.target)) {
-      keepActiveScriptLineVisible();
-    }
-  }, true);
-  window.visualViewport?.addEventListener('resize', keepActiveScriptLineVisible, {passive:true});
-  window.visualViewport?.addEventListener('scroll', keepActiveScriptLineVisible, {passive:true});
-
+  }
+  document.addEventListener('focusin', syncKeyboardViewport, true);
+  document.addEventListener('focusout', () => setTimeout(syncKeyboardViewport, 120), true);
+  window.addEventListener('resize', syncKeyboardViewport, {passive:true});
+  window.addEventListener('orientationchange', () => { fullHeight = 0; setTimeout(syncKeyboardViewport, 250); }, {passive:true});
+  window.visualViewport?.addEventListener('resize', syncKeyboardViewport, {passive:true});
+  window.visualViewport?.addEventListener('scroll', syncKeyboardViewport, {passive:true});
+  // Al escribir o pulsar Intro cerca del borde inferior, la línea nueva no se esconde.
+  $('script')?.addEventListener('input', keepActiveScriptLineVisible);
+  $('script')?.addEventListener('keyup', event => {
+    if (event.key === 'Enter' || event.key === 'Backspace') keepActiveScriptLineVisible();
+  });
+  syncKeyboardViewport();
 
   function mobileToast(message) {
     const toast = $('toast');
@@ -211,6 +260,19 @@
     const reference = $('workspace') || formatDetails || $('scriptFormatToolbar')?.parentElement || $('scriptProjectToolbar');
     if (reference?.parentNode) reference.parentNode.insertBefore(bar, reference);
     else scriptPane.insertBefore(bar, scriptPane.firstChild);
+  }
+
+  /* «Formato y sombreado» y «Enfocar» comparten una fila: antes ocupaban dos filas
+     completas encima del papel y dejaban poco espacio para escribir en teléfonos pequeños. */
+  const focusButton = $('androidScriptFocusButton');
+  const formatRowDetails = $('androidScriptFormatDetails');
+  if (focusButton && formatRowDetails && formatRowDetails.parentNode === focusButton.parentNode &&
+      !$('guioneroMobileScriptActions')) {
+    const row = document.createElement('div');
+    row.id = 'guioneroMobileScriptActions';
+    row.className = 'guionero-mobile-script-actions';
+    formatRowDetails.parentNode.insertBefore(row, formatRowDetails);
+    row.append(formatRowDetails, focusButton);
   }
 
   /* Paint: surface common actions without replacing the original controls. */
