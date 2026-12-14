@@ -36,6 +36,7 @@ jobs:
           node --check guionero-paint-freeform.js
           node --check tests/paint-freeform.cjs
           node --check tests/paint-touch-small.cjs
+          node --check tests/node-add-phone.cjs
       - name: Run Script Enter desktop, Android and iPhone tests
         run: node tests/script-enter-flow.cjs
       - name: Run Script format conversion desktop, Android and iPhone tests
@@ -57,6 +58,16 @@ jobs:
       - name: Run Paint small phone touch tests (iPhone SE, Android 360)
         if: ${{ !cancelled() }}
         run: node tests/paint-touch-small.cjs
+      - name: Run Node add nodes on phone tests (Android 360, iPhone SE)
+        if: ${{ !cancelled() }}
+        run: node tests/node-add-phone.cjs
+      - name: Upload Node screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: node-screenshots
+          path: test-results/node
+          if-no-files-found: ignore
       - name: Upload Paint screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
