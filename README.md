@@ -14,6 +14,8 @@ El comportamiento del almacenamiento puede variar con el navegador, el modo priv
 
 - `index.html`: documento principal, interfaz, estilos generales y la mayor parte de la lógica de la aplicación.
 - `guionero-mobile-crossplatform.css` y `guionero-mobile-crossplatform.js`: estilos y adaptación de interacción para navegadores móviles táctiles. Ambos archivos se cargan desde `index.html`.
+- `guionero-google-drive.js`: guardado automático opcional en Google Drive.
+- `guionero-config.js`: configuración editable, como el ID de cliente de Google para Drive.
 - `package.json`: declara el comando local `npm run check`; no declara dependencias de ejecución.
 - `scripts/check-html.js`: revisa la sintaxis JavaScript embebida, IDs duplicados, elementos esenciales, política CSP y recursos móviles referenciados.
 - `tests/`: pruebas automatizadas de navegador para escritorio, Android emulado, iPhone/WebKit y flujos del editor Script.
@@ -30,6 +32,7 @@ La lógica todavía está repartida entre varios bloques JavaScript dentro de `i
 - Espacios de trabajo Node y Paint.
 - Biblioteca de proyectos, cambio de proyecto, importación y exportación `.guionero`.
 - Guardado local con respaldo de datos grandes mediante IndexedDB.
+- Guardado automático opcional en Google Drive.
 - Sincronización opcional entre dispositivos mediante Firebase Authentication y Realtime Database.
 - Exportación EPUB generada en el navegador.
 - Exportación PDF mediante el cuadro de impresión del navegador (**Imprimir / Guardar como PDF**).
@@ -55,7 +58,13 @@ La sincronización en la nube **sí está incluida**, pero no viene configurada 
 
 La configuración y los tokens de sesión se guardan en el almacenamiento del navegador de ese dispositivo. La contraseña no se guarda como parte de la sesión persistente. No compartas los tokens, tus credenciales ni la API Key configurada; desconecta la sincronización en equipos que no controles. Firebase necesita conexión a Internet.
 
-La política CSP actual limita `object-src`, `base-uri` y los destinos `connect-src` necesarios para el funcionamiento local y Firebase. Es una defensa limitada de seguridad; por sí sola no sustituye la sanitización de contenido ni una política estricta de scripts.
+### Guardado automático en Google Drive
+
+Guionero puede guardar el guion abierto en una carpeta de tu Google Drive unos segundos después de cada cambio, sin servidor propio. Necesita un ID de cliente de Google Cloud que se crea una sola vez y se pega en `guionero-config.js`. Los pasos y el funcionamiento están en [docs/GOOGLE_DRIVE.md](docs/GOOGLE_DRIVE.md).
+
+Solo pide el permiso `drive.file` (los archivos que crea Guionero). El permiso de Google dura una hora y se guarda en el almacenamiento del navegador; después, el botón pide reconectar con un toque. Antes de subir, Guionero compara la versión de Drive con la última que subió ese navegador y no sobrescribe cambios de otro dispositivo sin preguntar. El guardado local sigue siendo el principal.
+
+La política CSP actual limita `object-src`, `base-uri` y los destinos `connect-src` necesarios para el funcionamiento local, Firebase y Google Drive. Es una defensa limitada de seguridad; por sí sola no sustituye la sanitización de contenido ni una política estricta de scripts.
 
 ## Validar el código
 
