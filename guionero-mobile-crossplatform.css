@@ -425,3 +425,135 @@ body.guionero-mobile-device #mobileMenuBtn {
   position: relative;
   z-index: 1002;
 }
+
+/* ===== Escritura cómoda en teléfonos (2026-12-14) =====
+   Los selectores empiezan por «html body» para ganar a los estilos móviles que index.html
+   declara dentro de <body>, que llegan después en la cascada. Nada de esto se aplica en escritorio. */
+
+/* Teclado abierto: la app ocupa solo la parte visible, encima del teclado. */
+html body.guionero-mobile-device.guionero-keyboard-open .app {
+  position: fixed;
+  top: var(--guionero-vv-top, 0px);
+  left: 0;
+  right: 0;
+  height: var(--guionero-vv-height, 100dvh);
+  min-height: 0;
+}
+html body.guionero-mobile-device.guionero-keyboard-open .studio-tabs {
+  display: none !important;
+}
+html body.guionero-mobile-device.guionero-keyboard-open .studio-pane {
+  padding-bottom: 0;
+}
+html body.guionero-mobile-device #workspace {
+  scroll-padding-top: 12px;
+  scroll-padding-bottom: 32px;
+}
+
+/* Escribiendo en Script con el teclado abierto: se oculta la cabecera y la barra de
+   tipos de línea se vuelve más baja, para dejar más líneas del guion a la vista. */
+html body.guionero-mobile-device.guionero-keyboard-script .topbar {
+  display: none !important;
+}
+html body.guionero-mobile-device.guionero-keyboard-script #guioneroMobileScriptToolbar {
+  min-height: 44px;
+  max-height: 44px;
+  padding: max(4px, calc(env(safe-area-inset-top, 0px) - var(--guionero-vv-top, 0px))) 6px 4px;
+  box-sizing: content-box;
+}
+html body.guionero-mobile-device.guionero-keyboard-script #guioneroMobileScriptToolbar button {
+  min-width: 0;
+  padding: 4px 12px;
+  font-size: 12px;
+}
+html body.guionero-mobile-device.guionero-keyboard-script #guioneroMobileScriptToolbar .mobile-tool-icon {
+  display: none;
+}
+
+/* Menús flotantes del editor por encima de la barra de formato; el menú lateral, encima de todo. */
+html body.guionero-mobile-device #picker,
+html body.guionero-mobile-device .history-suggestions {
+  z-index: 1006;
+}
+html body.guionero-mobile-device .sidebar {
+  z-index: 1010;
+}
+
+/* Cabecera: el botón ☰ tenía 17–29 px de ancho y era difícil de tocar. */
+html body.guionero-mobile-device .topbar #mobileMenuBtn {
+  flex: 0 0 44px;
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+  justify-content: center;
+}
+@media (max-width: 400px) {
+  html body.guionero-mobile-device .top-actions {
+    gap: 4px;
+  }
+  html body.guionero-mobile-device .top-actions button {
+    min-width: 36px;
+    padding: 4px 6px;
+  }
+}
+
+/* iPhone amplía la página al tocar un campo con letra menor de 16 px y no vuelve al tamaño normal. */
+html body.guionero-mobile-device input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+html body.guionero-mobile-device select,
+html body.guionero-mobile-device textarea {
+  font-size: 16px;
+}
+html body.guionero-mobile-device #navSearch {
+  min-height: 40px;
+}
+
+/* «Formato y sombreado» y «Enfocar» en una sola fila. */
+html body.guionero-mobile-device .guionero-mobile-script-actions {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 7px 0;
+}
+html body.guionero-mobile-device .guionero-mobile-script-actions > .android-script-format-details {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+html body.guionero-mobile-device .guionero-mobile-script-actions > .android-script-format-details > summary {
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html body.guionero-mobile-device .guionero-mobile-script-actions > .android-script-focus-button {
+  flex: 0 0 auto;
+  min-height: 46px;
+}
+
+/* Papel más ancho en teléfonos verticales: menos margen vacío y más palabras por línea. */
+@media (max-width: 480px) {
+  html body.guionero-mobile-device #workspace {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+  html body.guionero-mobile-device #paper {
+    padding: 8px 6px;
+  }
+  html body.guionero-mobile-device #script {
+    padding: 18px 10px 28px;
+  }
+}
+
+/* Paint: las etiquetas del dock se montaban unas sobre otras («Herramientas», «Cuadrícula»). */
+html body.guionero-mobile-device .android-paint-dock button > span:last-child {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 420px) {
+  html body.guionero-mobile-device .android-paint-dock button {
+    font-size: 8.5px;
+  }
+}
