@@ -16,6 +16,7 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright@1.64.1
       - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft*.list || true
       - run: npx playwright install --with-deps chromium webkit
+      - run: node tests/mobile-writing-comfort.cjs || echo "TEST FAILED"
       - run: node diag/mobile-review.cjs
       - name: Commit results back to this temporary branch
         if: always()

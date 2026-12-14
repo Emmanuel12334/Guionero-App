@@ -1099,14 +1099,24 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&scriptContextMenu?.classList.contains('visible')){event.preventDefault();closeScriptContextMenu();}});
   window.addEventListener('resize',closeScriptContextMenu,{passive:true});
   workspace.addEventListener('scroll',closeScriptContextMenu,true);
+  // Coloca un menú flotante junto a la línea dentro del área visible. En teléfonos el
+  // teclado reduce el visualViewport sin cambiar innerHeight; sin esto el menú quedaba tapado.
+  function placePopupNearLine(rect,height){
+    const vv=window.visualViewport;
+    const top=vv?vv.offsetTop:0,bottom=vv?vv.offsetTop+vv.height:window.innerHeight;
+    const below=rect.bottom+7,above=rect.top-height-7;
+    if(below+height<=bottom-10)return Math.max(top+10,below);
+    if(above>=top+10)return above;
+    return Math.max(top+10,Math.min(below,bottom-height-10));
+  }
   function showTypePicker(line,preserveEditorFocus=false) {
     activeLine=line || selectionLine() || blockElements().at(-1); if (!activeLine) activeLine=createLine('SCENE','',false); 
     renderTypePicker(!preserveEditorFocus);
     const rect=activeLine.getBoundingClientRect();
     const width=Math.min(310, window.innerWidth-20);
     const left=Math.max(10,Math.min(rect.left,window.innerWidth-width-10));
-    const top=Math.max(10,Math.min(rect.bottom+7,window.innerHeight-270));
-    picker.style.left=left+'px'; picker.style.top=top+'px'; picker.classList.add('visible');
+    picker.style.left=left+'px'; picker.style.top=placePopupNearLine(rect,270)+'px'; picker.classList.add('visible');
+    picker.style.top=placePopupNearLine(rect,picker.offsetHeight||270)+'px';
     if(preserveEditorFocus){if(document.activeElement!==script)script.focus({preventScroll:true});}
     else{const first=picker.querySelector('[data-pick]');if(first)first.focus({preventScroll:true});}
   }
@@ -1146,8 +1156,9 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     if(!historyPopup){historyPopup=document.createElement('div');historyPopup.id='historySuggestionPopup';historyPopup.className='history-suggestions';historyPopup.hidden=true;document.body.appendChild(historyPopup);}
     const heading=document.createElement('div');heading.className='history-suggestions-title';heading.textContent=type==='SCENE'?'Escenas utilizadas en este proyecto':'Personajes utilizados en este proyecto';historyPopup.appendChild(heading);
     values.forEach((value,index)=>{const b=document.createElement('button');b.type='button';b.className='history-suggestion';b.dataset.historyIndex=String(index);b.setAttribute('role','option');b.setAttribute('aria-selected','false');b.textContent=String(value);b.addEventListener('pointerdown',e=>{if(e.button!==undefined&&e.button!==0)return;e.preventDefault();e.stopPropagation();applyHistorySuggestion(value);});historyPopup.appendChild(b);});
-    const rect=activeLine?.getBoundingClientRect?.(),width=Math.min(300,window.innerWidth-24);if(rect){historyPopup.style.width=width+'px';historyPopup.style.left=Math.max(12,Math.min(rect.left,window.innerWidth-width-12))+'px';historyPopup.style.top=Math.max(12,Math.min(rect.bottom+6,window.innerHeight-190))+'px';}
+    const rect=activeLine?.getBoundingClientRect?.(),width=Math.min(300,window.innerWidth-24);if(rect){historyPopup.style.width=width+'px';historyPopup.style.left=Math.max(12,Math.min(rect.left,window.innerWidth-width-12))+'px';historyPopup.style.top=placePopupNearLine(rect,190)+'px';}
     historyPopup.hidden=false;historyPopup.classList.add('visible');
+    if(rect)historyPopup.style.top=placePopupNearLine(rect,historyPopup.offsetHeight||190)+'px';
   }
   document.addEventListener('pointerdown',e=>{if(historyPopup&&!historyPopup.hidden&&!historyPopup.contains(e.target))closeHistorySuggestions();});
   document.addEventListener('mousedown', e=>{ if(picker.classList.contains('visible') && !picker.contains(e.target) && !script.contains(e.target)) closePicker(); });
