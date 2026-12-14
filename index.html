@@ -748,6 +748,54 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
   }
   function rgbaFromHex(hex,alpha=.34){const h=String(hex||'#ffe58a').replace('#','');const n=parseInt(h.length===3?h.split('').map(x=>x+x).join(''):h,16);if(!Number.isFinite(n))return `rgba(255,229,138,${alpha})`;return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${alpha})`;}
   function lineHtml(el){return sanitizeInlineHtml(el?.innerHTML||'');}
+  // Pega texto plano sin reescribir la línea: el formato existente (negrita, sombreado)
+  // se conserva y el texto pegado toma el formato del punto donde se pega, como al escribir.
+  function pastePlainTextPreservingFormat(root,range,text,createLineAfter){
+    const lineOf=node=>{let el=node?.nodeType===1?node:node?.parentElement;while(el&&el!==root&&el.parentElement!==root)el=el.parentElement;return el&&el!==root&&el.parentElement===root?el:null;};
+    if(!root||!range)return null;
+    const startLine=lineOf(range.startContainer),endLine=lineOf(range.endContainer);
+    if(!startLine||!endLine)return null;
+    const parts=String(text??'').replace(/\r\n?/g,'\n').split('\n');
+    const lineHadText=(startLine.textContent||'').length>0;
+    const marker=document.createTextNode('');
+    const at=range.cloneRange();at.collapse(true);at.insertNode(marker);
+    if(!range.collapsed||endLine!==startLine){
+      const del=document.createRange();del.setStartAfter(marker);del.setEnd(range.endContainer,range.endOffset);del.deleteContents();
+      if(endLine!==startLine&&endLine.isConnected){
+        let between=startLine.nextElementSibling;
+        while(between&&between!==endLine){const next=between.nextElementSibling;between.remove();between=next;}
+        const rest=document.createDocumentFragment();while(endLine.firstChild)rest.appendChild(endLine.firstChild);
+        startLine.appendChild(rest);endLine.remove();
+      }
+    }
+    if(!lineHadText)startLine.querySelectorAll('br').forEach(br=>br.remove());
+    const first=document.createTextNode(parts[0]);
+    marker.parentNode.insertBefore(first,marker.nextSibling);marker.remove();
+    let lastLine=startLine,lastText=first;
+    if(parts.length>1){
+      const chain=[];for(let el=first.parentNode;el&&el!==startLine;el=el.parentNode)chain.unshift(el);
+      const tailRange=document.createRange();tailRange.setStartAfter(first);tailRange.setEnd(startLine,startLine.childNodes.length);
+      const tail=tailRange.extractContents();
+      for(let i=1;i<parts.length;i++){
+        const line=createLineAfter(lastLine);
+        let host=line;
+        for(const el of chain){const copy=el.cloneNode(false);copy.removeAttribute('id');host.appendChild(copy);host=copy;}
+        lastText=document.createTextNode(parts[i]);host.appendChild(lastText);
+        if(i===parts.length-1)line.appendChild(tail);
+        lastLine=line;
+      }
+    }
+    const caret=document.createRange();caret.selectNodeContents(lastLine);caret.setEndAfter(lastText);
+    const offset=caret.toString().length;
+    const tidy=line=>{
+      line.querySelectorAll('b,strong,i,em,u,s,del,span').forEach(el=>{if(!el.textContent&&!el.querySelector('br'))el.remove();});
+      const last=line.lastChild;if(last?.nodeName==='BR'&&(line.textContent||'').length)last.remove();
+      line.normalize();
+    };
+    for(let line=startLine;line;line=line===lastLine?null:line.nextElementSibling)tidy(line);
+    return {line:lastLine,offset};
+  }
+  window.GuioneroPastePlainText=pastePlainTextPreservingFormat;
   function blockData() { return blockElements().map(el => ({type:normalizeType(el.dataset.type), text:lineText(el), html:lineHtml(el)})); }
   function setLineMeta(el,type) {
     if(!el || el.nodeType!==1) return el;
@@ -995,35 +1043,16 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     if(text==null) return;
     event.preventDefault();
     const sel=window.getSelection();
-    let range=sel?.rangeCount?sel.getRangeAt(0):null;
-    let startLine=range?directBlockFromNode(range.startContainer):selectionLine();
-    let endLine=range?directBlockFromNode(range.endContainer):startLine;
-    if(!startLine || !script.contains(startLine)) { startLine=blockElements().at(-1)||createLine('ACTION','',false); }
-    if(!endLine || !script.contains(endLine)) endLine=startLine;
-    const startNode=range?.startContainer || startLine, startNodeOffset=range?.startOffset || 0;
-    const endNode=range?.endContainer || endLine, endNodeOffset=range?.endOffset || 0;
-    const startOffset=range?textOffsetAt(startLine,startNode,startNodeOffset):(startLine.textContent||'').length;
-    const endOffset=range?textOffsetAt(endLine,endNode,endNodeOffset):endOffsetFallback(endLine);
-    const prefix=(startLine.textContent||'').slice(0,startOffset);
-    const suffix=(endLine.textContent||'').slice(endOffset);
-    if(range) range.deleteContents();
-    if(endLine!==startLine) {
-      let remove=startLine.nextElementSibling;
-      while(remove) { const next=remove.nextElementSibling; remove.remove(); if(remove===endLine) break; remove=next; }
+    let range=sel?.rangeCount?sel.getRangeAt(0).cloneRange():null;
+    const inLine=node=>!!node&&script.contains(node)&&!!directBlockFromNode(node);
+    if(!range||!inLine(range.startContainer)||!inLine(range.endContainer)) {
+      const line=selectionLine()||blockElements().at(-1)||createLine('ACTION','',false);
+      range=document.createRange(); range.selectNodeContents(line); range.collapse(false);
     }
-    const parts=text.replace(/\r\n?/g,'\n').split('\n');
-    if(parts.length===1) {
-      startLine.textContent=prefix+parts[0]+suffix; activeLine=startLine; setCaretOffset(startLine,prefix.length+parts[0].length);
-    } else {
-      startLine.textContent=prefix+parts[0];
-      let cursorLine=startLine, cursorOffset=0;
-      for(let i=1;i<parts.length;i++) {
-        const value=parts[i]+(i===parts.length-1?suffix:'');
-        cursorLine=createLine('ACTION',value,false,cursorLine.nextElementSibling);
-        if(i===parts.length-1) cursorOffset=parts[i].length;
-      }
-      activeLine=cursorLine; setCaretOffset(cursorLine,cursorOffset);
-    }
+    // Se inserta el texto en su sitio en lugar de reescribir la línea con textContent,
+    // que borraba la negrita y el sombreado de la línea.
+    const result=pastePlainTextPreservingFormat(script,range,text,prev=>createLine('ACTION','',false,prev.nextElementSibling));
+    if(result) { activeLine=result.line; setCaretOffset(result.line,result.offset); }
     closePicker(); afterEdit();
   }
   function endOffsetFallback(el) { return (el.textContent||'').length; }
@@ -2235,7 +2264,7 @@ function openInspector(id){restorePaintEditor();const area=$('inspectorContent')
   type.value=selectedLine.dataset.type||'ACTION';type.onchange=()=>applyType(type.value);tools.append(type);fmt('B','bold');fmt('I','italic');fmt('U','underline');const add=document.createElement('button');add.type='button';add.textContent='+ Línea';add.onclick=()=>{const line=document.createElement('p');line.className='script-line';line.dataset.type='ACTION';line.dataset.placeholder=TYPES.ACTION;const cur=findLine()||editor.lastElementChild;cur.after(line);selectedLine=line;syncPageEditor();setCaret(line,0);editor.focus();};tools.appendChild(add);
   editor.addEventListener('click',()=>{selectedLine=findLine()||selectedLine;type.value=selectedLine.dataset.type||'ACTION';});editor.addEventListener('keyup',()=>{selectedLine=findLine()||selectedLine;type.value=selectedLine.dataset.type||'ACTION';});editor.addEventListener('input',()=>{selectedLine=findLine()||selectedLine;syncPageEditor();});
   editor.addEventListener('keydown',e=>{const current=findLine()||selectedLine;if(e.key===')'&&current?.dataset.type==='PARENTHETICAL'){const sel=window.getSelection();if(sel?.rangeCount&&sel.isCollapsed){const r=sel.getRangeAt(0);let offset=0;try{const before=document.createRange();before.selectNodeContents(current);before.setEnd(r.startContainer,r.startOffset);offset=before.toString().length;}catch(_){}if(lineText(current).slice(offset).startsWith(')')){e.preventDefault();setCaret(current,offset+1);return;}}}if(e.key==='Tab'){e.preventDefault();openContextPicker(current);return;}if(e.key!=='Enter'||e.shiftKey)return;const line=current||editor.lastElementChild;selectedLine=line;const liveSelection=window.getSelection();if(!lineText(line).trim()&&liveSelection?.isCollapsed){e.preventDefault();openContextPicker(line);return;}e.preventDefault();const sel=window.getSelection();let offset=(line.textContent||'').length;try{if(sel?.rangeCount){const r=document.createRange();r.selectNodeContents(line);r.setEnd(sel.getRangeAt(0).startContainer,sel.getRangeAt(0).startOffset);offset=r.toString().length;}}catch(_){}const text=lineText(line);if(line.dataset.type==='PARENTHETICAL'){line.textContent=completeParentheticalText(text);const nl=document.createElement('p');nl.className='script-line';nl.dataset.type='DIALOGUE';nl.dataset.placeholder=TYPES.DIALOGUE;nl.dataset.pageId=p.id;nl.textContent='';line.after(nl);selectedLine=nl;type.value='DIALOGUE';syncPageEditor();setCaret(nl,0);return;}const prefix=text.slice(0,offset),suffix=text.slice(offset);line.textContent=prefix;const nl=document.createElement('p');nl.className='script-line';nl.dataset.type='ACTION';nl.dataset.placeholder=TYPES.ACTION;nl.dataset.pageId=p.id;nl.textContent=suffix;line.after(nl);selectedLine=nl;type.value='ACTION';syncPageEditor();setCaret(nl,0);openContextPicker(nl);});
-  editor.addEventListener('paste',e=>{if(!e.clipboardData)return;const value=e.clipboardData.getData('text/plain');if(!value.includes('\n'))return;e.preventDefault();const line=findLine()||editor.lastElementChild,parts=value.replace(/\r/g,'').split('\n');const sel=window.getSelection();let offset=(line.textContent||'').length;try{if(sel?.rangeCount){const r=document.createRange();r.selectNodeContents(line);r.setEnd(sel.getRangeAt(0).startContainer,sel.getRangeAt(0).startOffset);offset=r.toString().length;}}catch(_){}const raw=lineText(line),prefix=raw.slice(0,offset),suffix=raw.slice(offset);line.textContent=prefix+parts[0];let prev=line;for(let i=1;i<parts.length;i++){const t=i===parts.length-1?suffix:'';const nl=document.createElement('p');nl.className='script-line';nl.dataset.type='ACTION';nl.dataset.placeholder=TYPES.ACTION;nl.dataset.pageId=p.id;nl.textContent=parts[i]+t;prev.after(nl);prev=nl;}selectedLine=prev;syncPageEditor();setCaret(prev,Math.max(0,parts.at(-1).length));});
+  editor.addEventListener('paste',e=>{if(!e.clipboardData)return;const value=e.clipboardData.getData('text/plain');if(!value.includes('\n'))return;e.preventDefault();const sel=window.getSelection();let range=sel?.rangeCount?sel.getRangeAt(0).cloneRange():null;const inLine=n=>{let el=n?.nodeType===1?n:n?.parentElement;while(el&&el!==editor&&el.parentElement!==editor)el=el.parentElement;return !!el&&el!==editor&&el.parentElement===editor;};if(!range||!inLine(range.startContainer)||!inLine(range.endContainer)){const line=findLine()||editor.lastElementChild;if(!line)return;range=document.createRange();range.selectNodeContents(line);range.collapse(false);}const result=window.GuioneroPastePlainText(editor,range,value,prev=>{const nl=document.createElement('p');nl.className='script-line';nl.dataset.type='ACTION';nl.dataset.placeholder=TYPES.ACTION;nl.dataset.pageId=p.id;prev.after(nl);return nl;});if(!result)return;selectedLine=result.line;syncPageEditor();setCaret(result.line,result.offset);});
   const help=document.createElement('div');help.className='node-inspector-hint';help.textContent='Editor Script contextual: categorías, formato y edición de texto. Cambios guardados en la página original. Tab o Enter en una línea vacía abre el selector de tipos; las transiciones incluyen CUT TO.';area.append(tools,contextPicker,editor,help);editor.focus({preventScroll:true});setCaret(selectedLine, lineText(selectedLine).length);
  }else if(im){
   $('inspectorTitle').textContent='Paint · '+(im.name||'Imagen');const hint=document.createElement('div');hint.className='node-inspector-hint';hint.textContent='Herramientas Paint originales. Los trazos se guardan en el lienzo asociado y actualizan esta imagen.';area.appendChild(hint);paintEditorImageId=im.id;mountPaintEditor(area,im);
