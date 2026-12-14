@@ -18,8 +18,11 @@ jobs:
       - name: Capture pre-update desktop baseline from main
         run: |
           git fetch origin main --depth=1
-          git show origin/main:index.html > /tmp/guionero-desktop-baseline.html
-          test -s /tmp/guionero-desktop-baseline.html
+          # La página carga hojas de estilo y scripts aparte (por ejemplo Paint), así que la base
+          # necesita todos los archivos de main, no solo index.html.
+          mkdir -p /tmp/guionero-main
+          git archive origin/main | tar -x -C /tmp/guionero-main
+          test -s /tmp/guionero-main/index.html
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -33,4 +36,4 @@ jobs:
       - name: Run Android touch and desktop regression suite
         run: node tests/android-smoke.mjs
         env:
-          GUIONERO_DESKTOP_BASELINE: /tmp/guionero-desktop-baseline.html
+          GUIONERO_DESKTOP_BASELINE: /tmp/guionero-main/index.html

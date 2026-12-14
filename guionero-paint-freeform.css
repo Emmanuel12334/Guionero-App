@@ -337,3 +337,15 @@ body.guionero-mobile-device #panePaint.pf-enabled .guionero-mobile-shape-options
   #panePaint.pf-enabled .pf-pen-tray { height: 92px; }
   #panePaint.pf-enabled .pf-selection-bar { bottom: calc(68px + var(--pf-under)); }
 }
+
+/* Galería: la barra de búsqueda y el botón de lienzo nuevo se quedan abajo mientras las tarjetas
+   pasan por detrás, y al final de la lista ya no tapan ninguna tarjeta (en teléfonos acostados
+   la barra cubría el botón para abrir el lienzo). */
+#panePaint.pf-enabled.pf-gallery-mode .pf-gallery { display: flex; flex-direction: column; padding-bottom: 0; }
+#panePaint.pf-enabled .pf-gallery > .pf-board-list,
+#panePaint.pf-enabled .pf-gallery > .pf-gallery-top,
+#panePaint.pf-enabled .pf-gallery > .pf-gallery-title { flex: 0 0 auto; }
+#panePaint.pf-enabled .pf-gallery-bottom {
+  position: sticky; bottom: 0; flex: 0 0 auto; margin: auto calc(-1 * clamp(14px, 4vw, 40px)) 0;
+  padding-bottom: calc(14px + var(--pf-under, 0px));
+}

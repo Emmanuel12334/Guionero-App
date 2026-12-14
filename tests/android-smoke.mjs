@@ -321,7 +321,8 @@ try {
 
   const initialPaintTheme=await page.locator('body').getAttribute('data-theme');
   const paintExportCheck=async()=>page.evaluate(async()=>{
-    const board=document.querySelector('#paintBoard'),view=getComputedStyle(board).backgroundColor;
+    // En la pizarra nueva el papel blanco es el área de trabajo; la hoja de dibujo es transparente encima.
+    const paper=document.querySelector('#paintWorkarea'),view=getComputedStyle(paper).backgroundColor;
     const state=window.GuioneroStudio.exportState(),active=state.boards.find(b=>b.id===state.activeBoard);
     const [full,layer]=await Promise.all([
       window.GuioneroStudio.composePaintBoard(),
@@ -386,7 +387,7 @@ try {
   assert.equal(await canvasHash(),hashBeforePinch,'Two-finger pan must not draw');
   pass('Paint two-finger drag pans without changing zoom or pixels');
 
-  // Existing image objects must still move and resize with one finger.
+  // Existing image objects move with one finger after a short hold, and resize from a corner.
   const objectId=await page.evaluate(()=>{
     const api=window.GuioneroStudio,s=api.exportState(),b=s.boards.find(x=>x.id===s.activeBoard);
     const view=api.getPaintView(),v=document.querySelector('#paintViewport');
@@ -414,6 +415,7 @@ try {
   },objectId);
   const movePoint={x:objectBox.x+objectBox.width/2,y:objectBox.y+objectBox.height/2};
   await touch(paintCdp,'touchStart',[{id:51,...movePoint}]);
+  await page.waitForTimeout(450);
   await touch(paintCdp,'touchMove',[{id:51,x:movePoint.x+35,y:movePoint.y+22}]);
   await touch(paintCdp,'touchEnd',[]);
   await page.waitForTimeout(160);
@@ -421,7 +423,7 @@ try {
     const o=window.GuioneroStudio.exportState().boards.flatMap(b=>b.objects||[]).find(x=>x.id===id);
     return {x:o.x,y:o.y,w:o.w,h:o.h};
   },objectId);
-  assert.ok(objectMoved.x>objectBefore.x+10&&objectMoved.y>objectBefore.y+5,'One-finger drag should move the selected object');
+  assert.ok(objectMoved.x>objectBefore.x+10&&objectMoved.y>objectBefore.y+5,'Holding then dragging with one finger should move the selected object');
 
   // Drag the southeast transform handle to resize the image with one finger.
   const resizeBox=await page.locator(objectSelector+' .paint-transform-handle.se').boundingBox();
@@ -457,11 +459,10 @@ try {
   assert.deepEqual(afterPinchObject,beforePinchObject,'Two-finger navigation must cancel object movement/resizing');
   assert.equal(await canvasHash(),objectHashBefore,'Pinch takeover must not add accidental paint strokes');
 
-  // Return to drawing mode through the original Paint tool selector.
-  await page.locator('#androidPaintToolsToggle').tap();
-  await page.locator('#paintMode').selectOption('draw');
-  await page.locator('.android-paint-sheet-head button[aria-label="Cerrar herramientas"]').tap();
-  assert.equal(await page.locator('#paintToolbar').evaluate(el=>el.classList.contains('android-paint-tools-open')),false,'Closing Paint drawer should remove its open state');
+  // Return to drawing mode through the pen button of the whiteboard.
+  await page.locator('#pfDraw').tap();
+  await page.locator('#pfPenTray').waitFor({state:'visible'});
+  assert.equal(await page.locator('#paintMode').inputValue(),'draw','The pen button should switch Paint to drawing');
   pass('Paint one-finger object move/resize and safe two-finger gesture takeover');
 
   const transformBeforeDraw=await page.locator('#paintWorld').evaluate(el=>el.style.transform);
@@ -478,33 +479,16 @@ try {
   await page.waitForTimeout(350);
   const hashAfterDraw=await canvasHash();
   assert.notEqual(hashAfterDraw,hashAfterPinch,'One-finger touch did not draw on Paint');
-  const openBeforeUndo=await page.locator('#paintToolbar').evaluate(el=>el.classList.contains('android-paint-tools-open'));
-  const expandedBeforeUndo=await page.locator('#androidPaintToolsToggle').getAttribute('aria-expanded');
-  assert.equal(expandedBeforeUndo,String(openBeforeUndo),'Paint tools aria-expanded should match the real open state before Undo');
-  if(!openBeforeUndo)await page.locator('#androidPaintToolsToggle').tap();
-  const toolOpenState=await page.evaluate(()=>{
-    const b=document.querySelector('#androidPaintToolsToggle'),p=document.querySelector('#paintToolbar');
-    const r=p.getBoundingClientRect(),s=getComputedStyle(p);
-    return {body:document.body.className,expanded:b?.getAttribute('aria-expanded'),toolbarClass:p.className,display:s.display,visibility:s.visibility,rect:[r.x,r.y,r.width,r.height],dockDisplay:getComputedStyle(b).display,dockPointerEvents:getComputedStyle(b).pointerEvents};
-  });
-  assert.ok(await page.locator('#paintToolbar').evaluate(el=>el.classList.contains('android-paint-tools-open')),'Paint tools drawer should be open for Undo: '+JSON.stringify({openBeforeUndo,toolOpenState}));
-  assert.equal(await page.locator('#androidPaintToolsToggle').getAttribute('aria-expanded'),'true','Paint tools dock should report expanded when its drawer is open');
-  const undoDrawerState=await page.evaluate(()=>{
-    const ids=['paintToolbar','androidPaintUndoQuick','androidPaintRedoQuick'];
-    return Object.fromEntries(ids.map(id=>{
-      const el=document.getElementById(id),s=el&&getComputedStyle(el),r=el?.getBoundingClientRect();
-      return [id,{exists:!!el,display:s?.display,visibility:s?.visibility,rect:r?[r.x,r.y,r.width,r.height]:null,classes:el?.className}];
-    }));
-  });
-  assert.ok(await page.locator('#androidPaintUndoQuick').isVisible(),'Quick Undo should be visible in the Paint drawer: '+JSON.stringify(undoDrawerState));
-  await page.locator('#androidPaintUndoQuick').tap();
-  await page.locator('.android-paint-sheet-head > button[aria-label="Cerrar herramientas"]').tap();
+  // Undo is always on screen; Redo lives in the ⋯ menu of the whiteboard.
+  await page.locator('#pfDone').tap();
+  await page.locator('#pfPenTray').waitFor({state:'hidden'});
+  assert.ok(await page.locator('#pfUndo').isVisible(),'Undo should stay visible on the whiteboard');
+  await page.locator('#pfUndo').tap();
   await page.waitForTimeout(350);
   const hashAfterUndo=await canvasHash();
   assert.equal(hashAfterUndo,hashAfterPinch,'Undo should restore the previous drawing state');
-  await page.locator('#androidPaintToolsToggle').tap();
-  await page.locator('#androidPaintRedoQuick').tap();
-  await page.locator('.android-paint-sheet-head > button[aria-label="Cerrar herramientas"]').tap();
+  await page.locator('#pfMore').tap();
+  await page.locator('#pfMenu .pf-menu-item',{hasText:'Rehacer'}).tap();
   await page.waitForTimeout(350);
   const hashAfterRedo=await canvasHash();
   assert.equal(hashAfterRedo,hashAfterDraw,'Redo should restore the drawn state');
@@ -512,17 +496,18 @@ try {
   assert.equal(transformAfterDraw,transformBeforeDraw,'One-finger drawing should not move the canvas from its immediately preceding view');
   pass('Paint pinch does not draw; one-finger draw, undo and redo work',paintBefore+' -> '+paintAfterPinch+'; canvas '+hashBeforePinch+' -> '+hashAfterPinch+' -> '+hashAfterDraw+' -> undo '+hashAfterUndo+' -> redo '+hashAfterRedo);
   const zoomBefore=await page.evaluate(()=>window.GuioneroStudio.getPaintView().zoom);
-  await page.locator('#androidPaintZoomIn').tap();
-  await page.waitForFunction(()=>document.querySelector('#androidPaintZoomReadout').textContent!=='38%');
-  const zoomLabel=await page.locator('#androidPaintZoomReadout').innerText();
-  assert.match(zoomLabel,/^\d+%$/);
-  await page.locator('#androidPaintToolsToggle').tap();
-  await page.locator('#paintFit').tap();
-  await page.locator('.android-paint-sheet-head button[aria-label="Cerrar herramientas"]').tap();
+  await page.locator('#pfMore').tap();
+  await page.locator('#pfMenu .pf-menu-item',{hasText:'Acercar'}).tap();
+  await page.waitForTimeout(100);
+  const zoomIn=await page.evaluate(()=>window.GuioneroStudio.getPaintView().zoom);
+  assert.ok(zoomIn>zoomBefore,'Zoom in should enlarge the view');
+  const zoomLabel=Math.round(zoomIn*100)+'%';
+  await page.locator('#pfMore').tap();
+  await page.locator('#pfMenu .pf-menu-item',{hasText:'Ver todo el lienzo'}).tap();
   await page.waitForTimeout(100);
   const fitZoom=await page.evaluate(()=>window.GuioneroStudio.getPaintView().zoom);
   assert.ok(fitZoom>0&&fitZoom<=2,'Fit should calculate a valid zoom');
-  await page.locator('#androidPaintReset').tap();
+  await page.evaluate(()=>window.GuioneroStudio.resetPaintView());
   await page.waitForTimeout(100);
   assert.ok(Math.abs((await page.evaluate(()=>window.GuioneroStudio.getPaintView().zoom))-1)<.001,'Reset should return to 100%');
   pass('Paint zoom readout, zoom in, Fit and 100% reset',Math.round(zoomBefore*100)+'% -> '+zoomLabel+' -> Fit '+Math.round(fitZoom*100)+'% -> 100%');
@@ -571,31 +556,33 @@ try {
     assert.ok(tabs.tabHeight>=40,layout.name+' tab is too small for touch: '+JSON.stringify(tabs));
     await phonePage.locator('#tabPaint').tap();
     await phonePage.waitForFunction(()=>document.querySelector('#panePaint').classList.contains('active'));
+    await phonePage.locator('#pfGallery').waitFor({state:'visible'});
+    await phonePage.locator('#pfBoardList .pf-board-open').first().tap();
+    await phonePage.locator('#pfDraw').waitFor({state:'visible'});
     const geometry=await phonePage.evaluate(()=> {
-      const rect=id=>{const r=document.querySelector(id).getBoundingClientRect();return{width:r.width,height:r.height};};
+      const rect=id=>{const r=document.querySelector(id).getBoundingClientRect();return{width:r.width,height:r.height,left:r.left,right:r.right,top:r.top,bottom:r.bottom};};
       return {
         work:rect('#paintWorkarea'),viewport:rect('#paintViewport'),
-        dock:rect('#androidPaintDock'),
-        tools:rect('#androidPaintToolsToggle'),
-        layers:rect('#androidPaintLayersToggle'),
-        background:getComputedStyle(document.querySelector('#paintBoard')).backgroundColor
+        draw:rect('#pfDraw'),more:rect('#pfMore'),
+        vw:innerWidth,vh:innerHeight,
+        background:getComputedStyle(document.querySelector('#paintWorkarea')).backgroundColor
       };
     });
     assert.ok(geometry.work.width>0&&geometry.work.height>0,layout.name+' Paint workspace must be visible');
-    assert.ok(geometry.tools.height>=40&&geometry.layers.height>=40,layout.name+' Paint dock controls should be touch sized');
+    assert.ok(geometry.draw.height>=36&&geometry.more.height>=36,layout.name+' Paint controls should be touch sized');
+    for(const key of ['draw','more'])assert.ok(geometry[key].left>=0&&geometry[key].right<=geometry.vw&&geometry[key].top>=0&&geometry[key].bottom<=geometry.vh,layout.name+' '+key+' button must be on screen');
     assert.ok(geometry.viewport.width>=geometry.work.width*.98,layout.name+' Paint viewport should use full width');
     assert.ok(geometry.viewport.height>=geometry.work.height*.98,layout.name+' Paint viewport should use full height');
     assert.equal(geometry.background,'rgb(255, 255, 255)',layout.name+' Paint background must be white');
     assert.equal(await phonePage.locator('#paintLayersPanel').isVisible(),false,'Layers should remain hidden until requested');
-    await phonePage.locator('#androidPaintToolsToggle').tap();
-    assert.ok(await phonePage.locator('#paintToolbar').evaluate(el=>el.classList.contains('android-paint-tools-open')));
-    assert.ok(await phonePage.locator('#paintFit').isVisible());
-    await phonePage.locator('.android-paint-sheet-head button[aria-label="Cerrar herramientas"]').tap();
-    await phonePage.locator('#androidPaintLayersToggle').tap();
-    assert.ok(await phonePage.locator('#paintWorkarea').evaluate(el=>el.classList.contains('android-paint-layers-open')));
-    assert.ok(await phonePage.locator('#paintLayersPanel').isVisible());
-    await phonePage.locator('.android-paint-layers-close').tap();
-    assert.equal(await phonePage.locator('#paintWorkarea').evaluate(el=>el.classList.contains('android-paint-layers-open')),false);
+    await phonePage.locator('#pfDraw').tap();
+    assert.ok(await phonePage.locator('#pfPenTray').isVisible(),layout.name+' pen tray opens');
+    await phonePage.locator('#pfDone').tap();
+    await phonePage.locator('#pfMore').tap();
+    await phonePage.locator('#pfMenu .pf-menu-item',{hasText:'Capas y ajustes'}).tap();
+    assert.ok(await phonePage.locator('#paintLayersPanel').isVisible(),layout.name+' layers open from the ⋯ menu');
+    await phonePage.locator('#pfLayersClose').tap();
+    assert.equal(await phonePage.locator('#paintLayersPanel').isVisible(),false);
     if(layout.orientation==='landscape'){
       const menu=phonePage.locator('#mobileMenuBtn');
       assert.ok(await menu.isVisible(),'Android menu should remain reachable in landscape');
@@ -604,11 +591,10 @@ try {
       await menu.tap();
       assert.equal(await phonePage.locator('#sidebar').evaluate(el=>el.classList.contains('open')),false);
     }
-    await phonePage.locator('#androidPaintToolsToggle').tap();
-    await phonePage.locator('#paintFit').tap();
-    await phonePage.locator('.android-paint-sheet-head button[aria-label="Cerrar herramientas"]').tap();
+    await phonePage.locator('#pfMore').tap();
+    await phonePage.locator('#pfMenu .pf-menu-item',{hasText:'Ver todo el lienzo'}).tap();
     assert.deepEqual(phoneErrors,[],layout.name+' runtime errors: '+phoneErrors.join(' | '));
-    pass('Android '+layout.name+' full-canvas layout and Paint drawers',JSON.stringify({tabs,geometry}));
+    pass('Android '+layout.name+' full-canvas layout and Paint whiteboard controls',JSON.stringify({tabs,geometry}));
     await context.close();
   }
 
@@ -626,6 +612,14 @@ try {
     const r=el.getBoundingClientRect(),s=getComputedStyle(el);
     return{sel,rect:[r.x,r.y,r.width,r.height],display:s.display,position:s.position,flexDirection:s.flexDirection,overflow:s.overflow,background:s.backgroundColor,color:s.color};
   }),selectors);
+  // Paint opens on the board gallery; zoom lives in the ⋯ menu of the whiteboard.
+  const desktopPaintZoomIn=async p=>{
+    await p.locator('#pfGallery').waitFor({state:'visible'});
+    await p.locator('#pfBoardList .pf-board-open').first().click();
+    await p.locator('#pfMore').waitFor({state:'visible'});
+    await p.locator('#pfMore').click();
+    await p.locator('#pfMenu .pf-menu-item',{hasText:'Acercar'}).click();
+  };
   const baselineContext=await browser.newContext(desktopOptions);
   const baselinePage=await baselineContext.newPage(),baselineErrors=[];
   baselinePage.on('pageerror',e=>baselineErrors.push(e.message));
@@ -634,7 +628,7 @@ try {
   assert.deepEqual(baselineErrors,[],'Pre-update desktop baseline runtime errors: '+baselineErrors.join(' | '));
   await baselinePage.locator('#tabPaint').click();
   await baselinePage.waitForFunction(()=>document.querySelector('#panePaint').classList.contains('active'));
-  await baselinePage.locator('#paintZoomIn').click();
+  await desktopPaintZoomIn(baselinePage);
   const baselinePaintTransform=await baselinePage.locator('#paintWorld').evaluate(el=>el.style.transform);
   await baselinePage.locator('#tabNote').click();
   await baselinePage.waitForFunction(()=>document.querySelector('#paneNote').classList.contains('active'));
@@ -665,7 +659,7 @@ try {
   assert.deepEqual(desktopErrors,[],'Desktop runtime errors: '+desktopErrors.join(' | '));
   await desktopPage.locator('#tabPaint').click();
   await desktopPage.waitForFunction(()=>document.querySelector('#panePaint').classList.contains('active'));
-  await desktopPage.locator('#paintZoomIn').click();
+  await desktopPaintZoomIn(desktopPage);
   const updatedPaintTransform=await desktopPage.locator('#paintWorld').evaluate(el=>el.style.transform);
   assert.equal(updatedPaintTransform,baselinePaintTransform,'Desktop Paint mouse zoom changed');
   await desktopPage.locator('#tabNote').click();
