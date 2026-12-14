@@ -43,6 +43,7 @@ jobs:
       - name: Run phone writing comfort tests (keyboard, popups, tap targets)
         run: node tests/mobile-writing-comfort.cjs
       - name: Run Google Drive auto-save tests (simulated Google)
+        timeout-minutes: 5
         run: node tests/google-drive-sync.cjs
 
   windows-script-enter:

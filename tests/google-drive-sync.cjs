@@ -161,7 +161,8 @@ async function desktopFlow(browser) {
 
     // Otro dispositivo guardó una versión más nueva y este no tiene cambios: se ofrece abrirla.
     changeRemote(fake, file.id, 'Version desde el telefono');
-    await page.evaluate(() => window.GuioneroGoogleDrive.syncNow());
+    // No esperar a syncNow: queda abierta hasta que se responde la ventana de Drive.
+    await page.evaluate(() => { window.GuioneroGoogleDrive.syncNow(); });
     await page.locator('[data-drive-choice="drive"]').click();
     await page.waitForFunction(() => document.getElementById('mainTitle').value === 'Version desde el telefono');
     await waitState(page, 'saved');
@@ -251,6 +252,9 @@ async function phoneFlow(browser) {
 }
 
 (async () => {
+  // Si algo se queda esperando, fallar con un mensaje en vez de colgar el workflow.
+  const watchdog = setTimeout(() => { console.error('ERROR: la prueba de Google Drive tardó más de 4 minutos.'); process.exit(1); }, 4 * 60 * 1000);
+  watchdog.unref();
   await new Promise(resolve => server.listen(PORT, '127.0.0.1', resolve));
   const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
   try {

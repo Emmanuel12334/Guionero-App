@@ -29,7 +29,7 @@ Si también abres Guionero desde otra dirección (por ejemplo un servidor local 
 
 ## 2. Poner el ID de cliente en Guionero
 
-Tienes dos formas:
+Guionero ya trae puesto el ID de cliente del proyecto de Google Cloud de Guionero. Si alguna vez creas otro, tienes dos formas de cambiarlo:
 
 - **Para todos tus dispositivos (recomendado):** en GitHub, abre `guionero-config.js`, pulsa el lápiz para editar, pega el ID entre las comillas de `googleClientId` y guarda el cambio en `main`. GitHub Pages publica la versión nueva en unos minutos.
 - **Solo en este navegador:** en Guionero, pulsa **Google Drive** en la barra de GUIONES y pega el ID en la ventana que aparece.
@@ -49,6 +49,12 @@ Listo. El botón muestra en qué estado está:
 | **Reconectar Drive** | Google pide confirmar el acceso otra vez (ver abajo). Un toque basta. Tus cambios siguen guardados en el navegador. |
 | **Revisar Drive** | Drive tiene otra versión del guion (por ejemplo, la cambiaste en el teléfono). Guionero no la sobrescribe hasta que eliges. |
 | **Drive: sin conexión** | No hay Internet; se subirá cuando vuelva. |
+
+## Otras personas
+
+El ID de cliente se configura una sola vez, en `guionero-config.js`. Las demás personas solo pulsan **Google Drive → Conectar con Google** y eligen su cuenta; cada una guarda en su propio Drive.
+
+Mientras la app de Google Cloud esté **en prueba**, solo pueden conectarse los correos añadidos como usuarios de prueba (hasta 100). Para abrirlo a cualquiera, en **Google Auth Platform → Público** pulsa **Publicar app**. Como Guionero solo pide `drive.file`, no hace falta la revisión de seguridad de Google que se exige a los permisos amplios.
 
 ## Cómo funciona
 

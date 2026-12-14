@@ -6,7 +6,7 @@
 // NUNCA pongas aquí el «secreto del cliente» ni ninguna contraseña.
 // Los pasos están en docs/GOOGLE_DRIVE.md.
 window.GUIONERO_CONFIG = Object.assign({
-  googleClientId: '',
+  googleClientId: '334698335204-ejghovevak7u7lkoo4tlk4005130cqrl.apps.googleusercontent.com',
   // Carpeta de tu Drive donde Guionero guarda los proyectos. Se crea sola la primera vez.
   googleDriveFolderName: 'Guionero'
 }, window.GUIONERO_CONFIG || {});
