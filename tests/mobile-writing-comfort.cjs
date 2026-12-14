@@ -148,7 +148,10 @@ async function run(browserType, device, label) {
       return { inDrawer: !!hit?.closest?.('#sidebar') };
     });
     assert.ok(drawer.inDrawer, label + ': la barra de formato aparecía por encima del menú lateral');
-    await page.mouse.click(device.viewport.width - 8, device.viewport.height / 2);
+    // El botón ☰ sigue encima del menú abierto y lo cierra.
+    await page.locator('#mobileMenuBtn').tap({ timeout: 5000 });
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('#sidebar').evaluate(el => el.classList.contains('open')), false, label + ': el botón ☰ no cerraba el menú lateral');
 
     // Paint: la galería abre el lienzo y los botones flotantes caben en la pantalla y se pueden tocar.
     await page.locator('#tabPaint').tap();

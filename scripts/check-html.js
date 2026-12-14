@@ -37,7 +37,7 @@ for (const asset of requiredMobileAssets) {
 
 const cspTag = html.match(/<meta\b[^>]*http-equiv=["']Content-Security-Policy["'][^>]*>/i)?.[0] || '';
 const cspValue = cspTag.match(/\bcontent="([^"]*)"/i)?.[1] || '';
-const requiredCspParts = ["object-src 'none'", "base-uri 'self'", 'connect-src', 'identitytoolkit.googleapis.com', 'securetoken.googleapis.com'];
+const requiredCspParts = ["object-src 'none'", "base-uri 'self'", 'connect-src', 'identitytoolkit.googleapis.com', 'securetoken.googleapis.com', 'www.googleapis.com'];
 const missingCsp = requiredCspParts.filter((part) => !cspValue.includes(part));
 if (missingCsp.length) {
   console.error('ERROR: la política CSP está ausente o incompleta: ' + missingCsp.join(', '));

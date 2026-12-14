@@ -29,6 +29,9 @@ jobs:
           node --check tests/script-enter-flow.cjs
           node --check tests/script-format-autonomy.cjs
           node --check tests/mobile-writing-comfort.cjs
+          node --check guionero-config.js
+          node --check guionero-google-drive.js
+          node --check tests/google-drive-sync.cjs
           node --check guionero-paint-freeform.js
           node --check tests/paint-freeform.cjs
       - name: Run Script Enter desktop, Android and iPhone tests
@@ -41,6 +44,9 @@ jobs:
         run: node tests/ios-mobile-smoke.cjs
       - name: Run phone writing comfort tests (keyboard, popups, tap targets)
         run: node tests/mobile-writing-comfort.cjs
+      - name: Run Google Drive auto-save tests (simulated Google)
+        timeout-minutes: 5
+        run: node tests/google-drive-sync.cjs
       - name: Run Paint whiteboard tests (gallery, pens, notes, send to Node)
         if: ${{ !cancelled() }}
         run: node tests/paint-freeform.cjs

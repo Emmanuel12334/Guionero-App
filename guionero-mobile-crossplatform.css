@@ -478,6 +478,11 @@ html body.guionero-mobile-device .history-suggestions {
 html body.guionero-mobile-device .sidebar {
   z-index: 1010;
 }
+/* El botón ☰ hace de «Cerrar menú»: debe quedar por encima del menú abierto. */
+html body.guionero-mobile-device .topbar #mobileMenuBtn {
+  position: relative;
+  z-index: 1011;
+}
 
 /* Cabecera: el botón ☰ tenía 17–29 px de ancho y era difícil de tocar. */
 html body.guionero-mobile-device .topbar #mobileMenuBtn {

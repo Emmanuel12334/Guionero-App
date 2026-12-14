@@ -87,6 +87,38 @@ async function testParenthetical(page, label) {
   console.log('PASS Parentética Script ' + label);
 }
 
+async function testSanitizedImport(page, label) {
+  const raw = await page.evaluate(() => window.GuioneroStudio.exportState());
+  const id = 'sanitize-' + label;
+  raw.pages = [{
+    id, created: Date.now(), enabled: true,
+    blocks: [{
+      type: 'ACTION', text: 'ab',
+      html: '<span data-script-shade="#ff0000" data-export="true" onmouseover="window.__guioneroXss=1">a</span><span onclick="window.__guioneroXss=2" title="x">b</span>'
+    }]
+  }];
+  raw.pageIds = [id];
+  raw.connections = [{ id: 'sanitize-to-viewer', type: 'write', fromNode: id, fromPort: 'write-out', toNode: 'viewer', toPort: 'write-in' }];
+  raw.positions = { ...(raw.positions || {}), [id]: { x: 80, y: 100 } };
+  raw.viewerManuallyDisconnected = false;
+  await page.evaluate(model => window.GuioneroStudio.importState(model, { notifyCloud: false }), raw);
+  await page.locator('#tabScript').click();
+  await page.waitForFunction(() => [...document.querySelectorAll('#script .script-line')].some(el => el.textContent === 'ab'));
+  const result = await page.evaluate(() => {
+    const line = [...document.querySelectorAll('#script .script-line')].find(el => el.textContent === 'ab');
+    const spans = [...line.querySelectorAll('span')];
+    return {
+      handlers: [...line.querySelectorAll('*')].flatMap(el => [...el.attributes].map(a => a.name)).filter(name => /^on/i.test(name)),
+      plainSpanAttributes: spans.filter(el => !el.classList.contains('script-shade')).flatMap(el => [...el.attributes].map(a => a.name)),
+      shade: spans.find(el => el.classList.contains('script-shade'))?.dataset.scriptShade ?? null
+    };
+  });
+  assert.deepEqual(result.handlers, [], label + ': el HTML importado no conserva atributos de eventos');
+  assert.deepEqual(result.plainSpanAttributes, [], label + ': un span sin sombreado queda sin atributos');
+  assert.equal(result.shade, '#ff0000', label + ': el sombreado permitido se conserva');
+  console.log('PASS HTML importado saneado ' + label);
+}
+
 async function touchTap(page, selector) {
   const target = page.locator(selector), rect = await target.boundingBox();
   assert.ok(rect, 'Elemento táctil visible: ' + selector);
@@ -301,6 +333,7 @@ async function runContext(browser, options, label, useTouch) {
     await testPaintText(page, label, useTouch);
     await seedGraph(page);
     await dragNodeFromMenu(page, label, useTouch);
+    await testSanitizedImport(page, label);
     assert.deepEqual(runtimeErrors, [], label + ': sin errores de ejecución de página');
   } finally {
     await context.close();
@@ -336,7 +369,10 @@ async function testStorageFallback(browser) {
     assert.equal(fallback.sameStore, true, 'Storage fallback: ambos alias apuntan al mismo almacén');
     assert.ok(fallback.initialProjectId, 'Storage fallback: la biblioteca inicializa un proyecto');
 
-    await page.locator('#newScriptBtn').click();
+    // Si la creación empieza con Node activo (por ejemplo desde el menú móvil), debe volver a Script.
+    // En escritorio el botón solo se ve en Script, así que se activa por código para cubrir ese camino.
+    await page.locator('#tabNote').click();
+    await page.evaluate(() => document.getElementById('newScriptBtn').click());
     await page.getByRole('dialog', { name: 'Crear un nuevo guion' }).getByRole('button', { name: 'Sí, crear nuevo' }).click();
     await page.waitForFunction(oldId => {
       const nextId = window.__guioneroSafeStorage?.getItem('guionero_active_project_id');
@@ -357,6 +393,7 @@ async function testStorageFallback(browser) {
     });
     assert.notEqual(result.activeId, fallback.initialProjectId, 'Storage fallback: activa el proyecto nuevo');
     assert.equal(result.firstLineType, 'SCENE', 'Storage fallback: el nuevo guion tiene su primera escena editable');
+    assert.equal(await page.locator('#paneScript').evaluate(el => el.classList.contains('active')), true, 'Storage fallback: el nuevo guion vuelve a Script');
     assert.equal(result.selectedId, result.activeId, 'Storage fallback: la biblioteca refleja el proyecto activo');
     assert.ok(result.libraryIds.includes(result.activeId), 'Storage fallback: el proyecto nuevo aparece en la biblioteca');
     assert.deepEqual(runtimeErrors, [], 'Storage fallback: no hay excepciones de ejecución');
