@@ -387,7 +387,7 @@ try {
   assert.equal(await canvasHash(),hashBeforePinch,'Two-finger pan must not draw');
   pass('Paint two-finger drag pans without changing zoom or pixels');
 
-  // Existing image objects must still move and resize with one finger.
+  // Existing image objects move with one finger after a short hold, and resize from a corner.
   const objectId=await page.evaluate(()=>{
     const api=window.GuioneroStudio,s=api.exportState(),b=s.boards.find(x=>x.id===s.activeBoard);
     const view=api.getPaintView(),v=document.querySelector('#paintViewport');
@@ -415,6 +415,7 @@ try {
   },objectId);
   const movePoint={x:objectBox.x+objectBox.width/2,y:objectBox.y+objectBox.height/2};
   await touch(paintCdp,'touchStart',[{id:51,...movePoint}]);
+  await page.waitForTimeout(450);
   await touch(paintCdp,'touchMove',[{id:51,x:movePoint.x+35,y:movePoint.y+22}]);
   await touch(paintCdp,'touchEnd',[]);
   await page.waitForTimeout(160);
@@ -422,7 +423,7 @@ try {
     const o=window.GuioneroStudio.exportState().boards.flatMap(b=>b.objects||[]).find(x=>x.id===id);
     return {x:o.x,y:o.y,w:o.w,h:o.h};
   },objectId);
-  assert.ok(objectMoved.x>objectBefore.x+10&&objectMoved.y>objectBefore.y+5,'One-finger drag should move the selected object');
+  assert.ok(objectMoved.x>objectBefore.x+10&&objectMoved.y>objectBefore.y+5,'Holding then dragging with one finger should move the selected object');
 
   // Drag the southeast transform handle to resize the image with one finger.
   const resizeBox=await page.locator(objectSelector+' .paint-transform-handle.se').boundingBox();
