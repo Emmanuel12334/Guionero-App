@@ -51,7 +51,7 @@ async function metrics(page, name) {
   });
   log('metrics:' + name, m);
 }
-async function shot(page, tag, name) { await page.screenshot({ path: path.join(out, tag + '-' + name + '.png') }); }
+async function shot(page, tag, name) { await page.screenshot({ path: path.join(out, tag + '-' + name + '.jpg'), type: 'jpeg', quality: 55 }); }
 
 async function run(browserType, device, tag, extra = {}) {
   const browser = await browserType.launch();
@@ -104,6 +104,11 @@ async function run(browserType, device, tag, extra = {}) {
     });
     log('keyboard:' + tag, kb);
     await shot(page, tag, '04-keyboard-sim');
+    await page.keyboard.press('Enter'); await page.waitForTimeout(150); await page.keyboard.press('Escape').catch(()=>{});
+    await page.keyboard.press('Enter'); await page.waitForTimeout(400);
+    log('pickerkb:' + tag, await page.evaluate(() => { const p = document.getElementById('picker'); const r = p.getBoundingClientRect(); return { visible: p.classList.contains('visible'), top: r.top, bottom: r.bottom, visualBottom: visualViewport.height, pos: getComputedStyle(p).position }; }));
+    await shot(page, tag, '04b-picker-keyboard');
+    await page.keyboard.press('Escape').catch(()=>{});
     await page.evaluate(() => window.__setKeyboard(0));
     await page.waitForTimeout(300);
     // Format details

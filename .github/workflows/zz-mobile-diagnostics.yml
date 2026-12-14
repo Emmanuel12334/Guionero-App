@@ -3,7 +3,7 @@ on:
   push:
     branches: ["claude/diagnostico-movil-temporal"]
 permissions:
-  contents: read
+  contents: write
 jobs:
   diag:
     runs-on: ubuntu-24.04
@@ -17,8 +17,10 @@ jobs:
       - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft*.list || true
       - run: npx playwright install --with-deps chromium webkit
       - run: node diag/mobile-review.cjs
-      - uses: actions/upload-artifact@v4
+      - name: Commit results back to this temporary branch
         if: always()
-        with:
-          name: diag-out
-          path: diag-out
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          rm -rf "results/${GITHUB_SHA}" && mkdir -p results && mv diag-out "results/${GITHUB_SHA}"
+          git add results && git commit -m "diag results [skip ci]" && git push origin HEAD:${GITHUB_REF_NAME}
