@@ -155,7 +155,14 @@ async function tapOrClick(page, selector, useTouch) {
   const target = page.locator(selector).first();
   await target.waitFor({ state: 'visible' });
   if (useTouch) {
+    await target.scrollIntoViewIfNeeded();
     const rect = await target.boundingBox();
+    const hit = await page.evaluate(({ sel, x, y }) => {
+      const el = document.querySelector(sel), top = document.elementFromPoint(x, y);
+      const name = n => n ? (n.tagName.toLowerCase() + (n.id ? '#' + n.id : '') + (n.className && typeof n.className === 'string' ? '.' + n.className.trim().split(/\s+/).join('.') : '')) : 'nada';
+      return { ok: !!(el && top && (el === top || el.contains(top))), top: name(top), vw: innerWidth, vh: innerHeight };
+    }, { sel: selector, x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
+    assert.ok(hit.ok, selector + ' no se puede tocar: encima está ' + hit.top + ' (rect ' + JSON.stringify(rect) + ', pantalla ' + hit.vw + 'x' + hit.vh + ')');
     const cdp = await page.context().newCDPSession(page);
     try {
       const point = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };

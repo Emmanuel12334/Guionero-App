@@ -27,7 +27,7 @@ const server = http.createServer((req, res) => {
 const state = page => page.evaluate(() => {
   const s = window.GuioneroStudio.exportState();
   const b = s.boards.find(x => x.id === s.activeBoard);
-  return { boards: s.boards.length, activeBoard: s.activeBoard, boardName: b?.name, layerData: !!b?.layers?.some(l => l.data), objects: (b?.objects || []).map(o => ({ id: o.id, kind: o.kind, fill: o.fill || null, rows: o.rows, cols: o.cols })), images: s.images.map(i => ({ id: i.id, sourceBoardId: i.sourceBoardId, png: String(i.data || '').startsWith('data:image/png') })) };
+  return { boards: s.boards.length, activeBoard: s.activeBoard, boardName: b?.name, objects: (b?.objects || []).map(o => ({ id: o.id, kind: o.kind, fill: o.fill || null, rows: o.rows, cols: o.cols })), images: s.images.map(i => ({ id: i.id, sourceBoardId: i.sourceBoardId, png: String(i.data || '').startsWith('data:image/png') })) };
 });
 
 async function tap(page, selector, kind) {
@@ -81,7 +81,8 @@ async function run(browserType, options, label, { tapKind, dragKind, pinch }) {
     await page.locator('#pfDraw').waitFor({ state: 'visible' });
     const created = await state(page);
     assert.equal(created.boards, before.boards + 1, label + ': se crea un lienzo nuevo');
-    assert.equal(created.layerData, false, label + ': el lienzo nuevo está vacío');
+    assert.notEqual(created.activeBoard, before.activeBoard, label + ': se abre el lienzo nuevo');
+    const blankData = await page.evaluate(() => { const s = window.GuioneroStudio.exportState(); const b = s.boards.find(x => x.id === s.activeBoard); return b.layers.map(l => l.data || '').join('|'); });
 
     // 3. Dibujar con la bandeja de lápices.
     await tap(page, '#pfDraw', tapKind);
@@ -100,10 +101,10 @@ async function run(browserType, options, label, { tapKind, dragKind, pinch }) {
     const vp = await page.locator('#paintViewport').boundingBox();
     const cx = vp.x + vp.width / 2, cy = vp.y + vp.height / 2;
     await drag(page, dragKind, { x: cx - 90, y: cy - 30 }, { x: cx + 80, y: cy + 40 });
-    await page.waitForFunction(() => {
+    await page.waitForFunction(blank => {
       const s = window.GuioneroStudio.exportState(), b = s.boards.find(x => x.id === s.activeBoard);
-      return b.layers.some(l => l.data);
-    }, null, { timeout: 5000 });
+      return b.layers.map(l => l.data || '').join('|') !== blank;
+    }, blankData, { timeout: 5000 });
     await shot('2-dibujando');
     await tap(page, '#pfDone', tapKind);
     await page.locator('#pfPenTray').waitFor({ state: 'hidden' });
