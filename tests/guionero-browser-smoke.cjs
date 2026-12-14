@@ -176,6 +176,8 @@ async function tapOrClick(page, selector, useTouch) {
 
 async function openPaintEditor(page, useTouch) {
   await page.locator('#tabPaint').click();
+  // Al abrir Paint la galería se vuelve a dibujar; espera a que termine antes de tocar una tarjeta.
+  await page.waitForTimeout(250);
   if (await page.locator('#pfGallery').isVisible()) {
     await tapOrClick(page, '#pfBoardList .pf-board-open', useTouch);
   }
