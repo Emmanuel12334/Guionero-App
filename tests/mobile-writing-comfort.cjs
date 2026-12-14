@@ -150,14 +150,21 @@ async function run(browserType, device, label) {
     assert.ok(drawer.inDrawer, label + ': la barra de formato aparecía por encima del menú lateral');
     await page.mouse.click(device.viewport.width - 8, device.viewport.height / 2);
 
-    // Paint: las etiquetas del dock no se salen de su botón.
+    // Paint: la galería abre el lienzo y los botones flotantes caben en la pantalla y se pueden tocar.
     await page.locator('#tabPaint').tap();
-    await page.waitForTimeout(400);
-    const dock = await page.evaluate(() => [...document.querySelectorAll('#androidPaintDock button')].filter(b => b.getBoundingClientRect().width > 0).map(b => {
-      const label = b.querySelector('span:last-child');
-      return { id: b.id, overflow: label ? label.scrollWidth > label.clientWidth + 1 && getComputedStyle(label).textOverflow !== 'ellipsis' : false, labelRight: label?.getBoundingClientRect().right, buttonRight: b.getBoundingClientRect().right };
+    await page.locator('#pfGallery').waitFor({ state: 'visible' });
+    await page.locator('#pfBoardList .pf-board-open').first().tap();
+    await page.locator('#pfDraw').waitFor({ state: 'visible' });
+    const floating = await page.evaluate(() => ['pfBack', 'pfUndo', 'pfShare', 'pfMore', 'pfLibrary', 'pfDraw', 'pfText', 'pfAttach', 'pfNewBoard'].map(id => {
+      const r = document.getElementById(id).getBoundingClientRect();
+      return { id, left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: r.width, h: r.height, vw: window.innerWidth, vh: window.innerHeight };
     }));
-    for (const item of dock) assert.ok(!item.overflow && (item.labelRight === undefined || item.labelRight <= item.buttonRight + 1), label + ': etiqueta de Paint montada sobre otra: ' + JSON.stringify(item));
+    for (const item of floating) {
+      assert.ok(item.left >= 0 && item.right <= item.vw + 1 && item.top >= 0 && item.bottom <= item.vh + 1, label + ': botón de Paint fuera de la pantalla: ' + JSON.stringify(item));
+      assert.ok(item.w >= 40 && item.h >= 40, label + ': botón de Paint demasiado pequeño: ' + JSON.stringify(item));
+    }
+    await page.locator('#pfBack').tap();
+    await page.locator('#pfGallery').waitFor({ state: 'visible' });
     await page.locator('#tabScript').tap();
 
     assert.deepEqual(errors, [], label + ': errores de JavaScript');
