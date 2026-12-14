@@ -1,0 +1,1603 @@
+{
+ "metrics:pixel7:initial": [
+  {
+   "vw": 412,
+   "vh": 839,
+   "ih": 839,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": [
+    "button.guionero-mobile-script-tool \"Parentética\" right=493",
+    "span.mobile-tool-label \"Parentética\" right=484"
+   ]
+  }
+ ],
+ "dom:pixel7": [
+  {
+   "topbar": [
+    "mobileMenuBtn:flex:44",
+    "doc-heading:block:151",
+    "top-actions:flex:193",
+    "wordCount:none:0",
+    "themeBtn:flex:40",
+    "syncBtn:flex:38",
+    "pdfBtn:flex:38",
+    "epubBtn:flex:62"
+   ],
+   "focusBtn": {
+    "display": "flex",
+    "parent": "guionero-mobile-script-actions",
+    "rect": {
+     "x": 323.109375,
+     "y": 133,
+     "width": 82.890625,
+     "height": 46,
+     "top": 133,
+     "right": 406,
+     "bottom": 179,
+     "left": 323.109375
+    }
+   },
+   "formatDetails": {
+    "display": "block",
+    "rect": {
+     "x": 6,
+     "y": 133,
+     "width": 310.109375,
+     "height": 46,
+     "top": 133,
+     "right": 316.109375,
+     "bottom": 179,
+     "left": 6
+    }
+   },
+   "workspace": {
+    "x": 0,
+    "y": 117,
+    "width": 412,
+    "height": 662,
+    "top": 117,
+    "right": 412,
+    "bottom": 779,
+    "left": 0
+   },
+   "paper": {
+    "x": 6,
+    "y": 186,
+    "width": 400,
+    "height": 454.265625,
+    "top": 186,
+    "right": 406,
+    "bottom": 640.265625,
+    "left": 6
+   },
+   "script": {
+    "rect": {
+     "x": 13,
+     "y": 195,
+     "width": 386,
+     "height": 436.265625,
+     "top": 195,
+     "right": 399,
+     "bottom": 631.265625,
+     "left": 13
+    },
+    "font": "16px",
+    "family": "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+    "pad": "18px 10px 28px",
+    "lines": 1,
+    "html": "<p class=\"script-line\" data-type=\"SCENE\" data-placeholder=\"Escribe el encabezado de escena\" data-page-id=\"page-mxmtykg8-tqg27c\" aria-label=\"scene\"></p>"
+   },
+   "paperCs": {
+    "pad": "8px 6px",
+    "w": "400px"
+   },
+   "tabs": {
+    "x": 0,
+    "y": 779,
+    "width": 412,
+    "height": 60,
+    "top": 779,
+    "right": 412,
+    "bottom": 839,
+    "left": 0
+   },
+   "toolbar": {
+    "x": 0,
+    "y": 59,
+    "width": 412,
+    "height": 58,
+    "top": 59,
+    "right": 412,
+    "bottom": 117,
+    "left": 0
+   },
+   "lineStyles": [
+    "SCENE ml=0px pl=0px w=366 l=23"
+   ]
+  }
+ ],
+ "metrics:pixel7:after-enter": [
+  {
+   "vw": 412,
+   "vh": 839,
+   "ih": 839,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": [
+    "button.guionero-mobile-script-tool \"Parentética\" right=493",
+    "span.mobile-tool-label \"Parentética\" right=484"
+   ]
+  }
+ ],
+ "picker:pixel7": [
+  {
+   "display": "none",
+   "cls": "picker",
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "top": 0,
+    "right": 0,
+    "bottom": 0,
+    "left": 0
+   },
+   "text": ""
+  }
+ ],
+ "keyboard:pixel7": [
+  {
+   "visualBottom": 509,
+   "lineBottom": 480,
+   "caretBottom": 477,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active android-keyboard-visible guionero-keyboard-open guionero-keyboard-script",
+   "tabsDisplay": "none",
+   "appH": 509,
+   "wsBottom": 509,
+   "toolbarTop": 0,
+   "scrollY": 0
+  }
+ ],
+ "pickerkb:pixel7": [
+  {
+   "visible": true,
+   "top": 204,
+   "bottom": 450,
+   "visualBottom": 509,
+   "pos": "fixed"
+  }
+ ],
+ "metrics:pixel7:format": [
+  {
+   "vw": 412,
+   "vh": 839,
+   "ih": 839,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": [
+    "button.guionero-mobile-script-tool \"Parentética\" right=493",
+    "span.mobile-tool-label \"Parentética\" right=484"
+   ]
+  }
+ ],
+ "metrics:pixel7:drawer": [
+  {
+   "vw": 412,
+   "vh": 839,
+   "ih": 839,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active",
+   "small": [
+    "#sidebarTitle \"Nombre del proyecto\" 269x19",
+    "button.guionero-project-trigger \"Proyecto activo: Mi guion para\" 301x35",
+    "#savedScriptSelect \"Abrir un guion de la bibliotec\" 1x34"
+   ],
+   "tinyFont": [
+    "#savedScriptSelect \"Abrir un guion de la bibliotec\" 12px",
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": [
+    "button.guionero-mobile-script-tool \"Parentética\" right=493",
+    "span.mobile-tool-label \"Parentética\" right=484"
+   ]
+  }
+ ],
+ "topbuttons:pixel7": [
+  [
+   "themeBtn",
+   "syncBtn",
+   "pdfBtn",
+   "epubBtn"
+  ]
+ ],
+ "metrics:pixel7:node": [
+  {
+   "vw": 412,
+   "vh": 839,
+   "ih": 839,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active",
+   "small": [
+    "button.node-port.port-in \"Entrada de escritura · amarill\" 12x12",
+    "button.node-port.port-out \"Salida de escritura · verde\" 12x12",
+    "button.node-port.port-image \"Entrada de referencias visuale\" 12x12",
+    "button.node-port.port-merge-in \"Entrada de composición Merge ·\" 12x12",
+    "button.node-port.port-in \"Entrada de escritura · amarill\" 12x12",
+    "button.node-port.port-image \"Entrada de referencias visuale\" 12x12",
+    "button.node-port.port-merge-in \"Entrada de composición Merge ·\" 12x12"
+   ],
+   "tinyFont": [],
+   "overflow": [
+    "#noteLinks \"\" right=1255",
+    "article.note-node.page-node \"▤ PÁGINA 2↗[ACTION] Línea de a\" right=507",
+    "div.note-node-head \"▤ PÁGINA 2↗\" right=506",
+    "div.note-node-body \"[ACTION] Línea de acción númer\" right=506",
+    "div.node-foot \"15 líneas · 0 ref. visual · en\" right=506"
+   ]
+  }
+ ],
+ "metrics:pixel7:paint": [
+  {
+   "vw": 412,
+   "vh": 839,
+   "ih": 839,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [],
+   "overflow": [
+    "#paintWorld \"Dibujo 1\" right=936",
+    "#paintBoard \"Dibujo 1\" right=936",
+    "#paintCanvas \"\" right=936"
+   ]
+  }
+ ],
+ "metrics:pixel7:guioneroSettingsBtn": [
+  {
+   "vw": 412,
+   "vh": 839,
+   "ih": 839,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": [
+    "button.guionero-mobile-script-tool \"Parentética\" right=493",
+    "span.mobile-tool-label \"Parentética\" right=484"
+   ]
+  }
+ ],
+ "metrics:pixel7:guioneroStructureBtn": [
+  {
+   "vw": 412,
+   "vh": 839,
+   "ih": 839,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": [
+    "button.guionero-mobile-script-tool \"Parentética\" right=493",
+    "span.mobile-tool-label \"Parentética\" right=484"
+   ]
+  }
+ ],
+ "metrics:pixel7:syncBtn": [
+  {
+   "vw": 412,
+   "vh": 839,
+   "ih": 839,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active",
+   "small": [
+    "#syncCloseBtn \"Cerrar sincronización\" 34x44",
+    "summary \"Configuración inicial (solo un\" 360x19",
+    "a \"Netlify Drop\" 72x14",
+    "a \"Firebase Console\" 101x14"
+   ],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": [
+    "button.guionero-mobile-script-tool \"Parentética\" right=493",
+    "span.mobile-tool-label \"Parentética\" right=484"
+   ]
+  }
+ ],
+ "errors:pixel7": [
+  []
+ ],
+ "metrics:android360:initial": [
+  {
+   "vw": 360,
+   "vh": 740,
+   "ih": 740,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": [
+    "button.guionero-mobile-script-tool \"Acción\" right=391",
+    "span.mobile-tool-label \"Acción\" right=379"
+   ]
+  }
+ ],
+ "dom:android360": [
+  {
+   "topbar": [
+    "mobileMenuBtn:flex:44",
+    "doc-heading:block:108",
+    "top-actions:flex:184",
+    "wordCount:none:0",
+    "themeBtn:flex:40",
+    "syncBtn:flex:36",
+    "pdfBtn:flex:36",
+    "epubBtn:flex:60"
+   ],
+   "focusBtn": {
+    "display": "flex",
+    "parent": "guionero-mobile-script-actions",
+    "rect": {
+     "x": 271.109375,
+     "y": 133,
+     "width": 82.890625,
+     "height": 46,
+     "top": 133,
+     "right": 354,
+     "bottom": 179,
+     "left": 271.109375
+    }
+   },
+   "formatDetails": {
+    "display": "block",
+    "rect": {
+     "x": 6,
+     "y": 133,
+     "width": 258.109375,
+     "height": 46,
+     "top": 133,
+     "right": 264.109375,
+     "bottom": 179,
+     "left": 6
+    }
+   },
+   "workspace": {
+    "x": 0,
+    "y": 117,
+    "width": 360,
+    "height": 563,
+    "top": 117,
+    "right": 360,
+    "bottom": 680,
+    "left": 0
+   },
+   "paper": {
+    "x": 6,
+    "y": 186,
+    "width": 348,
+    "height": 402.796875,
+    "top": 186,
+    "right": 354,
+    "bottom": 588.796875,
+    "left": 6
+   },
+   "script": {
+    "rect": {
+     "x": 13,
+     "y": 195,
+     "width": 334,
+     "height": 384.796875,
+     "top": 195,
+     "right": 347,
+     "bottom": 579.796875,
+     "left": 13
+    },
+    "font": "16px",
+    "family": "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+    "pad": "18px 10px 28px",
+    "lines": 1,
+    "html": "<p class=\"script-line\" data-type=\"SCENE\" data-placeholder=\"Escribe el encabezado de escena\" data-page-id=\"page-mxmtz2mw-0z7h0z\" aria-label=\"scene\"></p>"
+   },
+   "paperCs": {
+    "pad": "8px 6px",
+    "w": "348px"
+   },
+   "tabs": {
+    "x": 0,
+    "y": 680,
+    "width": 360,
+    "height": 60,
+    "top": 680,
+    "right": 360,
+    "bottom": 740,
+    "left": 0
+   },
+   "toolbar": {
+    "x": 0,
+    "y": 59,
+    "width": 360,
+    "height": 58,
+    "top": 59,
+    "right": 360,
+    "bottom": 117,
+    "left": 0
+   },
+   "lineStyles": [
+    "SCENE ml=0px pl=0px w=314 l=23"
+   ]
+  }
+ ],
+ "metrics:android360:after-enter": [
+  {
+   "vw": 360,
+   "vh": 740,
+   "ih": 740,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": [
+    "button.guionero-mobile-script-tool \"Acción\" right=391",
+    "span.mobile-tool-label \"Acción\" right=379"
+   ]
+  }
+ ],
+ "picker:android360": [
+  {
+   "display": "none",
+   "cls": "picker",
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "top": 0,
+    "right": 0,
+    "bottom": 0,
+    "left": 0
+   },
+   "text": ""
+  }
+ ],
+ "keyboard:android360": [
+  {
+   "visualBottom": 410,
+   "lineBottom": 358,
+   "caretBottom": 355,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active android-keyboard-visible guionero-keyboard-open guionero-keyboard-script",
+   "tabsDisplay": "none",
+   "appH": 410,
+   "wsBottom": 410,
+   "toolbarTop": 0,
+   "scrollY": 0
+  }
+ ],
+ "pickerkb:android360": [
+  {
+   "visible": true,
+   "top": 81,
+   "bottom": 327,
+   "visualBottom": 410,
+   "pos": "fixed"
+  }
+ ],
+ "metrics:android360:format": [
+  {
+   "vw": 360,
+   "vh": 740,
+   "ih": 740,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": [
+    "button.guionero-mobile-script-tool \"Acción\" right=391",
+    "span.mobile-tool-label \"Acción\" right=379"
+   ]
+  }
+ ],
+ "metrics:android360:drawer": [
+  {
+   "vw": 360,
+   "vh": 740,
+   "ih": 740,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active",
+   "small": [
+    "#sidebarTitle \"Nombre del proyecto\" 266x19",
+    "button.guionero-project-trigger \"Proyecto activo: Mi guion para\" 298x35",
+    "#savedScriptSelect \"Abrir un guion de la bibliotec\" 1x34"
+   ],
+   "tinyFont": [
+    "#savedScriptSelect \"Abrir un guion de la bibliotec\" 12px",
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": [
+    "button.guionero-mobile-script-tool \"Acción\" right=391",
+    "span.mobile-tool-label \"Acción\" right=379"
+   ]
+  }
+ ],
+ "topbuttons:android360": [
+  [
+   "themeBtn",
+   "syncBtn",
+   "pdfBtn",
+   "epubBtn"
+  ]
+ ],
+ "metrics:android360:node": [
+  {
+   "vw": 360,
+   "vh": 740,
+   "ih": 740,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active",
+   "small": [
+    "button.node-port.port-in \"Entrada de escritura · amarill\" 12x12",
+    "button.node-port.port-out \"Salida de escritura · verde\" 12x12",
+    "button.node-port.port-image \"Entrada de referencias visuale\" 12x12",
+    "button.node-port.port-merge-in \"Entrada de composición Merge ·\" 12x12",
+    "button.node-port.port-in \"Entrada de escritura · amarill\" 12x12",
+    "button.node-port.port-image \"Entrada de referencias visuale\" 12x12",
+    "button.node-port.port-merge-in \"Entrada de composición Merge ·\" 12x12"
+   ],
+   "tinyFont": [],
+   "overflow": [
+    "#noteLinks \"\" right=1255",
+    "article.note-node.page-node \"▤ PÁGINA 2↗[ACTION] Línea de a\" right=507",
+    "div.note-node-head \"▤ PÁGINA 2↗\" right=506",
+    "span \"▤ PÁGINA 2\" right=398",
+    "div.note-node-body \"[ACTION] Línea de acción númer\" right=506",
+    "div.node-foot \"10 líneas · 0 ref. visual · en\" right=506"
+   ]
+  }
+ ],
+ "metrics:android360:paint": [
+  {
+   "vw": 360,
+   "vh": 740,
+   "ih": 740,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [],
+   "overflow": [
+    "#paintWorld \"Dibujo 1\" right=936",
+    "#paintBoard \"Dibujo 1\" right=936",
+    "#paintCanvas \"\" right=936"
+   ]
+  }
+ ],
+ "metrics:android360:guioneroSettingsBtn": [
+  {
+   "vw": 360,
+   "vh": 740,
+   "ih": 740,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": [
+    "button.guionero-mobile-script-tool \"Acción\" right=391",
+    "span.mobile-tool-label \"Acción\" right=379"
+   ]
+  }
+ ],
+ "metrics:android360:guioneroStructureBtn": [
+  {
+   "vw": 360,
+   "vh": 740,
+   "ih": 740,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": [
+    "button.guionero-mobile-script-tool \"Acción\" right=391",
+    "span.mobile-tool-label \"Acción\" right=379"
+   ]
+  }
+ ],
+ "metrics:android360:syncBtn": [
+  {
+   "vw": 360,
+   "vh": 740,
+   "ih": 740,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active",
+   "small": [
+    "#syncCloseBtn \"Cerrar sincronización\" 34x44",
+    "summary \"Configuración inicial (solo un\" 308x19",
+    "a \"Netlify Drop\" 72x14"
+   ],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": [
+    "button.guionero-mobile-script-tool \"Acción\" right=391",
+    "span.mobile-tool-label \"Acción\" right=379"
+   ]
+  }
+ ],
+ "errors:android360": [
+  []
+ ],
+ "metrics:iphone13:initial": [
+  {
+   "vw": 390,
+   "vh": 664,
+   "ih": 664,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device guionero-ios-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": []
+  }
+ ],
+ "dom:iphone13": [
+  {
+   "topbar": [
+    "mobileMenuBtn:flex:44",
+    "doc-heading:block:138",
+    "top-actions:flex:184",
+    "wordCount:none:0",
+    "themeBtn:flex:40",
+    "syncBtn:flex:36",
+    "pdfBtn:flex:36",
+    "epubBtn:flex:60"
+   ],
+   "focusBtn": {
+    "display": "flex",
+    "parent": "guionero-mobile-script-actions",
+    "rect": {
+     "x": 301.40625,
+     "y": 133,
+     "width": 82.59375,
+     "height": 46,
+     "top": 133,
+     "right": 384,
+     "bottom": 179,
+     "left": 301.40625
+    }
+   },
+   "formatDetails": {
+    "display": "block",
+    "rect": {
+     "x": 6,
+     "y": 133,
+     "width": 288.40625,
+     "height": 46,
+     "top": 133,
+     "right": 294.40625,
+     "bottom": 179,
+     "left": 6
+    }
+   },
+   "workspace": {
+    "x": 0,
+    "y": 117,
+    "width": 390,
+    "height": 487,
+    "top": 117,
+    "right": 390,
+    "bottom": 604,
+    "left": 0
+   },
+   "paper": {
+    "x": 6,
+    "y": 186,
+    "width": 378,
+    "height": 363.265625,
+    "top": 186,
+    "right": 384,
+    "bottom": 549.265625,
+    "left": 6
+   },
+   "script": {
+    "rect": {
+     "x": 13,
+     "y": 195,
+     "width": 364,
+     "height": 345.265625,
+     "top": 195,
+     "right": 377,
+     "bottom": 540.265625,
+     "left": 13
+    },
+    "font": "16px",
+    "family": "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
+    "pad": "18px 10px 28px",
+    "lines": 1,
+    "html": "<p class=\"script-line\" data-type=\"SCENE\" data-placeholder=\"Escribe el encabezado de escena\" data-page-id=\"page-mxmtzmgo-icqq1u\" aria-label=\"scene\"></p>"
+   },
+   "paperCs": {
+    "pad": "8px 6px",
+    "w": "378px"
+   },
+   "tabs": {
+    "x": 0,
+    "y": 604,
+    "width": 390,
+    "height": 60,
+    "top": 604,
+    "right": 390,
+    "bottom": 664,
+    "left": 0
+   },
+   "toolbar": {
+    "x": 0,
+    "y": 59,
+    "width": 390,
+    "height": 58,
+    "top": 59,
+    "right": 390,
+    "bottom": 117,
+    "left": 0
+   },
+   "lineStyles": [
+    "SCENE ml=0px pl=0px w=344 l=23"
+   ]
+  }
+ ],
+ "metrics:iphone13:after-enter": [
+  {
+   "vw": 390,
+   "vh": 664,
+   "ih": 664,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device guionero-ios-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": []
+  }
+ ],
+ "picker:iphone13": [
+  {
+   "display": "none",
+   "cls": "picker",
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "top": 0,
+    "right": 0,
+    "bottom": 0,
+    "left": 0
+   },
+   "text": ""
+  }
+ ],
+ "keyboard:iphone13": [
+  {
+   "visualBottom": 334,
+   "lineBottom": 305,
+   "caretBottom": 302,
+   "bodyClass": "android-device guionero-mobile-device guionero-ios-device android-phone project-management-active android-keyboard-visible guionero-keyboard-open guionero-keyboard-script",
+   "tabsDisplay": "none",
+   "appH": 334,
+   "wsBottom": 334,
+   "toolbarTop": 0,
+   "scrollY": 0
+  }
+ ],
+ "pickerkb:iphone13": [
+  {
+   "visible": true,
+   "top": 29,
+   "bottom": 275,
+   "visualBottom": 334,
+   "pos": "fixed"
+  }
+ ],
+ "metrics:iphone13:format": [
+  {
+   "vw": 390,
+   "vh": 664,
+   "ih": 664,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device guionero-ios-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": []
+  }
+ ],
+ "metrics:iphone13:drawer": [
+  {
+   "vw": 390,
+   "vh": 664,
+   "ih": 664,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device guionero-ios-device android-phone project-management-active",
+   "small": [
+    "#sidebarTitle \"Nombre del proyecto\" 269x19",
+    "button.guionero-project-trigger \"Proyecto activo: Mi guion para\" 301x35",
+    "#savedScriptSelect \"Abrir un guion de la bibliotec\" 1x34"
+   ],
+   "tinyFont": [
+    "#savedScriptSelect \"Abrir un guion de la bibliotec\" 12px",
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": []
+  }
+ ],
+ "topbuttons:iphone13": [
+  [
+   "themeBtn",
+   "syncBtn",
+   "pdfBtn",
+   "epubBtn"
+  ]
+ ],
+ "metrics:iphone13:node": [
+  {
+   "vw": 390,
+   "vh": 664,
+   "ih": 664,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device guionero-ios-device android-phone project-management-active",
+   "small": [
+    "button.node-port.port-in \"Entrada de escritura · amarill\" 12x12",
+    "button.node-port.port-out \"Salida de escritura · verde\" 12x12",
+    "button.node-port.port-image \"Entrada de referencias visuale\" 12x12",
+    "button.node-port.port-merge-in \"Entrada de composición Merge ·\" 12x12",
+    "button.node-port.port-in \"Entrada de escritura · amarill\" 12x12",
+    "button.node-port.port-image \"Entrada de referencias visuale\" 12x12",
+    "button.node-port.port-merge-in \"Entrada de composición Merge ·\" 12x12"
+   ],
+   "tinyFont": [],
+   "overflow": [
+    "#noteLinks \"\" right=1255",
+    "article.note-node.page-node \"▤ PÁGINA 2↗[ACTION] Línea de a\" right=507",
+    "div.note-node-head \"▤ PÁGINA 2↗\" right=506",
+    "span \"▤ PÁGINA 2\" right=398",
+    "div.note-node-body \"[ACTION] Línea de acción númer\" right=506",
+    "div.node-foot \"10 líneas · 0 ref. visual · en\" right=506"
+   ]
+  }
+ ],
+ "metrics:iphone13:paint": [
+  {
+   "vw": 390,
+   "vh": 664,
+   "ih": 664,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device guionero-ios-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [],
+   "overflow": [
+    "#paintWorld \"Dibujo 1\" right=936",
+    "#paintBoard \"Dibujo 1\" right=936",
+    "#paintCanvas \"\" right=936"
+   ]
+  }
+ ],
+ "metrics:iphone13:guioneroSettingsBtn": [
+  {
+   "vw": 390,
+   "vh": 664,
+   "ih": 664,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device guionero-ios-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": []
+  }
+ ],
+ "metrics:iphone13:guioneroStructureBtn": [
+  {
+   "vw": 390,
+   "vh": 664,
+   "ih": 664,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device guionero-ios-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": []
+  }
+ ],
+ "metrics:iphone13:syncBtn": [
+  {
+   "vw": 390,
+   "vh": 664,
+   "ih": 664,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device guionero-ios-device android-phone project-management-active",
+   "small": [
+    "#syncCloseBtn \"Cerrar sincronización\" 34x44",
+    "summary \"Configuración inicial (solo un\" 338x19"
+   ],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": []
+  }
+ ],
+ "errors:iphone13": [
+  []
+ ],
+ "metrics:iphoneSE:initial": [
+  {
+   "vw": 320,
+   "vh": 568,
+   "ih": 568,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device guionero-ios-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": []
+  }
+ ],
+ "dom:iphoneSE": [
+  {
+   "topbar": [
+    "mobileMenuBtn:flex:44",
+    "doc-heading:block:68",
+    "top-actions:flex:184",
+    "wordCount:none:0",
+    "themeBtn:flex:40",
+    "syncBtn:flex:36",
+    "pdfBtn:flex:36",
+    "epubBtn:flex:60"
+   ],
+   "focusBtn": {
+    "display": "flex",
+    "parent": "guionero-mobile-script-actions",
+    "rect": {
+     "x": 231.40625,
+     "y": 133,
+     "width": 82.59375,
+     "height": 46,
+     "top": 133,
+     "right": 314,
+     "bottom": 179,
+     "left": 231.40625
+    }
+   },
+   "formatDetails": {
+    "display": "block",
+    "rect": {
+     "x": 6,
+     "y": 133,
+     "width": 218.40625,
+     "height": 46,
+     "top": 133,
+     "right": 224.40625,
+     "bottom": 179,
+     "left": 6
+    }
+   },
+   "workspace": {
+    "x": 0,
+    "y": 117,
+    "width": 320,
+    "height": 391,
+    "top": 117,
+    "right": 320,
+    "bottom": 508,
+    "left": 0
+   },
+   "paper": {
+    "x": 6,
+    "y": 186,
+    "width": 308,
+    "height": 338,
+    "top": 186,
+    "right": 314,
+    "bottom": 524,
+    "left": 6
+   },
+   "script": {
+    "rect": {
+     "x": 13,
+     "y": 195,
+     "width": 294,
+     "height": 320,
+     "top": 195,
+     "right": 307,
+     "bottom": 515,
+     "left": 13
+    },
+    "font": "16px",
+    "family": "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
+    "pad": "18px 10px 28px",
+    "lines": 1,
+    "html": "<p class=\"script-line\" data-type=\"SCENE\" data-placeholder=\"Escribe el encabezado de escena\" data-page-id=\"page-mxmu0drk-ma8l02\" aria-label=\"scene\"></p>"
+   },
+   "paperCs": {
+    "pad": "8px 6px",
+    "w": "308px"
+   },
+   "tabs": {
+    "x": 0,
+    "y": 508,
+    "width": 320,
+    "height": 60,
+    "top": 508,
+    "right": 320,
+    "bottom": 568,
+    "left": 0
+   },
+   "toolbar": {
+    "x": 0,
+    "y": 59,
+    "width": 320,
+    "height": 58,
+    "top": 59,
+    "right": 320,
+    "bottom": 117,
+    "left": 0
+   },
+   "lineStyles": [
+    "SCENE ml=0px pl=0px w=274 l=23"
+   ]
+  }
+ ],
+ "metrics:iphoneSE:after-enter": [
+  {
+   "vw": 320,
+   "vh": 568,
+   "ih": 568,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device guionero-ios-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": []
+  }
+ ],
+ "picker:iphoneSE": [
+  {
+   "display": "none",
+   "cls": "picker",
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "top": 0,
+    "right": 0,
+    "bottom": 0,
+    "left": 0
+   },
+   "text": ""
+  }
+ ],
+ "keyboard:iphoneSE": [
+  {
+   "visualBottom": 238,
+   "lineBottom": 209,
+   "caretBottom": 206,
+   "bodyClass": "android-device guionero-mobile-device guionero-ios-device android-phone project-management-active android-keyboard-visible guionero-keyboard-open guionero-keyboard-script",
+   "tabsDisplay": "none",
+   "appH": 238,
+   "wsBottom": 238,
+   "toolbarTop": 0,
+   "scrollY": 0
+  }
+ ],
+ "pickerkb:iphoneSE": [
+  {
+   "visible": true,
+   "top": 10,
+   "bottom": 230,
+   "visualBottom": 238,
+   "pos": "fixed"
+  }
+ ],
+ "metrics:iphoneSE:format": [
+  {
+   "vw": 320,
+   "vh": 568,
+   "ih": 568,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device guionero-ios-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": []
+  }
+ ],
+ "metrics:iphoneSE:drawer": [
+  {
+   "vw": 320,
+   "vh": 568,
+   "ih": 568,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device guionero-ios-device android-phone project-management-active",
+   "small": [
+    "#sidebarTitle \"Nombre del proyecto\" 231x19",
+    "button.guionero-project-trigger \"Proyecto activo: Mi guion para\" 263x35",
+    "#savedScriptSelect \"Abrir un guion de la bibliotec\" 1x34"
+   ],
+   "tinyFont": [
+    "#savedScriptSelect \"Abrir un guion de la bibliotec\" 12px",
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": []
+  }
+ ],
+ "topbuttons:iphoneSE": [
+  [
+   "themeBtn",
+   "syncBtn",
+   "pdfBtn",
+   "epubBtn"
+  ]
+ ],
+ "metrics:iphoneSE:node": [
+  {
+   "vw": 320,
+   "vh": 568,
+   "ih": 568,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device guionero-ios-device android-phone project-management-active",
+   "small": [
+    "button.node-port.port-in \"Entrada de escritura · amarill\" 12x12",
+    "button.node-port.port-out \"Salida de escritura · verde\" 12x12",
+    "button.node-port.port-image \"Entrada de referencias visuale\" 12x12",
+    "button.node-port.port-merge-in \"Entrada de composición Merge ·\" 12x12"
+   ],
+   "tinyFont": [],
+   "overflow": [
+    "#noteLinks \"\" right=1255"
+   ]
+  }
+ ],
+ "metrics:iphoneSE:paint": [
+  {
+   "vw": 320,
+   "vh": 568,
+   "ih": 568,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device guionero-ios-device android-phone project-management-active",
+   "small": [
+    "#androidPaintToolsToggle \"Herramientas\" 34x44",
+    "#androidPaintLayersToggle \"Capas\" 34x44",
+    "#androidPaintObjectsToggle \"Objetos\" 34x44",
+    "#androidPaintZoomOut \"Alejar\" 34x44",
+    "#androidPaintZoomIn \"Acercar\" 34x44",
+    "#androidPaintFit \"Ajustar\" 34x44",
+    "#androidPaintReset \"100%\" 34x44",
+    "#guioneroMobilePaintDraw \"Dibujar\" 34x44",
+    "#guioneroMobilePaintText \"Texto\" 34x44",
+    "#guioneroMobilePaintImage \"Imagen\" 34x44",
+    "#guioneroMobilePaintPan \"Mover\" 34x44",
+    "#guioneroMobilePaintGrid \"Cuadrícula\" 34x44",
+    "#guioneroMobilePaintShapes \"Formas\" 34x44"
+   ],
+   "tinyFont": [],
+   "overflow": [
+    "#paintWorld \"Dibujo 1\" right=936",
+    "#paintBoard \"Dibujo 1\" right=936",
+    "#paintCanvas \"\" right=936"
+   ]
+  }
+ ],
+ "metrics:iphoneSE:guioneroSettingsBtn": [
+  {
+   "vw": 320,
+   "vh": 568,
+   "ih": 568,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device guionero-ios-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": []
+  }
+ ],
+ "metrics:iphoneSE:guioneroStructureBtn": [
+  {
+   "vw": 320,
+   "vh": 568,
+   "ih": 568,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device guionero-ios-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": []
+  }
+ ],
+ "metrics:iphoneSE:syncBtn": [
+  {
+   "vw": 320,
+   "vh": 568,
+   "ih": 568,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device guionero-ios-device android-phone project-management-active",
+   "small": [
+    "#syncCloseBtn \"Cerrar sincronización\" 34x44"
+   ],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": []
+  }
+ ],
+ "errors:iphoneSE": [
+  []
+ ],
+ "metrics:pixel7land:initial": [
+  {
+   "vw": 863,
+   "vh": 360,
+   "ih": 360,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": []
+  }
+ ],
+ "dom:pixel7land": [
+  {
+   "topbar": [
+    "mobileMenuBtn:flex:44",
+    "doc-heading:block:582",
+    "top-actions:flex:201",
+    "wordCount:none:0",
+    "themeBtn:flex:40",
+    "syncBtn:flex:40",
+    "pdfBtn:flex:40",
+    "epubBtn:flex:66"
+   ],
+   "focusBtn": {
+    "display": "flex",
+    "parent": "guionero-mobile-script-actions",
+    "rect": {
+     "x": 772.109375,
+     "y": 128,
+     "width": 82.890625,
+     "height": 46,
+     "top": 128,
+     "right": 855,
+     "bottom": 174,
+     "left": 772.109375
+    }
+   },
+   "formatDetails": {
+    "display": "block",
+    "rect": {
+     "x": 8,
+     "y": 128,
+     "width": 757.109375,
+     "height": 46,
+     "top": 128,
+     "right": 765.109375,
+     "bottom": 174,
+     "left": 8
+    }
+   },
+   "workspace": {
+    "x": 0,
+    "y": 112,
+    "width": 863,
+    "height": 188,
+    "top": 112,
+    "right": 863,
+    "bottom": 300,
+    "left": 0
+   },
+   "paper": {
+    "x": 8,
+    "y": 181,
+    "width": 847,
+    "height": 350,
+    "top": 181,
+    "right": 855,
+    "bottom": 531,
+    "left": 8
+   },
+   "script": {
+    "rect": {
+     "x": 22,
+     "y": 196,
+     "width": 819,
+     "height": 320,
+     "top": 196,
+     "right": 841,
+     "bottom": 516,
+     "left": 22
+    },
+    "font": "16px",
+    "family": "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+    "pad": "76px 81.8906px 28px",
+    "lines": 1,
+    "html": "<p class=\"script-line\" data-type=\"SCENE\" data-placeholder=\"Escribe el encabezado de escena\" data-page-id=\"page-mxmu13g0-7xlmyo\" aria-label=\"scene\"></p>"
+   },
+   "paperCs": {
+    "pad": "14px 13px",
+    "w": "847px"
+   },
+   "tabs": {
+    "x": 0,
+    "y": 300,
+    "width": 863,
+    "height": 60,
+    "top": 300,
+    "right": 863,
+    "bottom": 360,
+    "left": 0
+   },
+   "toolbar": {
+    "x": 0,
+    "y": 59,
+    "width": 863,
+    "height": 53,
+    "top": 59,
+    "right": 863,
+    "bottom": 112,
+    "left": 0
+   },
+   "lineStyles": [
+    "SCENE ml=0px pl=0px w=655 l=104"
+   ]
+  }
+ ],
+ "metrics:pixel7land:after-enter": [
+  {
+   "vw": 863,
+   "vh": 360,
+   "ih": 360,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": []
+  }
+ ],
+ "picker:pixel7land": [
+  {
+   "display": "none",
+   "cls": "picker",
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "top": 0,
+    "right": 0,
+    "bottom": 0,
+    "left": 0
+   },
+   "text": ""
+  }
+ ],
+ "keyboard:pixel7land": [
+  {
+   "visualBottom": 30,
+   "lineBottom": 7,
+   "caretBottom": 2,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active android-keyboard-visible guionero-keyboard-open guionero-keyboard-script",
+   "tabsDisplay": "none",
+   "appH": 160,
+   "wsBottom": 160,
+   "toolbarTop": 0,
+   "scrollY": 0
+  }
+ ],
+ "pickerkb:pixel7land": [
+  {
+   "visible": true,
+   "top": 10,
+   "bottom": 192,
+   "visualBottom": 30,
+   "pos": "fixed"
+  }
+ ],
+ "metrics:pixel7land:format": [
+  {
+   "vw": 863,
+   "vh": 360,
+   "ih": 360,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": []
+  }
+ ],
+ "metrics:pixel7land:drawer": [
+  {
+   "vw": 863,
+   "vh": 360,
+   "ih": 360,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active",
+   "small": [
+    "#sidebarTitle \"Nombre del proyecto\" 269x19",
+    "button.guionero-project-trigger \"Proyecto activo: Mi guion para\" 301x35"
+   ],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": []
+  }
+ ],
+ "topbuttons:pixel7land": [
+  [
+   "themeBtn",
+   "syncBtn",
+   "pdfBtn",
+   "epubBtn"
+  ]
+ ],
+ "metrics:pixel7land:node": [
+  {
+   "vw": 863,
+   "vh": 360,
+   "ih": 360,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active",
+   "small": [
+    "button.node-port.port-in \"Entrada de escritura del Viewe\" 12x12",
+    "button.node-port.port-in \"Entrada de escritura del Viewe\" 12x12"
+   ],
+   "tinyFont": [],
+   "overflow": [
+    "#noteLinks \"\" right=1255"
+   ]
+  }
+ ],
+ "metrics:pixel7land:paint": [
+  {
+   "vw": 863,
+   "vh": 360,
+   "ih": 360,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [],
+   "overflow": [
+    "#paintWorld \"Dibujo 1\" right=936",
+    "#paintBoard \"Dibujo 1\" right=936",
+    "#paintCanvas \"\" right=936"
+   ]
+  }
+ ],
+ "metrics:pixel7land:guioneroSettingsBtn": [
+  {
+   "vw": 863,
+   "vh": 360,
+   "ih": 360,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": []
+  }
+ ],
+ "metrics:pixel7land:guioneroStructureBtn": [
+  {
+   "vw": 863,
+   "vh": 360,
+   "ih": 360,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active",
+   "small": [],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": []
+  }
+ ],
+ "metrics:pixel7land:syncBtn": [
+  {
+   "vw": 863,
+   "vh": 360,
+   "ih": 360,
+   "scrollY": 0,
+   "docOverflowX": 0,
+   "bodyClass": "android-device guionero-mobile-device android-phone project-management-active",
+   "small": [
+    "#syncCloseBtn \"Cerrar sincronización\" 34x44"
+   ],
+   "tinyFont": [
+    "#scriptShadeExport \"on\" 10px"
+   ],
+   "overflow": []
+  }
+ ],
+ "errors:pixel7land": [
+  []
+ ]
+}
