@@ -754,6 +754,43 @@
   window.addEventListener('guionero-project-activated', () => setView('gallery'));
   window.addEventListener('resize', () => { if (!menu.hidden && menuAnchor) placeFloating(menu, menuAnchor); });
 
+  /* Toques en los botones flotantes. Después de dibujar con el dedo, Chrome para Android a veces
+     no convierte el siguiente toque en un clic (llegan pointerdown y pointerup, pero no click),
+     y el botón ✓ o los lápices parecían no responder. Un toque corto y quieto sobre uno de estos
+     botones se activa al levantar el dedo, y se ignora el clic nativo que pudiera llegar después. */
+  const TAP_TARGETS = 'button';
+  let touchTap = null;
+  let tapGuardUntil = 0;
+  const tapButton = target => {
+    const button = target?.closest?.(TAP_TARGETS);
+    if (!button || !pane.contains(button) || button.disabled) return null;
+    if (button.closest('#paintWorkarea') || button.classList.contains('pf-board-open')) return null;
+    return button;
+  };
+  pane.addEventListener('pointerdown', event => {
+    touchTap = null;
+    if (event.pointerType !== 'touch' || !event.isPrimary) return;
+    const button = tapButton(event.target);
+    if (button) touchTap = { button, id: event.pointerId, x: event.clientX, y: event.clientY, at: performance.now() };
+  }, true);
+  pane.addEventListener('pointerup', event => {
+    const tap = touchTap;
+    touchTap = null;
+    if (!tap || event.pointerId !== tap.id) return;
+    if (Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 12 || performance.now() - tap.at > 600) return;
+    if (tapButton(event.target) !== tap.button || !tap.button.isConnected) return;
+    tapGuardUntil = performance.now() + 700;
+    tap.button.click();
+  }, true);
+  pane.addEventListener('pointercancel', () => { touchTap = null; }, true);
+  pane.addEventListener('click', event => {
+    if (event.isTrusted && performance.now() < tapGuardUntil) {
+      tapGuardUntil = 0;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
+
   window.GuioneroPaintFreeform = {
     showGallery: () => setView('gallery'),
     openBoard: id => openBoard(id),
