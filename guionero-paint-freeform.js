@@ -302,17 +302,29 @@
   function placeFloating(box, anchor) {
     const paneRect = pane.getBoundingClientRect();
     const a = anchor.getBoundingClientRect();
+    // Zona visible del panel: por encima de la barra de pestañas del teléfono y del teclado.
+    const vv = window.visualViewport;
+    let bottomLimit = Math.min(paneRect.bottom, vv ? vv.offsetTop + vv.height : window.innerHeight);
+    const tabs = document.querySelector('.studio-tabs');
+    if (tabs && getComputedStyle(tabs).position === 'fixed') {
+      const t = tabs.getBoundingClientRect();
+      if (t.height && t.top < bottomLimit) bottomLimit = t.top;
+    }
+    const topLimit = Math.max(paneRect.top, vv ? vv.offsetTop : 0);
+    const room = Math.max(120, bottomLimit - topLimit - 16);
     box.style.left = '0px';
     box.style.top = '0px';
-    box.style.maxHeight = Math.max(160, paneRect.height - 24) + 'px';
-    const w = box.offsetWidth, h = box.offsetHeight;
+    box.style.maxHeight = room + 'px';
+    const w = box.offsetWidth, h = Math.min(box.offsetHeight, room);
     let left = a.right - paneRect.left - w;
     if (a.left - paneRect.left < paneRect.width / 3) left = a.left - paneRect.left;
     left = Math.max(8, Math.min(left, paneRect.width - w - 8));
+    const minTop = topLimit - paneRect.top + 8, maxTop = bottomLimit - paneRect.top - h - 8;
     const below = a.bottom - paneRect.top + 8;
     const above = a.top - paneRect.top - h - 8;
-    let top = (a.top - paneRect.top > paneRect.height / 2 && above >= 8) ? above : below;
-    top = Math.max(8, Math.min(top, paneRect.height - h - 8));
+    const fitsBelow = below <= maxTop, fitsAbove = above >= minTop;
+    let top = fitsBelow && !(a.top - paneRect.top > paneRect.height / 2 && fitsAbove) ? below : fitsAbove ? above : maxTop;
+    top = Math.max(minTop, Math.min(top, maxTop));
     box.style.left = left + 'px';
     box.style.top = top + 'px';
   }
@@ -495,11 +507,11 @@
   function openColorPop(anchor, { mode = 'pen' } = {}) {
     closeMenu();
     colorPop.replaceChildren();
-    const isText = mode === 'text' || mode === 'note';
+    const isText = mode === 'text' || mode === 'note' || mode === 'shape';
     const selected = isText ? studio().getSelectedPaintObject?.() : null;
     const current = mode === 'note' ? (selected?.fill || '#fde68a') : isText ? (selected?.color || '#202124') : ($('paintColor')?.value || '#202124');
     const title = el('strong', { class: 'pf-pop-title' });
-    title.textContent = mode === 'note' ? 'Color de la nota' : isText ? 'Color del texto' : 'Color';
+    title.textContent = mode === 'note' ? 'Color de la nota' : mode === 'shape' ? 'Color de la línea' : isText ? 'Color del texto' : 'Color';
     const grid = el('div', { class: 'pf-swatches' });
     const palette = mode === 'note' ? ['#fde68a', '#fecaca', '#fbcfe8', '#ddd6fe', '#bfdbfe', '#bbf7d0', '#fed7aa', '#e5e7eb'] : SWATCHES;
     const apply = value => {
@@ -568,7 +580,7 @@
     if (!isEditor() || drawing || !paneVisible()) { selectionBar.hidden = true; selectionKey = ''; return; }
     const o = studio().getSelectedPaintObject?.();
     if (!o) { selectionBar.hidden = true; selectionKey = ''; return; }
-    const key = [o.id, o.kind, o.fill, o.color, o.fontSize, o.bold, o.italic, o.align, o.rows, o.cols].join('|');
+    const key = [o.id, o.kind, o.fill, o.color, o.fontSize, o.bold, o.italic, o.align, o.rows, o.cols, o.strokeWidth].join('|');
     if (key === selectionKey && !selectionBar.hidden) return;
     selectionKey = key;
     const parts = [];
@@ -600,7 +612,16 @@
       if ((o.rows || 3) > 1) parts.push(textButton('− Fila', 'Quitar la última fila', () => update({ rows: (o.rows || 3) - 1 })));
       if ((o.cols || 3) > 1) parts.push(textButton('− Col', 'Quitar la última columna', () => update({ cols: (o.cols || 3) - 1 })));
     }
-    if (o.kind !== 'text' && o.kind !== 'table') {
+    if (o.kind === 'shape') {
+      const lineDot = el('button', { type: 'button', class: 'pf-icon-button', 'aria-label': 'Color de la línea', title: 'Color de la línea' }, '<span class="pf-color-dot pf-small-dot"></span>');
+      lineDot.querySelector('span').style.background = o.color || '#202124';
+      lineDot.addEventListener('click', () => openColorPop(lineDot, { mode: 'shape' }));
+      parts.push(lineDot);
+      const stroke = Number(o.strokeWidth) || 6;
+      parts.push(textButton('−', 'Línea más fina', () => update({ strokeWidth: Math.max(1, Math.round(stroke / 1.4)) })));
+      parts.push(textButton('+', 'Línea más gruesa', () => update({ strokeWidth: Math.min(120, Math.round(stroke * 1.4) + 1) })));
+    }
+    if (o.kind === 'image') {
       parts.push(barButton('flip', 'Voltear', () => press('paintFlipH')));
       parts.push(barButton('sliders', 'Recortar, girar y opacidad', () => setLayersOpen(true)));
     }
@@ -650,34 +671,98 @@
     return { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2, d: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) };
   };
   function beginPinch() {
+    cancelHold();
     if (studio().isPaintStrokeActive?.()) studio().cancelPaintStroke?.();
+    if (studio().isPaintObjectMoving?.()) studio().endPaintObjectMove?.();
     const v = studio().getPaintView();
     const m = midpoint();
     gesture = { type: 'pinch', zoom: v.zoom, pan: { ...v.pan }, mid: m };
   }
+
+  /* Con el dedo: dos dedos mueven y acercan el lienzo; un dedo nunca lo mueve.
+     Un dedo sobre un texto, nota, tabla, imagen o forma: tocar lo selecciona (tocar otra vez un texto
+     lo edita) y mantener presionado un momento lo levanta para arrastrarlo. Las esquinas cambian el tamaño. */
+  const HOLD_MS = 260;
+  let hold = null;
+  let emptyTap = null;
+  function cancelHold() {
+    if (hold) clearTimeout(hold.timer);
+    hold = null;
+  }
+  const editableTarget = target => !!target.closest?.('[contenteditable="true"]');
   viewport.addEventListener('pointerdown', event => {
     if (!isEditor() || !pane.classList.contains('pf-enabled')) return;
-    if (event.pointerType !== 'touch') pointers.clear();
+    if (event.pointerType !== 'touch') {
+      pointers.clear();
+      // Ratón o lápiz: arrastrar un espacio vacío mueve el lienzo, como antes.
+      const panAllowed = paintMode() === 'select' && event.button === 0 && isEmptySpot(event.target);
+      if (panAllowed) {
+        const v = studio().getPaintView();
+        gesture = { type: 'pan', id: event.pointerId, start: { x: event.clientX, y: event.clientY }, pan: { ...v.pan }, zoom: v.zoom, moved: false };
+        try { viewport.setPointerCapture(event.pointerId); } catch (_) {}
+      }
+      return;
+    }
+    // El primer dedo de un toque nuevo empieza de cero: si un dedo anterior no avisó que se levantó,
+    // no debe contarse como segundo dedo.
+    if (event.isPrimary) {
+      pointers.clear();
+      cancelHold();
+      if (gesture?.type === 'pinch') gesture = null;
+    }
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (pointers.size === 2 && event.pointerType === 'touch') {
+    if (pointers.size === 2) {
       event.preventDefault();
       event.stopPropagation();
+      emptyTap = null;
       beginPinch();
       return;
     }
     if (pointers.size > 2) return;
-    const panAllowed = paintMode() === 'select' && event.button === 0 && isEmptySpot(event.target);
-    if (panAllowed) {
-      const v = studio().getPaintView();
-      gesture = { type: 'pan', id: event.pointerId, start: { x: event.clientX, y: event.clientY }, pan: { ...v.pan }, zoom: v.zoom, moved: false };
-      try { viewport.setPointerCapture(event.pointerId); } catch (_) {}
+    emptyTap = null;
+    if (paintMode() !== 'select') return; // dibujar con un dedo
+    const objectEl = event.target.closest?.('.paint-image-object');
+    if (!objectEl) {
+      if (isEmptySpot(event.target)) emptyTap = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      return;
     }
+    if (event.target.closest('.paint-transform-handle') || editableTarget(event.target)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    cancelHold();
+    const objectId = objectEl.dataset.paintObjectId;
+    hold = { id: event.pointerId, objectId, x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY, active: false };
+    hold.timer = setTimeout(() => {
+      if (!hold || hold.objectId !== objectId) return;
+      if (studio().beginPaintObjectMove?.(objectId, hold.id, hold.lastX, hold.lastY)) {
+        hold.active = true;
+        try { navigator.vibrate?.(12); } catch (_) {}
+      } else cancelHold();
+    }, HOLD_MS);
   }, true);
   viewport.addEventListener('pointermove', event => {
+    if (gesture?.type === 'pan' && event.pointerId === gesture.id && event.pointerType !== 'touch') {
+      const dx = event.clientX - gesture.start.x, dy = event.clientY - gesture.start.y;
+      if (!gesture.moved && Math.hypot(dx, dy) < 4) return;
+      gesture.moved = true;
+      viewport.classList.add('pf-panning');
+      studio().setPaintView(gesture.zoom, { x: gesture.pan.x + dx, y: gesture.pan.y + dy });
+      return;
+    }
     if (!pointers.has(event.pointerId)) return;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (!gesture) return;
-    if (gesture.type === 'pinch' && pointers.size >= 2) {
+    if (emptyTap && event.pointerId === emptyTap.id && Math.hypot(event.clientX - emptyTap.x, event.clientY - emptyTap.y) > 10) emptyTap = null;
+    if (hold && event.pointerId === hold.id) {
+      hold.lastX = event.clientX; hold.lastY = event.clientY;
+      if (!hold.active) {
+        // Si el dedo se desliza antes de mantenerlo, no se mueve nada (ni el objeto ni el lienzo).
+        if (Math.hypot(event.clientX - hold.x, event.clientY - hold.y) > 10) cancelHold();
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      return;
+    }
+    if (gesture?.type === 'pinch' && pointers.size >= 2) {
       event.preventDefault();
       event.stopPropagation();
       const m = midpoint();
@@ -687,16 +772,25 @@
       const wy = (gesture.mid.y - rect.top - gesture.pan.y) / gesture.zoom;
       studio().setPaintView(nextZoom, { x: m.x - rect.left - wx * nextZoom, y: m.y - rect.top - wy * nextZoom });
       showZoom();
-    } else if (gesture.type === 'pan' && event.pointerId === gesture.id) {
-      const dx = event.clientX - gesture.start.x, dy = event.clientY - gesture.start.y;
-      if (!gesture.moved && Math.hypot(dx, dy) < 4) return;
-      gesture.moved = true;
-      viewport.classList.add('pf-panning');
-      studio().setPaintView(gesture.zoom, { x: gesture.pan.x + dx, y: gesture.pan.y + dy });
     }
   }, true);
   const endPointer = event => {
     pointers.delete(event.pointerId);
+    if (hold && event.pointerId === hold.id) {
+      const tap = !hold.active && event.type === 'pointerup' && Math.hypot(event.clientX - hold.x, event.clientY - hold.y) <= 10;
+      const objectId = hold.objectId;
+      cancelHold();
+      if (tap) {
+        const selected = studio().getSelectedPaintObject?.();
+        if (selected?.id === objectId && (selected.kind === 'text' || selected.kind === 'table')) studio().editPaintObject?.(objectId);
+        else studio().selectPaintObjectById?.(objectId);
+      }
+    }
+    if (emptyTap && event.pointerId === emptyTap.id) {
+      if (event.type === 'pointerup' && !gesture) studio().clearPaintSelection?.();
+      emptyTap = null;
+    }
+    $('paintBoard')?.querySelectorAll('.paint-object-lifted').forEach(n => n.classList.remove('paint-object-lifted'));
     if (!gesture) return;
     if (gesture.type === 'pinch' && pointers.size < 2) { gesture = null; studio().savePaintView?.(); }
     else if (gesture.type === 'pan' && event.pointerId === gesture.id) {
@@ -705,8 +799,25 @@
       viewport.classList.remove('pf-panning');
     }
   };
+  // Mantener presionado no debe abrir el menú del navegador ni arrastrar la imagen fuera del lienzo:
+  // eso cancela el toque y el objeto dejaría de seguir al dedo.
+  viewport.addEventListener('contextmenu', event => {
+    if (isEditor() && pane.classList.contains('pf-enabled') && !editableTarget(event.target)) event.preventDefault();
+  }, true);
+  viewport.addEventListener('dragstart', event => {
+    if (isEditor() && pane.classList.contains('pf-enabled')) event.preventDefault();
+  }, true);
   viewport.addEventListener('pointerup', endPointer, true);
   viewport.addEventListener('pointercancel', endPointer, true);
+  window.addEventListener('pointerup', event => { if (event.pointerType === 'touch' && !(event.target instanceof Node && viewport.contains(event.target))) endPointer(event); }, true);
+
+  /* Que el navegador no desplace ni estire la página mientras se toca el lienzo
+     (en iPhone, dibujar hacia abajo arrastraba toda la aplicación). */
+  work.addEventListener('touchmove', event => {
+    if (!isEditor() || !pane.classList.contains('pf-enabled')) return;
+    if (event.target.closest?.('#paintLayersPanel') || editableTarget(event.target)) return;
+    if (event.cancelable) event.preventDefault();
+  }, { passive: false });
 
   // Rueda o trackpad: desplazar mueve el lienzo; pellizcar (o Ctrl + rueda) hace zoom.
   work.addEventListener('wheel', event => {
@@ -738,6 +849,8 @@
     const vr = viewport.getBoundingClientRect(), wr = work.getBoundingClientRect();
     work.style.setProperty('background-size', step + 'px ' + step + 'px', 'important');
     work.style.setProperty('background-position', (v.pan.x + vr.left - wr.left) + 'px ' + (v.pan.y + vr.top - wr.top) + 'px', 'important');
+    // Las asas de tamaño se ven igual de grandes con cualquier zoom.
+    pane.style.setProperty('--pf-zoom', String(Math.max(0.04, v.zoom)));
   };
   if (world) new MutationObserver(syncDots).observe(world, { attributes: true, attributeFilter: ['style'] });
 
@@ -795,7 +908,7 @@
     openBoard: id => openBoard(id),
     startDrawing: tool => startDrawing(tool),
     stopDrawing: () => stopDrawing(true),
-    getView: () => ({ view, drawing })
+    getView: () => ({ view, drawing, touches: pointers.size, holding: hold ? (hold.active ? 'moving' : 'waiting') : null, gesture: gesture?.type || null })
   };
 
   syncTray();

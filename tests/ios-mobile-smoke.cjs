@@ -204,29 +204,26 @@ const server = http.createServer((req, res) => {
     assert.ok(await page.locator('#pfPenTray').isVisible(), 'pen tray opens while drawing');
     assert.ok(await page.locator('#pfDone').isVisible(), 'done button shows while drawing');
 
-    // Draw a rectangle on the selected layer and verify that the raster model persists it.
+    // Draw a rectangle from top to bottom: it becomes a movable shape object.
     const canvasRect = await page.locator('#paintCanvas').boundingBox();
     const drawResult = await page.evaluate(({x,y}) => {
       const canvas = document.getElementById('paintCanvas');
-      const send = (type, id, cx, cy) => {
-        canvas.dispatchEvent(new PointerEvent(type, {
-          bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',isPrimary:true,
-          button:0,clientX:cx,clientY:cy
-        }));
-      };
-      const before = canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
-      send('pointerdown',31,x+40,y+55);
-      window.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,cancelable:true,pointerId:31,pointerType:'touch',isPrimary:true,button:0,clientX:x+160,clientY:y+140}));
-      window.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,cancelable:true,pointerId:31,pointerType:'touch',isPrimary:true,button:0,clientX:x+160,clientY:y+140}));
-      const after = canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
-      let changed=0; for(let i=0;i<after.length;i+=4) if(after[i]!==before[i]||after[i+1]!==before[i+1]||after[i+2]!==before[i+2]||after[i+3]!==before[i+3]) changed++;
+      const send = (target, type, cx, cy) => target.dispatchEvent(new PointerEvent(type, {
+        bubbles:true,cancelable:true,pointerId:31,pointerType:'touch',isPrimary:true,button:0,clientX:cx,clientY:cy
+      }));
+      send(canvas,'pointerdown',x+40,y+55);
+      send(window,'pointermove',x+160,y+140);
+      send(window,'pointerup',x+160,y+140);
       const model = window.GuioneroStudio.exportState();
       const board = model.boards.find(b=>b.id===model.activeBoard);
-      return {changed,hasRasterLayer:!!board?.layers?.[0],tool:document.getElementById('paintTool').value};
+      const shapes = (board.objects||[]).filter(o=>o.kind==='shape');
+      return {shapes:shapes.length,shape:shapes[0]?.shape,w:shapes[0]?.w||0,h:shapes[0]?.h||0,tool:document.getElementById('paintTool').value};
     }, { x:canvasRect.x, y:canvasRect.y });
     assert.equal(drawResult.tool, 'rect');
-    assert.ok(drawResult.changed > 0, 'shape gesture should add pixels to the active Paint layer');
-    assert.ok(drawResult.hasRasterLayer, 'shape should remain part of the saved editable layer');
+    assert.equal(drawResult.shapes, 1, 'shape gesture should add one movable shape object');
+    assert.equal(drawResult.shape, 'rect');
+    assert.ok(drawResult.w > 20 && drawResult.h > 20, 'shape should have width and height');
+    assert.equal(await page.locator('.paint-shape-object').count(), 1, 'shape object is shown on the board');
 
     // Hiding the dots does not modify the project's objects.
     await page.locator('#pfDone').tap();
