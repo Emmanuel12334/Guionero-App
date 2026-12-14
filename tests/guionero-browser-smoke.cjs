@@ -372,9 +372,10 @@ async function testStorageFallback(browser) {
     assert.equal(fallback.sameStore, true, 'Storage fallback: ambos alias apuntan al mismo almacén');
     assert.ok(fallback.initialProjectId, 'Storage fallback: la biblioteca inicializa un proyecto');
 
-    // Crear un guion desde Node debe volver a Script en lugar de dejar el lienzo vacío.
+    // Si la creación empieza con Node activo (por ejemplo desde el menú móvil), debe volver a Script.
+    // En escritorio el botón solo se ve en Script, así que se activa por código para cubrir ese camino.
     await page.locator('#tabNote').click();
-    await page.locator('#newScriptBtn').click();
+    await page.evaluate(() => document.getElementById('newScriptBtn').click());
     await page.getByRole('dialog', { name: 'Crear un nuevo guion' }).getByRole('button', { name: 'Sí, crear nuevo' }).click();
     await page.waitForFunction(oldId => {
       const nextId = window.__guioneroSafeStorage?.getItem('guionero_active_project_id');
