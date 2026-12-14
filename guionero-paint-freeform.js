@@ -756,13 +756,12 @@
 
   /* Toques en los botones flotantes. Después de dibujar con el dedo, Chrome para Android a veces
      no convierte el siguiente toque en un clic (llegan pointerdown y pointerup, pero no click),
-     y el botón ✓ o los lápices parecían no responder. Un toque corto y quieto sobre uno de estos
-     botones se activa al levantar el dedo, y se ignora el clic nativo que pudiera llegar después. */
-  const TAP_TARGETS = 'button';
+     y el botón ✓ o los lápices parecían no responder. Si tras un toque corto y quieto sobre uno
+     de estos botones no llega el clic, se activa el botón igualmente. */
   let touchTap = null;
-  let tapGuardUntil = 0;
+  let pendingTap = null;
   const tapButton = target => {
-    const button = target?.closest?.(TAP_TARGETS);
+    const button = target?.closest?.('button');
     if (!button || !pane.contains(button) || button.disabled) return null;
     if (button.closest('#paintWorkarea') || button.classList.contains('pf-board-open')) return null;
     return button;
@@ -778,17 +777,17 @@
     touchTap = null;
     if (!tap || event.pointerId !== tap.id) return;
     if (Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 12 || performance.now() - tap.at > 600) return;
-    if (tapButton(event.target) !== tap.button || !tap.button.isConnected) return;
-    tapGuardUntil = performance.now() + 700;
-    tap.button.click();
+    if (tapButton(event.target) !== tap.button) return;
+    clearTimeout(pendingTap?.timer);
+    const button = tap.button;
+    pendingTap = { button, timer: setTimeout(() => {
+      pendingTap = null;
+      if (button.isConnected && !button.disabled && button.getClientRects().length) button.click();
+    }, 380) };
   }, true);
   pane.addEventListener('pointercancel', () => { touchTap = null; }, true);
   pane.addEventListener('click', event => {
-    if (event.isTrusted && performance.now() < tapGuardUntil) {
-      tapGuardUntil = 0;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    }
+    if (pendingTap && event.isTrusted) { clearTimeout(pendingTap.timer); pendingTap = null; }
   }, true);
 
   window.GuioneroPaintFreeform = {
