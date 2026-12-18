@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## Copia para el editor — 2026-12-18
+
+- Nuevo botón **🎬 Copia para el editor** en GUIONES, debajo de Google Drive. Arma un archivo `.html` con el guion abierto que el editor de video abre en cualquier teléfono o computadora, sin cuenta: índice de escenas con enlaces, lista de edición y guion completo con las acciones (lo que se ve) y los diálogos (lo que se dice) en colores distintos.
+- Cada acción lleva un número (A1, A2…) en la lista y en el guion, para encontrar rápido cada momento al cortar. Si Guionero tiene su propia lista de edición (`window.GuioneroEditList.getItems()`), la copia usa esa; si no, arma la lista con las acciones de cada escena.
+- En el teléfono, **Compartir…** abre la hoja de compartir (WhatsApp, correo, etc.); en la computadora, **Descargar** guarda el archivo. La copia es solo para leer, no lleva scripts y no se actualiza sola.
+
 ## Pegar guiones de video para presentador — 2026-12-18
 
 - Al pegar un guion de YouTube sin nombres de personaje (el texto hablado suelto y las indicaciones entre corchetes, paréntesis o en cursiva), el texto hablado va como diálogo del presentador. El nombre se toma de "soy Enma", "me llamo…" o "I'm…"; si no aparece, se usa PRESENTADOR.
