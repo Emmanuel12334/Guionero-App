@@ -234,6 +234,116 @@ async function run(browser, options, label) {
   }
 }
 
+// Menús en líneas vacías y elegir INT./EXT. con el dedo (lo que Enma vio en su iPhone).
+async function runMenus(browser, options, label) {
+  const context = await browser.newContext({ ...options });
+  const page = await context.newPage();
+  const touch = !!options.hasTouch;
+  const errors = await boot(page, label + ' menus');
+  const pickerVisible = () => page.evaluate(() => document.getElementById('picker')?.classList.contains('visible') || false);
+  try {
+    // A. Escena vacía con INT./EXT. a la vista: Enter cierra la lista, deja la línea vacía y pasa a otra.
+    await page.locator('#script .script-line').first().click();
+    await page.keyboard.press('Tab');
+    await page.locator('#picker [data-pick="SCENE"]').click();
+    let s = await state(page);
+    assert.deepEqual(s.popup, ['INT.','EXT.','INT./EXT.'], label + ': la escena vacía muestra INT./EXT.');
+    await page.keyboard.press('Enter');
+    s = await state(page);
+    assert.equal(s.popup, null, label + ': Enter sin elegir cierra la lista de escena');
+    assert.equal(await pickerVisible(), false, label + ': Enter sin elegir no abre el menú de tipos');
+    assert.deepEqual(s.lines, [['SCENE',''],['ACTION','']], label + ': la escena queda vacía y se pasa a una línea nueva');
+    assert.equal(s.caretType, 'ACTION', label + ': el cursor queda en la línea nueva');
+    assert.equal(s.focus, 'script');
+
+    // B. En la línea nueva, Enter abre el menú de tipos; otro Enter lo cierra y pasa a otra línea.
+    await page.keyboard.press('Enter');
+    assert.equal(await pickerVisible(), true, label + ': Enter en línea vacía abre el menú de tipos');
+    await page.keyboard.press('Enter');
+    s = await state(page);
+    assert.equal(await pickerVisible(), false, label + ': segundo Enter cierra el menú de tipos');
+    assert.deepEqual(s.lines, [['SCENE',''],['ACTION',''],['ACTION','']], label + ': la línea queda vacía y se pasa a otra');
+    assert.equal(s.focus, 'script');
+    await page.keyboard.press('Enter');
+    assert.equal(await pickerVisible(), true, label + ': en la línea nueva Enter vuelve a abrir el menú');
+    await page.keyboard.press('Escape');
+
+    // C. Elegir INT. en una escena con otra línea vacía debajo: queda escrito y se sigue escribiendo al lado.
+    await page.locator('#script .script-line').nth(1).click();
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#picker.visible [data-pick="SCENE"]');
+    await page.locator('#picker [data-pick="SCENE"]').click();
+    await pickSuggestion(page, 'INT. ', touch);
+    s = await state(page);
+    assert.deepEqual(s.lines[1], ['SCENE','INT. '], label + ': INT. queda escrito en la escena');
+    assert.equal(s.caretType, 'SCENE', label + ': el cursor sigue en la escena');
+    assert.equal(s.caretAtEnd, true, label + ': el cursor queda después de INT.');
+    assert.equal(s.focus, 'script', label + ': el teclado sigue en el guion');
+    await page.keyboard.type('SALA - NOCHE');
+    s = await state(page);
+    assert.deepEqual(s.lines, [['SCENE',''],['SCENE','INT. SALA - NOCHE'],['ACTION','']], label + ': lo escrito va al lado de INT. y no en otra línea');
+
+    // D. Con lugares ya usados, la lista vuelve a salir tras elegir INT.; el mismo toque no elige otro.
+    await page.locator('#script .script-line').nth(2).click();
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#picker.visible [data-pick="SCENE"]');
+    await page.locator('#picker [data-pick="SCENE"]').click();
+    await pickSuggestion(page, 'INT. ', touch);
+    await page.waitForTimeout(250);
+    s = await state(page);
+    assert.deepEqual(s.lines[2], ['SCENE','INT. '], label + ': el toque en INT. no elige también el lugar que aparece debajo');
+    assert.deepEqual(s.popup, ['INT. SALA - NOCHE'], label + ': tras INT. se ofrecen los lugares ya usados');
+    await page.keyboard.type('COCINA');
+    s = await state(page);
+    assert.deepEqual(s.lines[2], ['SCENE','INT. COCINA'], label + ': se puede escribir otro lugar al lado');
+    assert.equal(s.popup, null, label + ': un lugar nuevo cierra la lista');
+
+    // E. Enter con la lista abierta en una escena con texto: se cierra y pasa a acción.
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('Backspace');
+    s = await state(page);
+    assert.deepEqual(s.popup, ['INT. SALA - NOCHE'], label + ': al borrar vuelve la sugerencia');
+    await page.keyboard.press('Enter');
+    s = await state(page);
+    assert.equal(s.popup, null, label + ': Enter sin elegir cierra la lista');
+    assert.equal(s.lines[2][0], 'SCENE');
+    assert.ok(/^INT\.\s?$/.test(s.lines[2][1]), label + ': la escena conserva lo escrito: ' + JSON.stringify(s.lines[2]));
+    assert.deepEqual(s.lines[3], ['ACTION',''], label + ': se pasa a una acción nueva');
+    assert.equal(s.caretType, 'ACTION');
+
+    // F. Teclado táctil de Android: el salto llega como beforeinput.
+    const android = await page.evaluate(async () => {
+      const root = document.getElementById('script');
+      const fire = () => { const ev = new InputEvent('beforeinput', { inputType:'insertParagraph', bubbles:true, cancelable:true }); root.dispatchEvent(ev); return ev.defaultPrevented; };
+      const count = () => [...root.children].filter(el => el.classList.contains('script-line')).length;
+      const picker = () => document.getElementById('picker').classList.contains('visible');
+      const before = count();
+      fire(); await new Promise(r => setTimeout(r, 60));
+      const opened = picker();
+      fire(); await new Promise(r => setTimeout(r, 60));
+      return { opened, closed:!picker(), added:count() - before };
+    });
+    assert.deepEqual(android, { opened:true, closed:true, added:1 }, label + ': en Android también se abre el menú y el segundo Enter pasa de línea');
+
+    // G. Se guarda tal cual.
+    await page.evaluate(() => { window.GuioneroSaveScriptState?.(); return window.GuioneroStudio?.flushPersistence?.(); });
+    await page.waitForTimeout(450);
+    await page.reload({ waitUntil:'domcontentloaded' });
+    await page.waitForFunction(() => !!window.GuioneroStudio && !!document.querySelector('#script .script-line'), null, { timeout:20000 });
+    await page.waitForTimeout(500);
+    s = await state(page);
+    assert.deepEqual(s.lines[1], ['SCENE','INT. SALA - NOCHE'], label + ': la escena elegida se guarda');
+    assert.deepEqual(errors, [], label + ': sin errores de JavaScript');
+    console.log('PASS writing aids menus ' + label);
+  } finally {
+    await context.close();
+  }
+}
+
 (async () => {
   await new Promise(resolve => server.listen(PORT, '127.0.0.1', resolve));
   const chrome = await chromium.launch({ headless:true, args:['--no-sandbox'] });
@@ -248,6 +358,8 @@ async function run(browser, options, label) {
       if (browserName === 'webkit' && !safari) safari = await webkit.launch({ headless:true });
       try { await run(browserName === 'webkit' ? safari : chrome, options, label); }
       catch (error) { failed = true; console.error('FAIL ' + label + ':', error.message); }
+      try { await runMenus(browserName === 'webkit' ? safari : chrome, options, label); }
+      catch (error) { failed = true; console.error('FAIL menus ' + label + ':', error.message); }
     }
   } finally {
     if (safari) await safari.close();
