@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## Ayudas al escribir — 2026-12-18
+
+- Personajes: al escribir un nombre (o al elegir PERSONAJE en una línea vacía) aparece una lista con los personajes que ya están en el guion, los más usados primero. Se elige tocándolo, o con las flechas y Enter.
+- Escenas: al empezar una escena se sugieren INT. (interior), EXT. (exterior) e INT./EXT.; después de elegirlo aparecen los lugares que ya usaste con ese principio.
+- Punto automático: al pulsar Enter al final de un diálogo o una acción que no termina en puntuación, se añade el punto. No se pone en personajes, parentéticas, escenas, transiciones ni intro, ni después de `?`, `!`, `…`, `:`, un emoji o una nota entre corchetes.
+- Duración estimada: encima del guion (y en el menú lateral) se muestra cuánto durará el video según las palabras de los diálogos, a unas 150 palabras por minuto. No cuenta lo que va entre corchetes o paréntesis.
+
 ## Teleprompter y lista de grabación y edición — 2026-12-18
 
 - Nueva sección **Herramientas de grabación** en Configuración con dos casillas, apagadas al principio: **Modo teleprompter** y **Lista de grabación y edición**. Al activarlas aparecen como botones en el menú, debajo de ESTRUCTURA y CONFIGURACIÓN. Los ajustes se recuerdan en el dispositivo.

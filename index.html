@@ -1218,7 +1218,7 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     activeLine.textContent=type==='PARENTHETICAL'&&!text?'()':text;
     closePicker();closeHistorySuggestions();
     if(type==='PARENTHETICAL'){focusLine(activeLine,false);setCaretOffset(activeLine,1);}
-    else{focusLine(activeLine,true);if(type==='SCENE'||type==='CHARACTER')showHistorySuggestions(type);}
+    else{focusLine(activeLine,true);if((type==='SCENE'||type==='CHARACTER')&&!window.GuioneroWritingAids?.showSuggestions?.(activeLine))showHistorySuggestions(type);}
     afterEdit();
   }
   function closePicker() { picker.classList.remove('visible'); }
@@ -3862,6 +3862,7 @@ body.android-device #paintToolbar {scrollbar-width:thin}
 }
 </style>
 <script src="./guionero-script-paste.js" defer></script>
+<script src="./guionero-writing-aids.js" defer></script>
 <script src="./guionero-mobile-crossplatform.js" defer></script>
 <script src="./guionero-paint-freeform.js" defer></script>
 <script src="./guionero-config.js" defer></script>

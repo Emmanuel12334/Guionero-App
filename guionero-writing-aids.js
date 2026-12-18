@@ -1,0 +1,481 @@
+/*
+ * Guionero: ayudas al escribir en Script.
+ *
+ * 1. Personajes: al escribir un nombre, sugiere los personajes que ya están en el
+ *    guion (y los del historial del proyecto).
+ * 2. Escenas: sugiere INT. / EXT. / INT./EXT. al empezar un encabezado y, después,
+ *    los encabezados que ya se usaron.
+ * 3. Punto automático: al pulsar Enter al final de un DIÁLOGO o una ACCIÓN que no
+ *    termina en puntuación, se añade el punto. Personajes, parentéticas, escenas,
+ *    transiciones e intro no se tocan.
+ * 4. Duración estimada: cuenta las palabras habladas (diálogos) y calcula cuánto
+ *    dura el video a un ritmo de YouTube.
+ *
+ * Las funciones de texto funcionan también en Node (module.exports) para probarlas
+ * sin navegador. La parte del navegador se engancha al editor #script sin cambiar
+ * su manejo de Enter: escucha en fase de captura y deja que el editor siga.
+ */
+(function (root) {
+  'use strict';
+
+  const WORDS_PER_MINUTE = 150;
+  const SCENE_PREFIXES = [
+    { value: 'INT. ', label: 'INT.', hint: 'Interior' },
+    { value: 'EXT. ', label: 'EXT.', hint: 'Exterior' },
+    { value: 'INT./EXT. ', label: 'INT./EXT.', hint: 'Interior y exterior' }
+  ];
+  const PERIOD_TYPES = new Set(['DIALOGUE', 'ACTION']);
+  const MAX_SUGGESTIONS = 8;
+
+  // ---------- Texto (sin navegador) ----------
+
+  function fold(value) {
+    return String(value ?? '')
+      .replace(/\u00a0/g, ' ')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLocaleUpperCase('es')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  const TERMINAL = /[.!?…:;,¡¿\-–—]$/u;
+  const CLOSERS = /[)"'»”’\]}]+$/u;
+  const PICTOGRAPH = /\p{Extended_Pictographic}$/u;
+
+  // ¿Le falta el punto final a esta línea?
+  function needsPeriod(text) {
+    const t = String(text ?? '').replace(/[\s\u00a0]+$/u, '');
+    if (!t || !/[\p{L}\p{N}]/u.test(t)) return false;
+    if (TERMINAL.test(t) || PICTOGRAPH.test(t.replace(/[\uFE0F\u200D]+$/u, ''))) return false;
+    // Una nota de producción entre corchetes, o una línea entera entre paréntesis, no lleva punto.
+    if (/\]$/u.test(t)) return false;
+    if (/^\(.*\)$/su.test(t) || /^\[.*\]$/su.test(t)) return false;
+    const core = t.replace(CLOSERS, '');
+    if (core !== t) {
+      if (!core) return false;
+      if (/[.!?…]$/u.test(core)) return false;
+    }
+    return true;
+  }
+
+  // Devuelve el texto con el punto puesto (sin espacios al final).
+  function withPeriod(text) {
+    const t = String(text ?? '').replace(/[\s\u00a0]+$/u, '');
+    return needsPeriod(t) ? t + '.' : String(text ?? '');
+  }
+
+  // Palabras que se dicen: se quitan las notas entre corchetes y paréntesis.
+  function spokenWords(text) {
+    const clean = String(text ?? '')
+      .replace(/\[[^\]]*\]/g, ' ')
+      .replace(/\([^)]*\)/g, ' ');
+    const m = clean.match(/[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu);
+    return m ? m.length : 0;
+  }
+
+  // blocks: [{type, text}] → {words, seconds, label}
+  function estimateDuration(blocks, wpm = WORDS_PER_MINUTE) {
+    let words = 0;
+    for (const b of blocks || []) {
+      if (b && b.type === 'DIALOGUE') words += spokenWords(b.text);
+    }
+    const seconds = words ? Math.max(1, Math.round(words * 60 / wpm)) : 0;
+    return { words, seconds, label: formatDuration(seconds) };
+  }
+
+  function formatDuration(seconds) {
+    const s = Math.max(0, Math.round(seconds || 0));
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+    const two = n => String(n).padStart(2, '0');
+    return h ? h + ':' + two(m) + ':' + two(r) : m + ':' + two(r);
+  }
+
+  // Nombres ya usados que encajan con lo escrito.
+  // used: lista de nombres en orden de aparición (con repeticiones); history: nombres extra.
+  function characterSuggestions(typed, used, history) {
+    const q = fold(typed);
+    const counts = new Map(), first = new Map(), shown = new Map();
+    const add = (name, weight) => {
+      const raw = String(name ?? '').replace(/\u00a0/g, ' ').trim();
+      const key = fold(raw);
+      if (!key) return;
+      if (!shown.has(key)) { shown.set(key, raw.toLocaleUpperCase('es')); first.set(key, first.size); }
+      counts.set(key, (counts.get(key) || 0) + weight);
+    };
+    (used || []).forEach(n => add(n, 1));
+    (history || []).forEach(n => add(n, 0));
+    const keys = [...shown.keys()].filter(key => {
+      if (!q) return true;
+      if (key === q) return false;
+      return key.startsWith(q) || key.split(/[\s.\-]+/).some(w => w && w.startsWith(q));
+    });
+    keys.sort((a, b) => {
+      const pa = q && a.startsWith(q) ? 0 : 1, pb = q && b.startsWith(q) ? 0 : 1;
+      if (pa !== pb) return pa - pb;
+      const ca = counts.get(a) || 0, cb = counts.get(b) || 0;
+      if (ca !== cb) return cb - ca;
+      return first.get(a) - first.get(b);
+    });
+    return keys.slice(0, MAX_SUGGESTIONS).map(key => ({ value: shown.get(key), label: shown.get(key) }));
+  }
+
+  // INT./EXT. mientras se escribe el principio; después, encabezados ya usados.
+  function sceneSuggestions(typed, usedHeadings) {
+    const raw = String(typed ?? '').replace(/\u00a0/g, ' ');
+    const q = fold(raw);
+    const out = [];
+    const qNoSpace = q.replace(/\s+/g, '');
+    if (qNoSpace.length <= 9) {
+      for (const p of SCENE_PREFIXES) {
+        const key = fold(p.value).replace(/\s+/g, '');
+        if (!qNoSpace || (key.startsWith(qNoSpace) && key !== qNoSpace)) out.push({ value: p.value, label: p.label, hint: p.hint, prefix: true });
+      }
+    }
+    if (q) {
+      const seen = new Set();
+      for (const h of usedHeadings || []) {
+        const text = String(h ?? '').replace(/\u00a0/g, ' ').trim();
+        const key = fold(text);
+        if (!key || seen.has(key) || key === q) continue;
+        seen.add(key);
+        if (key.startsWith(q)) out.push({ value: text.toLocaleUpperCase('es'), label: text.toLocaleUpperCase('es') });
+        if (out.length >= MAX_SUGGESTIONS) break;
+      }
+    }
+    const unique = [];
+    const keys = new Set();
+    for (const item of out) { const k = fold(item.value); if (!keys.has(k)) { keys.add(k); unique.push(item); } }
+    return unique.slice(0, MAX_SUGGESTIONS);
+  }
+
+  const api = { needsPeriod, withPeriod, spokenWords, estimateDuration, formatDuration, characterSuggestions, sceneSuggestions, fold, WORDS_PER_MINUTE };
+
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (!root || typeof root.document === 'undefined') return;
+
+  // ---------- Navegador ----------
+
+  const doc = root.document;
+  root.GuioneroWritingAids = api;
+
+  function install() {
+    const script = doc.getElementById('script');
+    if (!script || script.__guioneroWritingAids) return;
+    script.__guioneroWritingAids = true;
+
+    const isLine = el => !!el && el.nodeType === 1 && el.parentElement === script && el.classList.contains('script-line');
+    function lineOf(node) {
+      let el = node && node.nodeType === 1 ? node : node && node.parentElement;
+      while (el && el !== script && el.parentElement !== script) el = el.parentElement;
+      return isLine(el) ? el : null;
+    }
+    function lineText(el) {
+      let out = '';
+      const walk = n => {
+        if (n.nodeType === 3) out += n.nodeValue || '';
+        else if (n.nodeType === 1) { if (n.tagName === 'BR') out += '\n'; else n.childNodes.forEach(walk); }
+      };
+      if (el) el.childNodes.forEach(walk);
+      return out.replace(/\u00a0/g, ' ').replace(/\r/g, '');
+    }
+    function lines() { return [...script.children].filter(isLine); }
+    function caretInfo() {
+      const sel = root.getSelection();
+      if (!sel || !sel.rangeCount) return null;
+      const line = lineOf(sel.anchorNode);
+      if (!line) return null;
+      let offset = 0;
+      try { const r = doc.createRange(); r.selectNodeContents(line); r.setEnd(sel.anchorNode, sel.anchorOffset); offset = r.toString().length; } catch (_) { offset = lineText(line).length; }
+      return { sel, line, offset, collapsed: sel.isCollapsed };
+    }
+    // Rango DOM entre dos posiciones de texto de la línea.
+    function rangeForOffsets(line, start, end) {
+      const range = doc.createRange();
+      const walker = doc.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+      let pos = 0, node, startSet = false, last = null;
+      while ((node = walker.nextNode())) {
+        const len = node.nodeValue.length; last = node;
+        if (!startSet && start <= pos + len) { range.setStart(node, start - pos); startSet = true; }
+        if (startSet && end <= pos + len) { range.setEnd(node, end - pos); return range; }
+        pos += len;
+      }
+      if (!last) { range.selectNodeContents(line); range.collapse(false); return range; }
+      if (!startSet) range.setStart(last, last.nodeValue.length);
+      range.setEnd(last, last.nodeValue.length);
+      return range;
+    }
+    function setCaretEnd(line) {
+      const r = rangeForOffsets(line, lineText(line).length, lineText(line).length);
+      r.collapse(false);
+      const sel = root.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    }
+    function notifyEdit() {
+      const ev = new Event('input', { bubbles: true });
+      ev.__guioneroWritingAids = true;
+      script.dispatchEvent(ev);
+    }
+
+    // ----- Punto automático -----
+    let shiftHeld = false;
+
+    // Pone el punto directamente en el DOM (la línea ya no tiene el cursor).
+    function addPeriodToLine(line) {
+      const text = lineText(line);
+      if (!needsPeriod(text)) return false;
+      const walker = doc.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+      const nodes = []; let n;
+      while ((n = walker.nextNode())) nodes.push(n);
+      for (let i = nodes.length - 1; i >= 0; i--) {
+        const value = nodes[i].nodeValue;
+        const trimmed = value.replace(/[\s\u00a0]+$/u, '');
+        if (trimmed.length) { nodes[i].nodeValue = trimmed + '.'; return true; }
+        nodes[i].nodeValue = '';
+      }
+      return false;
+    }
+
+    function qualifies(info) {
+      if (!info || !info.collapsed) return false;
+      const type = info.line.dataset.type;
+      if (!PERIOD_TYPES.has(type)) return false;
+      const text = lineText(info.line);
+      const trimmedLen = text.replace(/[\s\u00a0]+$/u, '').length;
+      return trimmedLen > 0 && info.offset >= trimmedLen && needsPeriod(text);
+    }
+
+    // Escritorio e iPhone: Enter llega como tecla. Se escribe el punto como si lo tecleara
+    // la persona (queda en Deshacer) y el editor continúa con su salto de línea.
+    script.addEventListener('keydown', event => {
+      if (event.key === 'Shift') shiftHeld = true;
+      if (event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
+      if (popupVisible() && activeIndex >= 0) return; // lo maneja la lista de sugerencias
+      const info = caretInfo();
+      if (!qualifies(info)) return;
+      const text = lineText(info.line);
+      const trimmedLen = text.replace(/[\s\u00a0]+$/u, '').length;
+      const sel = info.sel;
+      const range = rangeForOffsets(info.line, trimmedLen, text.length);
+      sel.removeAllRanges(); sel.addRange(range);
+      let ok = false;
+      try { ok = doc.execCommand('insertText', false, '.'); } catch (_) { ok = false; }
+      if (!ok || lineText(info.line).replace(/[\s\u00a0]+$/u, '').slice(-1) !== '.') {
+        if (!ok) addPeriodToLine(info.line);
+        setCaretEnd(info.line);
+      }
+    }, true);
+    script.addEventListener('keyup', event => { if (event.key === 'Shift' || event.key === 'Enter') shiftHeld = event.shiftKey && event.key !== 'Shift'; }, true);
+
+    // Android (teclado táctil, tecla 229): el salto llega como beforeinput. El punto se pone
+    // en la línea anterior justo después de que el editor haya creado la línea nueva.
+    script.addEventListener('beforeinput', event => {
+      const t = event.inputType;
+      if (t !== 'insertParagraph' && t !== 'insertLineBreak') return;
+      if (event.isComposing || shiftHeld) return;
+      const info = caretInfo();
+      if (!qualifies(info)) return;
+      const line = info.line, before = lineText(line), type = line.dataset.type;
+      root.setTimeout(() => {
+        if (!line.isConnected || line.dataset.type !== type) return;
+        const now = lineText(line);
+        if (now.replace(/[\s\u00a0]+$/u, '') !== before.replace(/[\s\u00a0]+$/u, '')) return;
+        if (!line.nextElementSibling) return; // no se creó línea nueva
+        if (addPeriodToLine(line)) notifyEdit();
+      }, 0);
+    }, true);
+
+    // ----- Sugerencias -----
+    let popup = null, items = [], activeIndex = -1, popupLine = null;
+
+    function popupVisible() { return !!popup && !popup.hidden; }
+    function closePopup() {
+      if (popup) { popup.hidden = true; popup.classList.remove('visible'); popup.replaceChildren(); }
+      items = []; activeIndex = -1; popupLine = null;
+    }
+    function history() {
+      try { return root.GuioneroStudio?.getScriptHistory?.() || {}; } catch (_) { return {}; }
+    }
+    function usedOfType(type, except) {
+      return lines().filter(el => el !== except && el.dataset.type === type).map(el => lineText(el).trim()).filter(Boolean);
+    }
+    function suggestionsFor(line) {
+      const type = line.dataset.type, typed = lineText(line);
+      const h = history();
+      if (type === 'CHARACTER') {
+        if (/\(/.test(typed)) return [];
+        const used = usedOfType('CHARACTER', line).map(n => n.replace(/\s*\([^)]*\)\s*$/, ''));
+        return characterSuggestions(typed, used, Array.isArray(h.characters) ? h.characters.slice().reverse() : []);
+      }
+      if (type === 'SCENE') {
+        const used = usedOfType('SCENE', line).reverse();
+        const extra = Array.isArray(h.scenes) ? h.scenes.slice().reverse() : [];
+        return sceneSuggestions(typed, used.concat(extra));
+      }
+      return [];
+    }
+    function placePopup(line) {
+      const rect = line.getBoundingClientRect();
+      const vv = root.visualViewport;
+      const viewTop = vv ? vv.offsetTop : 0, viewHeight = vv ? vv.height : root.innerHeight;
+      const viewLeft = vv ? vv.offsetLeft : 0, viewWidth = vv ? vv.width : root.innerWidth;
+      const width = Math.min(300, viewWidth - 24);
+      popup.style.width = width + 'px';
+      const left = Math.max(viewLeft + 12, Math.min(rect.left, viewLeft + viewWidth - width - 12));
+      popup.style.left = left + 'px';
+      const h = popup.offsetHeight || 160;
+      let top = rect.bottom + 6;
+      if (top + h > viewTop + viewHeight - 8 && rect.top - h - 6 >= viewTop + 4) top = rect.top - h - 6;
+      top = Math.max(viewTop + 4, Math.min(top, viewTop + viewHeight - h - 4));
+      popup.style.top = top + 'px';
+    }
+    function apply(item) {
+      const line = popupLine;
+      if (!line || !line.isConnected || !item) { closePopup(); return; }
+      line.textContent = item.value;
+      closePopup();
+      script.focus({ preventScroll: true });
+      setCaretEnd(line);
+      notifyEdit();
+      // Tras elegir INT./EXT. se ofrecen los lugares que ya se usaron con ese principio.
+      if (item.prefix) showFor(line);
+    }
+    function highlight(index) {
+      activeIndex = index;
+      [...popup.querySelectorAll('[data-aid-index]')].forEach((b, i) => { b.classList.toggle('active', i === index); b.setAttribute('aria-selected', String(i === index)); });
+    }
+    function showFor(line) {
+      if (!isLine(line)) { closePopup(); return false; }
+      const list = suggestionsFor(line);
+      if (!list.length) { closePopup(); return false; }
+      if (!popup) {
+        popup = doc.createElement('div');
+        popup.id = 'writingAidSuggestions';
+        popup.className = 'history-suggestions writing-aid-suggestions';
+        popup.setAttribute('role', 'listbox');
+        popup.hidden = true;
+        // Tocar la lista no debe quitar el teclado ni el foco del guion.
+        popup.addEventListener('pointerdown', e => e.preventDefault());
+        popup.addEventListener('mousedown', e => e.preventDefault());
+        doc.body.appendChild(popup);
+      }
+      popup.replaceChildren();
+      items = list; activeIndex = -1; popupLine = line;
+      const title = doc.createElement('div');
+      title.className = 'history-suggestions-title';
+      title.textContent = line.dataset.type === 'SCENE' ? 'Escena' : 'Personajes que ya usaste';
+      popup.appendChild(title);
+      list.forEach((item, index) => {
+        const b = doc.createElement('button');
+        b.type = 'button';
+        b.className = 'history-suggestion writing-aid-suggestion';
+        b.dataset.aidIndex = String(index);
+        b.dataset.value = item.value;
+        b.setAttribute('role', 'option');
+        b.setAttribute('aria-selected', 'false');
+        b.tabIndex = -1;
+        const main = doc.createElement('span'); main.className = 'writing-aid-label'; main.textContent = item.label;
+        b.appendChild(main);
+        if (item.hint) { const hint = doc.createElement('span'); hint.className = 'writing-aid-hint'; hint.textContent = item.hint; b.appendChild(hint); }
+        let done = false;
+        const choose = e => { if (e.button !== undefined && e.button > 0) return; e.preventDefault(); e.stopPropagation(); if (done) return; done = true; apply(item); };
+        b.addEventListener('pointerup', choose);
+        b.addEventListener('click', choose);
+        popup.appendChild(b);
+      });
+      popup.hidden = false; popup.classList.add('visible');
+      placePopup(line);
+      return true;
+    }
+
+    script.addEventListener('input', event => {
+      if (event.__guioneroWritingAids) return;
+      const info = caretInfo();
+      if (!info || !info.collapsed || !/^(CHARACTER|SCENE)$/.test(info.line.dataset.type || '')) { closePopup(); return; }
+      const text = lineText(info.line);
+      if (info.offset < text.replace(/[\s\u00a0]+$/u, '').length) { closePopup(); return; }
+      showFor(info.line);
+    });
+
+    // Teclado: flechas para elegir, Enter o Tab para aceptar, Escape para cerrar.
+    script.addEventListener('keydown', event => {
+      if (!popupVisible()) return;
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault(); event.stopImmediatePropagation();
+        const n = items.length; if (!n) return;
+        highlight(activeIndex < 0 ? (event.key === 'ArrowDown' ? 0 : n - 1) : (activeIndex + (event.key === 'ArrowDown' ? 1 : -1) + n) % n);
+        return;
+      }
+      if ((event.key === 'Enter' || event.key === 'Tab') && activeIndex >= 0 && !event.shiftKey) {
+        event.preventDefault(); event.stopImmediatePropagation();
+        apply(items[activeIndex]);
+        return;
+      }
+      if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); closePopup(); }
+    }, true);
+
+    doc.addEventListener('selectionchange', () => {
+      if (!popupVisible()) return;
+      const sel = root.getSelection();
+      const line = sel && sel.rangeCount ? lineOf(sel.anchorNode) : null;
+      if (line !== popupLine) closePopup();
+    });
+    doc.addEventListener('pointerdown', e => { if (popupVisible() && !popup.contains(e.target) && !script.contains(e.target)) closePopup(); });
+    script.addEventListener('blur', () => root.setTimeout(() => { if (doc.activeElement !== script) closePopup(); }, 150));
+    root.addEventListener('resize', () => { if (popupVisible() && popupLine?.isConnected) placePopup(popupLine); });
+    root.visualViewport?.addEventListener('resize', () => { if (popupVisible() && popupLine?.isConnected) placePopup(popupLine); });
+
+    // El editor llama aquí al elegir ESCENA o PERSONAJE en el selector de tipos.
+    api.showSuggestions = line => {
+      const target = isLine(line) ? line : caretInfo()?.line;
+      return target ? showFor(target) : false;
+    };
+    api.closeSuggestions = closePopup;
+
+    // ----- Duración estimada -----
+    const bar = doc.createElement('div');
+    bar.id = 'scriptDuration';
+    bar.className = 'script-duration';
+    bar.setAttribute('role', 'status');
+    bar.innerHTML = '<span class="script-duration-icon" aria-hidden="true">⏱</span><span class="script-duration-text"></span>';
+    const paper = doc.getElementById('paper');
+    if (paper && paper.parentNode) paper.parentNode.insertBefore(bar, paper);
+    const side = doc.createElement('span');
+    side.id = 'sidebarDuration';
+    doc.getElementById('sidebarWordCount')?.parentNode?.appendChild(side);
+    let durationFrame = 0;
+    function refreshDuration() {
+      durationFrame = 0;
+      const blocks = lines().map(el => ({ type: el.dataset.type, text: lineText(el) }));
+      const d = estimateDuration(blocks);
+      const words = d.words === 1 ? '1 palabra hablada' : d.words + ' palabras habladas';
+      bar.querySelector('.script-duration-text').textContent = 'Duración estimada: ' + d.label + ' · ' + words;
+      bar.title = 'Calculada con las palabras de los diálogos, a unas ' + WORDS_PER_MINUTE + ' palabras por minuto. No cuenta lo que va entre corchetes o paréntesis.';
+      bar.dataset.seconds = String(d.seconds);
+      bar.dataset.words = String(d.words);
+      side.textContent = '⏱ ' + d.label;
+      side.title = bar.title;
+    }
+    const schedule = () => { if (!durationFrame) durationFrame = root.requestAnimationFrame(refreshDuration); };
+    new MutationObserver(schedule).observe(script, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-type'] });
+    root.addEventListener('guionero-script-rendered', schedule);
+    refreshDuration();
+    api.refreshDuration = refreshDuration;
+
+    if (!doc.getElementById('guioneroWritingAidsStyle')) {
+      const style = doc.createElement('style');
+      style.id = 'guioneroWritingAidsStyle';
+      style.textContent = [
+        '.script-duration{display:flex;align-items:center;justify-content:flex-end;gap:6px;max-width:880px;margin:0 auto 8px;padding:0 4px;color:var(--muted);font:700 11px/1.3 system-ui,sans-serif;box-sizing:border-box}',
+        '.script-duration-icon{font-size:12px}',
+        '.writing-aid-suggestion{display:flex!important;align-items:center;justify-content:space-between;gap:10px;min-height:40px!important;font-weight:700}',
+        '.writing-aid-hint{color:var(--muted);font-weight:500;font-size:11px;white-space:nowrap}',
+        '@media(max-width:650px){.script-duration{font-size:10px;margin-bottom:6px}.writing-aid-suggestion{min-height:44px!important;font-size:14px}}',
+        '@media print{.script-duration,.writing-aid-suggestions{display:none!important}}'
+      ].join('\n');
+      doc.head.appendChild(style);
+    }
+  }
+
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', install, { once: true });
+  else install();
+})(typeof window !== 'undefined' ? window : null);
