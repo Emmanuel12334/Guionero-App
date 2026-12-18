@@ -79,7 +79,8 @@ function checkCopy(text, label, { ownList = false } = {}) {
   assert.ok(text.includes('<span class="tag">A1</span>Enma enciende la luz del aro.'), label + ': acción numerada en el guion');
   assert.ok(text.includes('<p class="l dialogue">Hoy les enseño mi tenis en Blender.</p>'), label + ': lo que se dice');
   if (ownList) {
-    assert.ok(text.includes('<span class="txt">Grabar B-roll del aro de luz</span>'), label + ': usa la lista de edición de Guionero');
+    assert.ok(text.includes('<span class="txt">Grabar B-roll del aro de luz<span class="note">INT. ESTUDIO - DÍA</span></span>'), label + ': usa la lista de edición de Guionero, con su escena');
+    assert.ok(!text.includes('href="#a2">A2</a>'), label + ': no repite la lista armada con las acciones');
   } else {
     assert.ok(text.includes('href="#a2">A2</a><span class="txt">Plano detalle del tenis en el césped.</span>'), label + ': la lista sale de las acciones');
   }
