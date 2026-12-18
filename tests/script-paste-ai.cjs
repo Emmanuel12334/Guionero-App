@@ -137,6 +137,16 @@ async function mainScript(browser, options, label) {
       'CHARACTER:Sofía', 'DIALOGUE:¿Eres tú?', 'CHARACTER:Tomás', 'DIALOGUE:Siempre he sido yo.', 'CHARACTER:Sofía', 'DIALOGUE:Te extrañé.'
     ], label + ': el HTML del chat también se ordena');
 
+    // 3b. Guion de YouTube con presentador e indicaciones entre corchetes (el caso real de Enma en iPhone).
+    let start = all.length;
+    await pasteAt(page, '#script', all.length - 1, 999, { 'text/plain':'\n' + fixture('claude-youtube-es.txt') });
+    all = await lines(page, '#script');
+    const yt = all.slice(start).filter(l => l.text.trim());
+    assert.deepEqual(yt.slice(1, 6).map(l => l.type + ':' + l.text), [
+      'INTRO:Buscar trabajo: la experiencia', 'INTRO:INTRO', 'CHARACTER:ENMA', 'PARENTHETICAL:(a cámara)', 'DIALOGUE:¡Hooola, soy Enma!'
+    ], label + ': el guion de YouTube se ordena');
+    assert.equal(yt.at(-1).type + ':' + yt.at(-1).text, 'ACTION:Zoom dramático. Efecto de trueno.', label + ': la indicación de edición queda como acción');
+
     // 4. Unas pocas líneas normales se pegan como siempre.
     const count = all.length;
     await pasteAt(page, '#script', all.length - 1, 999, { 'text/plain':'\nANA\nHola' });

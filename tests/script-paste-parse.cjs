@@ -135,6 +135,42 @@ expectBlocks('Gemini (encabezados y acotaciones entre corchetes)', [
   'TRANSITION: CORTE A NEGRO'
 ]);
 
+expectBlocks('Guion de YouTube de Claude (presentador, indicaciones entre corchetes)', fixture('claude-youtube-es.txt'), [
+  'ACTION: Listo, aquí va la versión corregida con tus cambios.',
+  'INTRO: Buscar trabajo: la experiencia',
+  'INTRO: INTRO',
+  'CHARACTER: ENMA',
+  'PARENTHETICAL: (a cámara)',
+  'DIALOGUE: ¡Hooola, soy Enma!',
+  'CHARACTER: ENMA',
+  'PARENTHETICAL: (Levantas un vaso, serio)',
+  'DIALOGUE: Te apuesto este vaso a que alguna vez en tu vida tomaste sol.',
+  'ACTION: Pausa. Dejas el vaso a un lado como si hubieras ganado',
+  'CHARACTER: ENMA',
+  'DIALOGUE: Y hoy hablaremos de algo que todos hemos sufrido o vamos a sufrir... ¡BUSCAR TRABAJO!',
+  'ACTION: Zoom dramático. Efecto de trueno.'
+]);
+
+expectBlocks('Guion de YouTube con secciones en negrita y cursiva', fixture('claude-youtube-secciones-es.md'), [
+  'ACTION: ¡Claro! Aquí tienes el guion:',
+  'INTRO: GANCHO (0:00–0:15)',
+  'ACTION: Enma mira a cámara con cara seria.',
+  'CHARACTER: PRESENTADOR',
+  'DIALOGUE: ¿Sabías que el 90 % de la gente odia los lunes?',
+  'DIALOGUE: Yo no. Yo odio todos los días.',
+  'INTRO: DESARROLLO',
+  'ACTION: Corte rápido a la cocina',
+  'CHARACTER: PRESENTADOR',
+  'DIALOGUE: Hoy vamos a cocinar sin saber cocinar.',
+  'CHARACTER: PRESENTADOR',
+  'PARENTHETICAL: (sarcástico)',
+  'DIALOGUE: Qué podría salir mal.',
+  'INTRO: CIERRE',
+  'CHARACTER: PRESENTADOR',
+  'DIALOGUE: Suscríbete si sobreviviste.',
+  'ACTION: ¿Quieres que le agregue más chistes?'
+]);
+
 // Lo que no es un guion se pega como siempre.
 const notScripts = {
   'una frase': 'Hola, ¿qué tal?',
@@ -144,7 +180,9 @@ const notScripts = {
   'unas notas': 'Nota: revisar el final\nIdea: cambiar el título\nTarea: grabar el lunes\nCosas que faltan para el video',
   'un párrafo de prosa': 'Interior oscuro, apenas iluminado por una vela.\nLa casa estaba en silencio.\nNadie se movía.',
   'una lista en Markdown': '## Ideas para el video\n\n- Grabar en exteriores\n- Usar música suave\n- **Duración:** 10 minutos',
-  'un solo encabezado': 'INT. CASA - NOCHE'
+  'un solo encabezado': 'INT. CASA - NOCHE',
+  'una receta con paréntesis': 'Receta\n(para 4 personas)\nMezcla la harina.\n(opcional)\nAñade azúcar.',
+  'una lista de tareas': '- [ ] grabar\n- [ ] editar\nLlamar a Ana\n[nota] revisar luces\nFin de la lista'
 };
 for (const [name, text] of Object.entries(notScripts)) {
   assert.equal(P.parse(text), null, name + ': no debe tratarse como guion');
