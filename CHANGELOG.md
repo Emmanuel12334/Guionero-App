@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## Teleprompter y lista de grabación y edición — 2026-12-18
+
+- Nueva sección **Herramientas de grabación** en Configuración con dos casillas, apagadas al principio: **Modo teleprompter** y **Lista de grabación y edición**. Al activarlas aparecen como botones en el menú, debajo de ESTRUCTURA y CONFIGURACIÓN. Los ajustes se recuerdan en el dispositivo.
+- Teleprompter: pantalla negra con solo lo que se dice (diálogos, el nombre cuando cambia quien habla y las parentéticas en pequeño; sin acciones). Cuenta 3-2-1 y sube solo. Controles de velocidad, tamaño de letra, modo espejo, volver al inicio y cerrar; tocar el texto pausa o sigue. Teclado: espacio, flechas, + y −, Inicio y Esc. Mantiene la pantalla encendida donde el navegador lo permite.
+- Lista de grabación y edición: junta sola todas las líneas de ACCIÓN del guion, en orden, agrupadas por escena, con lo que se dice justo después para encontrar el punto al editar. Se actualiza mientras se escribe. Cada acción se puede marcar como hecha. Se copia o se descarga como archivo de texto (.txt), que se abre en cualquier teléfono o PC.
+- API para otras partes de Guionero: `window.GuioneroEditList` (`getItems`, `getSections`, `fromBlocks`, `toText`, `download`, `open`, `isEnabled`, evento `guionero-edit-list-change`), `window.GuioneroTeleprompter` y `window.GuioneroProduction`. Código en `guionero-production.js` y `guionero-production.css`.
+
 ## Pegar guiones de video para presentador — 2026-12-18
 
 - Al pegar un guion de YouTube sin nombres de personaje (el texto hablado suelto y las indicaciones entre corchetes, paréntesis o en cursiva), el texto hablado va como diálogo del presentador. El nombre se toma de "soy Enma", "me llamo…" o "I'm…"; si no aparece, se usa PRESENTADOR.

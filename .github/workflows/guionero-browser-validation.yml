@@ -40,6 +40,11 @@ jobs:
           node --check guionero-script-paste.js
           node --check tests/script-paste-parse.cjs
           node --check tests/script-paste-ai.cjs
+          node --check guionero-production.js
+          node --check tests/production-tools-data.cjs
+          node --check tests/production-tools.cjs
+      - name: Run teleprompter and editing list data tests (no browser)
+        run: node tests/production-tools-data.cjs
       - name: Run AI screenplay paste recognition tests (no browser)
         run: node tests/script-paste-parse.cjs
       - name: Run Script Enter desktop, Android and iPhone tests
@@ -51,6 +56,9 @@ jobs:
       - name: Run Script paste AI screenplay tests (desktop, Android, iPhone, Node page)
         if: ${{ !cancelled() }}
         run: node tests/script-paste-ai.cjs
+      - name: Run teleprompter and editing list tests (desktop, Android, iPhone 13, iPhone SE)
+        if: ${{ !cancelled() }}
+        run: node tests/production-tools.cjs
       - name: Run desktop and Android browser tests
         run: node tests/guionero-browser-smoke.cjs
       - name: Run iPhone WebKit mobile tests
