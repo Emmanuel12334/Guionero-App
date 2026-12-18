@@ -796,6 +796,30 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     return {line:lastLine,offset};
   }
   window.GuioneroPastePlainText=pastePlainTextPreservingFormat;
+  // Inserta un guion pegado ya ordenado (escena, personaje, diálogo…) donde está el cursor.
+  // Lo que había antes del cursor se queda en su línea; lo que había después va detrás de lo pegado.
+  // makeLine(block,target) configura target (si se da) o crea una línea nueva para el bloque.
+  function insertScriptBlocksAt(root,range,blocks,makeLine){
+    if(!root||!range||!Array.isArray(blocks)||!blocks.length)return null;
+    const cut=pastePlainTextPreservingFormat(root,range,'',()=>null);
+    if(!cut)return null;
+    const line=cut.line,originalType=line.dataset.type||'ACTION';
+    const at=document.createRange();
+    const walker=document.createTreeWalker(line,NodeFilter.SHOW_TEXT);
+    let node,remaining=cut.offset,placed=false;
+    while((node=walker.nextNode())){if(remaining<=node.nodeValue.length){at.setStart(node,remaining);placed=true;break;}remaining-=node.nodeValue.length;}
+    if(!placed){at.selectNodeContents(line);at.collapse(false);}
+    const tailRange=document.createRange();tailRange.setStart(at.startContainer,at.startOffset);tailRange.setEnd(line,line.childNodes.length);
+    const tail=tailRange.extractContents();
+    const tailHasText=(tail.textContent||'').trim().length>0;
+    let anchor=line,start=0;
+    if(!lineText(line).trim()){while(line.firstChild)line.firstChild.remove();makeLine(blocks[0],line);start=1;}
+    for(let i=start;i<blocks.length;i++){const el=makeLine(blocks[i],null);anchor.after(el);anchor=el;}
+    const last=anchor;
+    if(tailHasText){const el=makeLine({type:originalType,text:''},null);while(el.firstChild)el.firstChild.remove();el.appendChild(tail);last.after(el);}
+    return {line:last,offset:lineText(last).length,count:blocks.length};
+  }
+  window.GuioneroInsertScriptBlocks=insertScriptBlocksAt;
   function blockData() { return blockElements().map(el => ({type:normalizeType(el.dataset.type), text:lineText(el), html:lineHtml(el)})); }
   function setLineMeta(el,type) {
     if(!el || el.nodeType!==1) return el;
@@ -1039,8 +1063,10 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     closePicker(); closeHistorySuggestions(); afterEdit();
   }
   function onEditorPaste(event) {
-    const text=(event.clipboardData || window.clipboardData).getData('text/plain');
+    const clipboard=event.clipboardData || window.clipboardData;
+    const text=clipboard.getData('text/plain');
     if(text==null) return;
+    let html='';try{html=clipboard.getData('text/html')||'';}catch(_){}
     event.preventDefault();
     const sel=window.getSelection();
     let range=sel?.rangeCount?sel.getRangeAt(0).cloneRange():null;
@@ -1048,6 +1074,20 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     if(!range||!inLine(range.startContainer)||!inLine(range.endContainer)) {
       const line=selectionLine()||blockElements().at(-1)||createLine('ACTION','',false);
       range=document.createRange(); range.selectNodeContents(line); range.collapse(false);
+    }
+    // Un guion copiado de un chat (Claude, ChatGPT…) se ordena: cada parte va a su tipo de línea.
+    let parsed=null;
+    try{parsed=window.GuioneroScriptPaste?.parse(text,html)||null;}catch(_){parsed=null;}
+    if(parsed?.blocks?.length){
+      const makeLine=(block,target)=>{const el=target||document.createElement('p');setLineMeta(el,block.type);if(typeof block.html==='string'&&block.html)el.innerHTML=sanitizeInlineHtml(block.html);else el.textContent=block.text||'';return el;};
+      const placed=insertScriptBlocksAt(script,range,parsed.blocks,makeLine);
+      if(placed){
+        activeLine=placed.line;setCaretOffset(placed.line,placed.offset);markActiveLineWithoutMovingCaret(placed.line);
+        closePicker();closeHistorySuggestions();afterEdit();
+        const info=window.GuioneroScriptPaste.summary(parsed.blocks);
+        showToast(info?'Guion ordenado: '+info+'.':'Guion pegado con su formato.');
+        return;
+      }
     }
     // Se inserta el texto en su sitio en lugar de reescribir la línea con textContent,
     // que borraba la negrita y el sombreado de la línea.
@@ -2277,7 +2317,7 @@ function openInspector(id){restorePaintEditor();const area=$('inspectorContent')
   type.value=selectedLine.dataset.type||'ACTION';type.onchange=()=>applyType(type.value);tools.append(type);fmt('B','bold');fmt('I','italic');fmt('U','underline');const add=document.createElement('button');add.type='button';add.textContent='+ Línea';add.onclick=()=>{const line=document.createElement('p');line.className='script-line';line.dataset.type='ACTION';line.dataset.placeholder=TYPES.ACTION;const cur=findLine()||editor.lastElementChild;cur.after(line);selectedLine=line;syncPageEditor();setCaret(line,0);editor.focus();};tools.appendChild(add);
   editor.addEventListener('click',()=>{selectedLine=findLine()||selectedLine;type.value=selectedLine.dataset.type||'ACTION';});editor.addEventListener('keyup',()=>{selectedLine=findLine()||selectedLine;type.value=selectedLine.dataset.type||'ACTION';});editor.addEventListener('input',()=>{selectedLine=findLine()||selectedLine;syncPageEditor();});
   editor.addEventListener('keydown',e=>{const current=findLine()||selectedLine;if(e.key===')'&&current?.dataset.type==='PARENTHETICAL'){const sel=window.getSelection();if(sel?.rangeCount&&sel.isCollapsed){const r=sel.getRangeAt(0);let offset=0;try{const before=document.createRange();before.selectNodeContents(current);before.setEnd(r.startContainer,r.startOffset);offset=before.toString().length;}catch(_){}if(lineText(current).slice(offset).startsWith(')')){e.preventDefault();setCaret(current,offset+1);return;}}}if(e.key==='Tab'){e.preventDefault();openContextPicker(current);return;}if(e.key!=='Enter'||e.shiftKey)return;const line=current||editor.lastElementChild;selectedLine=line;const liveSelection=window.getSelection();if(!lineText(line).trim()&&liveSelection?.isCollapsed){e.preventDefault();openContextPicker(line);return;}e.preventDefault();const sel=window.getSelection();let offset=(line.textContent||'').length;try{if(sel?.rangeCount){const r=document.createRange();r.selectNodeContents(line);r.setEnd(sel.getRangeAt(0).startContainer,sel.getRangeAt(0).startOffset);offset=r.toString().length;}}catch(_){}const text=lineText(line);if(line.dataset.type==='PARENTHETICAL'){line.textContent=completeParentheticalText(text);const nl=document.createElement('p');nl.className='script-line';nl.dataset.type='DIALOGUE';nl.dataset.placeholder=TYPES.DIALOGUE;nl.dataset.pageId=p.id;nl.textContent='';line.after(nl);selectedLine=nl;type.value='DIALOGUE';syncPageEditor();setCaret(nl,0);return;}const prefix=text.slice(0,offset),suffix=text.slice(offset);line.textContent=prefix;const nl=document.createElement('p');nl.className='script-line';nl.dataset.type='ACTION';nl.dataset.placeholder=TYPES.ACTION;nl.dataset.pageId=p.id;nl.textContent=suffix;line.after(nl);selectedLine=nl;type.value='ACTION';syncPageEditor();setCaret(nl,0);openContextPicker(nl);});
-  editor.addEventListener('paste',e=>{if(!e.clipboardData)return;const value=e.clipboardData.getData('text/plain');if(!value.includes('\n'))return;e.preventDefault();const sel=window.getSelection();let range=sel?.rangeCount?sel.getRangeAt(0).cloneRange():null;const inLine=n=>{let el=n?.nodeType===1?n:n?.parentElement;while(el&&el!==editor&&el.parentElement!==editor)el=el.parentElement;return !!el&&el!==editor&&el.parentElement===editor;};if(!range||!inLine(range.startContainer)||!inLine(range.endContainer)){const line=findLine()||editor.lastElementChild;if(!line)return;range=document.createRange();range.selectNodeContents(line);range.collapse(false);}const result=window.GuioneroPastePlainText(editor,range,value,prev=>{const nl=document.createElement('p');nl.className='script-line';nl.dataset.type='ACTION';nl.dataset.placeholder=TYPES.ACTION;nl.dataset.pageId=p.id;prev.after(nl);return nl;});if(!result)return;selectedLine=result.line;syncPageEditor();setCaret(result.line,result.offset);});
+  editor.addEventListener('paste',e=>{if(!e.clipboardData)return;const value=e.clipboardData.getData('text/plain')||'';let pastedHtml='';try{pastedHtml=e.clipboardData.getData('text/html')||'';}catch(_){}let parsedScript=null;try{parsedScript=window.GuioneroScriptPaste?.parse(value,pastedHtml)||null;}catch(_){parsedScript=null;}if(!parsedScript&&!value.includes('\n'))return;e.preventDefault();const sel=window.getSelection();let range=sel?.rangeCount?sel.getRangeAt(0).cloneRange():null;const inLine=n=>{let el=n?.nodeType===1?n:n?.parentElement;while(el&&el!==editor&&el.parentElement!==editor)el=el.parentElement;return !!el&&el!==editor&&el.parentElement===editor;};if(!range||!inLine(range.startContainer)||!inLine(range.endContainer)){const line=findLine()||editor.lastElementChild;if(!line)return;range=document.createRange();range.selectNodeContents(line);range.collapse(false);}if(parsedScript&&window.GuioneroInsertScriptBlocks){const makeLine=(b,target)=>{const line=target||document.createElement('p');line.className='script-line';const t=Object.prototype.hasOwnProperty.call(TYPES,b.type)?b.type:'ACTION';line.dataset.type=t;line.dataset.placeholder=TYPES[t]||TYPES.ACTION;line.dataset.pageId=p.id;line.setAttribute('aria-label',t.toLowerCase());if(!target||b.text||b.html)appendFormattedBlock(line,b);return line;};const placed=window.GuioneroInsertScriptBlocks(editor,range,parsedScript.blocks,makeLine);if(placed){selectedLine=placed.line;type.value=placed.line.dataset.type||'ACTION';syncPageEditor();setCaret(placed.line,placed.offset);toast('Guion ordenado: '+(window.GuioneroScriptPaste.summary(parsedScript.blocks)||'líneas pegadas')+'.');return;}}const result=window.GuioneroPastePlainText(editor,range,value,prev=>{const nl=document.createElement('p');nl.className='script-line';nl.dataset.type='ACTION';nl.dataset.placeholder=TYPES.ACTION;nl.dataset.pageId=p.id;prev.after(nl);return nl;});if(!result)return;selectedLine=result.line;syncPageEditor();setCaret(result.line,result.offset);});
   const help=document.createElement('div');help.className='node-inspector-hint';help.textContent='Editor Script contextual: categorías, formato y edición de texto. Cambios guardados en la página original. Tab o Enter en una línea vacía abre el selector de tipos; las transiciones incluyen CUT TO.';area.append(tools,contextPicker,editor,help);editor.focus({preventScroll:true});setCaret(selectedLine, lineText(selectedLine).length);
  }else if(im){
   $('inspectorTitle').textContent='Paint · '+(im.name||'Imagen');const hint=document.createElement('div');hint.className='node-inspector-hint';hint.textContent='Herramientas Paint originales. Los trazos se guardan en el lienzo asociado y actualizan esta imagen.';area.appendChild(hint);paintEditorImageId=im.id;mountPaintEditor(area,im);
@@ -3820,6 +3860,7 @@ body.android-device #paintToolbar {scrollbar-width:thin}
   #script .script-line[data-type="PARENTHETICAL"]{width:72%;margin:0 0 2px 8%;text-align:left}
 }
 </style>
+<script src="./guionero-script-paste.js" defer></script>
 <script src="./guionero-mobile-crossplatform.js" defer></script>
 <script src="./guionero-paint-freeform.js" defer></script>
 <script src="./guionero-config.js" defer></script>

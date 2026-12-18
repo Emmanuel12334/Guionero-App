@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## Pegar guiones de una IA — 2026-12-18
+
+- Al pegar en Script (o en el editor de página de Node) un guion copiado de Claude, ChatGPT, Gemini u otra IA, cada parte va a su tipo de línea: escena, acción, personaje, parentética, diálogo, transición e intro. Se quitan las marcas de Markdown (`**`, `*`, `#`, bloques de código) y se conserva la cursiva o negrita dentro de diálogos y acciones.
+- Reconoce encabezados `INT./EXT.`, `ESCENA 1`, nombres en mayúsculas o en negrita (solos en su línea o con `NOMBRE: diálogo`), extensiones como `(V.O.)`, acotaciones entre paréntesis, corchetes o cursiva, transiciones como `CORTE A:`, `FADE OUT.` o `FIN`, y secciones de guion de video como `[INTRO]`. También lee el HTML que se copia al seleccionar texto en el chat.
+- Solo se ordena lo que parece un guion (al menos tres líneas con escenas, transiciones o varios personajes con diálogo). Una frase, una lista o unas notas se pegan como antes.
+- Copiar y pegar líneas dentro de Guionero conserva su tipo.
+
 ## Correcciones — 2026-12-14
 
 - Seguridad: el saneamiento del texto Script ahora elimina todos los atributos de los `span` (por ejemplo `onmouseover` u `onclick`) que podían llegar desde un archivo `.guionero` importado o desde la sincronización, y conserva solo el sombreado permitido.
