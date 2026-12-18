@@ -987,12 +987,27 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     }
     const sel=window.getSelection();
     if(!lineText(line).trim()&&sel?.isCollapsed){
-      event.preventDefault();showTypePicker(line,true);return;
+      event.preventDefault();if(emptyLineMenuOpen(line))skipEmptyLine(line);else showTypePicker(line,true);return;
     }
     createPendingEnter(line);
   }
+  // Menú abierto en una línea vacía (tipos o sugerencias): otro Enter lo cierra, deja la línea vacía y pasa a una nueva.
+  function emptyLineMenuOpen(line){
+    if(!line)return false;
+    if(picker.classList.contains('visible')&&activeLine===line)return true;
+    if(historyPopup&&!historyPopup.hidden&&activeLine===line)return true;
+    return !!window.GuioneroWritingAids?.isOpen?.(line);
+  }
+  function skipEmptyLine(line){
+    closePicker();closeHistorySuggestions();window.GuioneroWritingAids?.closeSuggestions?.();
+    const next=createLine(nextTypeAfterEnter(line.dataset.type),'',false,line.nextElementSibling);
+    placeCaretAtLineStart(next);
+    afterEdit();
+    return next;
+  }
   function onEditorKeydown(event) {
     const el=selectionLine();
+    const menuWasOpen=event.key==='Enter'&&!event.shiftKey&&emptyLineMenuOpen(el);
     if(event.key===')'&&el?.dataset.type==='PARENTHETICAL'){
       const sel=window.getSelection();if(sel?.rangeCount&&sel.isCollapsed){const range=sel.getRangeAt(0),offset=textOffsetAt(el,range.startContainer,range.startOffset);if(lineText(el).slice(offset).startsWith(')')){event.preventDefault();setCaretOffset(el,offset+1);return;}}
     }
@@ -1013,7 +1028,7 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     }
     const sel=window.getSelection();
     if(el&&!lineText(el).trim()&&sel?.isCollapsed){
-      event.preventDefault();showTypePicker(el,true);return;
+      event.preventDefault();if(menuWasOpen)skipEmptyLine(el);else showTypePicker(el,true);return;
     }
     if(!el)return;
     createPendingEnter(el);

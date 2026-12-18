@@ -125,7 +125,9 @@
     const q = fold(raw);
     const out = [];
     const qNoSpace = q.replace(/\s+/g, '');
-    if (qNoSpace.length <= 9) {
+    // Con INT., EXT. o INT./EXT. ya elegido (seguido de espacio) solo se ofrecen lugares.
+    const prefixChosen = /^\s*(INT\.\/EXT\.|INT\.|EXT\.)\s/i.test(raw);
+    if (qNoSpace.length <= 9 && !prefixChosen) {
       for (const p of SCENE_PREFIXES) {
         const key = fold(p.value).replace(/\s+/g, '');
         if (!qNoSpace || (key.startsWith(qNoSpace) && key !== qNoSpace)) out.push({ value: p.value, label: p.label, hint: p.hint, prefix: true });
@@ -285,7 +287,7 @@
     }, true);
 
     // ----- Sugerencias -----
-    let popup = null, items = [], activeIndex = -1, popupLine = null;
+    let popup = null, items = [], activeIndex = -1, popupLine = null, applying = false, lastPressAt = 0;
 
     function popupVisible() { return !!popup && !popup.hidden; }
     function closePopup() {
@@ -328,14 +330,19 @@
       top = Math.max(viewTop + 4, Math.min(top, viewTop + viewHeight - h - 4));
       popup.style.top = top + 'px';
     }
-    function apply(item) {
-      const line = popupLine;
+    // La línea va con cada lista: aunque el iPhone cambie la selección al tocar, lo elegido
+    // se escribe en la línea donde se abrió la lista y el cursor queda al final para seguir.
+    function apply(item, target) {
+      const line = target || popupLine;
       if (!line || !line.isConnected || !item) { closePopup(); return; }
-      line.textContent = item.value;
-      closePopup();
-      script.focus({ preventScroll: true });
-      setCaretEnd(line);
-      notifyEdit();
+      applying = true;
+      try {
+        line.textContent = item.value;
+        closePopup();
+        script.focus({ preventScroll: true });
+        setCaretEnd(line);
+        notifyEdit();
+      } finally { applying = false; }
       // Tras elegir INT./EXT. se ofrecen los lugares que ya se usaron con ese principio.
       if (item.prefix) showFor(line);
     }
@@ -354,8 +361,9 @@
         popup.setAttribute('role', 'listbox');
         popup.hidden = true;
         // Tocar la lista no debe quitar el teclado ni el foco del guion.
-        popup.addEventListener('pointerdown', e => e.preventDefault());
+        popup.addEventListener('pointerdown', e => { lastPressAt = Date.now(); e.preventDefault(); });
         popup.addEventListener('mousedown', e => e.preventDefault());
+        popup.addEventListener('touchstart', () => { lastPressAt = Date.now(); }, { passive: true });
         doc.body.appendChild(popup);
       }
       popup.replaceChildren();
@@ -376,10 +384,23 @@
         const main = doc.createElement('span'); main.className = 'writing-aid-label'; main.textContent = item.label;
         b.appendChild(main);
         if (item.hint) { const hint = doc.createElement('span'); hint.className = 'writing-aid-hint'; hint.textContent = item.hint; b.appendChild(hint); }
-        let done = false;
-        const choose = e => { if (e.button !== undefined && e.button > 0) return; e.preventDefault(); e.stopPropagation(); if (done) return; done = true; apply(item); };
+        // Solo cuenta un toque que empezó en este mismo botón: así el clic que el iPhone
+        // genera después del toque no elige otra opción ni mueve el cursor a otra línea.
+        let done = false, pressed = false, startX = 0, startY = 0, moved = false;
+        const press = e => { if (e.button !== undefined && e.button > 0) return; pressed = true; moved = false; const p = e.touches ? e.touches[0] : e; startX = p.clientX; startY = p.clientY; };
+        const choose = e => {
+          if (e.button !== undefined && e.button > 0) return;
+          e.preventDefault(); e.stopPropagation();
+          if (done || !pressed || moved) return;
+          done = true; apply(item, line);
+        };
+        b.addEventListener('pointerdown', press);
+        b.addEventListener('touchstart', press, { passive: true });
+        b.addEventListener('touchmove', e => { const t = e.touches[0]; if (t && Math.hypot(t.clientX - startX, t.clientY - startY) > 10) moved = true; }, { passive: true });
         b.addEventListener('pointerup', choose);
         b.addEventListener('click', choose);
+        // Sin esto el iPhone simula ratón y clic tras el toque: cerraba el teclado o ponía el cursor debajo de la lista.
+        b.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); choose(e); }, { passive: false });
         popup.appendChild(b);
       });
       popup.hidden = false; popup.classList.add('visible');
@@ -388,7 +409,7 @@
     }
 
     script.addEventListener('input', event => {
-      if (event.__guioneroWritingAids) return;
+      if (event.__guioneroWritingAids || applying) return;
       const info = caretInfo();
       if (!info || !info.collapsed || !/^(CHARACTER|SCENE)$/.test(info.line.dataset.type || '')) { closePopup(); return; }
       const text = lineText(info.line);
@@ -410,17 +431,22 @@
         apply(items[activeIndex]);
         return;
       }
-      if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); closePopup(); }
+      if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); closePopup(); return; }
+      // Enter sin elegir nada en una línea con texto: se cierra la lista y el editor pasa de línea.
+      // En una línea vacía el editor la cierra él mismo y abre una línea nueva.
+      if (event.key === 'Enter' && popupLine && lineText(popupLine).trim()) closePopup();
     }, true);
 
     doc.addEventListener('selectionchange', () => {
-      if (!popupVisible()) return;
+      if (!popupVisible() || applying) return;
       const sel = root.getSelection();
-      const line = sel && sel.rangeCount ? lineOf(sel.anchorNode) : null;
-      if (line !== popupLine) closePopup();
+      // Solo se cierra si el cursor pasa a otra línea del guion; tocar la lista puede vaciar la selección un momento.
+      if (!sel || !sel.rangeCount || !sel.anchorNode || !script.contains(sel.anchorNode)) return;
+      const line = lineOf(sel.anchorNode);
+      if (line && line !== popupLine) closePopup();
     });
     doc.addEventListener('pointerdown', e => { if (popupVisible() && !popup.contains(e.target) && !script.contains(e.target)) closePopup(); });
-    script.addEventListener('blur', () => root.setTimeout(() => { if (doc.activeElement !== script) closePopup(); }, 150));
+    script.addEventListener('blur', () => root.setTimeout(() => { if (doc.activeElement !== script && Date.now() - lastPressAt > 800) closePopup(); }, 150));
     root.addEventListener('resize', () => { if (popupVisible() && popupLine?.isConnected) placePopup(popupLine); });
     root.visualViewport?.addEventListener('resize', () => { if (popupVisible() && popupLine?.isConnected) placePopup(popupLine); });
 
@@ -430,6 +456,7 @@
       return target ? showFor(target) : false;
     };
     api.closeSuggestions = closePopup;
+    api.isOpen = line => popupVisible() && (!line || line === popupLine);
 
     // ----- Duración estimada -----
     const bar = doc.createElement('div');

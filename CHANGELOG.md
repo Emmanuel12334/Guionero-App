@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## Arreglo del menú de escenas y de líneas vacías — 2026-12-18
+
+- Al elegir INT., EXT. o INT./EXT. con el dedo en el iPhone, lo elegido queda escrito en la escena y el cursor se queda al lado para seguir escribiendo el lugar. El toque ya no elige otra opción ni mueve el cursor a la línea de abajo.
+- Después de elegir INT. (o EXT.) solo se ofrecen los lugares que ya usaste, no otra vez INT./EXT.
+- Enter sin elegir nada: con la lista de escena abierta en una línea vacía, o con el menú de tipos abierto, la lista se cierra, esa línea se queda vacía y se pasa a una línea nueva. En esa línea nueva, Enter vuelve a abrir el menú de tipos. En una escena con texto, Enter cierra la lista y pasa a la acción como siempre.
+
 ## Copia para el editor — 2026-12-18
 
 - Nuevo botón **🎬 Copia para el editor** en GUIONES, debajo de Google Drive. Arma un archivo `.html` con el guion abierto que el editor de video abre en cualquier teléfono o computadora, sin cuenta: lista de edición, índice de escenas con enlaces y guion completo con las acciones (lo que se ve) y los diálogos (lo que se dice) en colores distintos.
