@@ -149,7 +149,8 @@ async function run(browser, options, label) {
       page.waitForEvent('download', { timeout:10000 }),
       act(page.locator('#guioneroEditListDownload'))
     ]);
-    assert.match(download.suggestedFilename(), /lista de edicion\.txt$/);
+    // WebKit cambia los espacios del nombre por guiones bajos.
+    assert.match(download.suggestedFilename(), /lista[ _]de[ _]edicion\.txt$/);
     const file = await download.path();
     const content = fs.readFileSync(file, 'utf8').replace(/^\ufeff/, '');
     assert.match(content, /^GUIONERO · LISTA DE GRABACIÓN Y EDICIÓN/);
