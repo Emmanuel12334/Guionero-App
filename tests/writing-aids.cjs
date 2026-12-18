@@ -172,15 +172,17 @@ async function run(browser, options, label) {
       assert.equal(s.caretType, 'DIALOGUE', label + ': el siguiente Enter pasa al diálogo');
       await page.keyboard.type('Ya voy');
       await page.keyboard.press('Enter');
-      await page.keyboard.press('Control+Z');
-      await page.waitForTimeout(80);
+      const beforeUndo = await state(page);
+      assert.deepEqual(beforeUndo.lines.slice(-2), [['DIALOGUE','Ya voy.'],['ACTION','']], label + ': punto antes de deshacer');
       await page.keyboard.press('Control+Z');
       await page.waitForTimeout(80);
       s = await state(page);
-      assert.equal(s.lines.filter(l => l[1] === 'Ya voy').length + s.lines.filter(l => l[1] === 'Ya voy.').length, 1, label + ': Deshacer no duplica el diálogo');
-      await page.keyboard.press('Control+Shift+Z');
+      assert.equal(s.lines.length, beforeUndo.lines.length - 1, label + ': Deshacer quita el salto de línea: ' + JSON.stringify(s.lines.slice(-2)));
+      assert.equal(s.lines.filter(l => /^Ya voy\.?$/.test(l[1])).length, 1, label + ': Deshacer no duplica el diálogo: ' + JSON.stringify(s.lines.slice(-2)));
       await page.keyboard.press('Control+Shift+Z');
       await page.waitForTimeout(80);
+      s = await state(page);
+      assert.equal(s.lines.length, beforeUndo.lines.length, label + ': Rehacer devuelve la línea: ' + JSON.stringify(s.lines.slice(-2)));
     }
 
     // 4. Android (teclado táctil): el salto llega como beforeinput, sin tecla Enter.
