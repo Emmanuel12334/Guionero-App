@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## Pegar guiones de video para presentador — 2026-12-18
+
+- Al pegar un guion de YouTube sin nombres de personaje (el texto hablado suelto y las indicaciones entre corchetes, paréntesis o en cursiva), el texto hablado va como diálogo del presentador. El nombre se toma de "soy Enma", "me llamo…" o "I'm…"; si no aparece, se usa PRESENTADOR.
+- Las indicaciones cortas antes de hablar ("[Levantas un vaso, serio]") van como parentética; las largas o de edición ("[Zoom dramático. Efecto de trueno.]") como acción. Secciones como "[INTRO, a cámara]" o "**GANCHO (0:00–0:15)**" van como Intro, y un título entre comillas también.
+- Las frases de la IA antes y después del guion ("Listo, aquí va…", "¿Quieres que…?") quedan como acción y no como diálogo.
+- Prueba Android: los ids de toque se reducen a una cifra, porque el Chromium nuevo rechaza ids mayores de 15.
+
 ## Pegar guiones de una IA — 2026-12-18
 
 - Al pegar en Script (o en el editor de página de Node) un guion copiado de Claude, ChatGPT, Gemini u otra IA, cada parte va a su tipo de línea: escena, acción, personaje, parentética, diálogo, transición e intro. Se quitan las marcas de Markdown (`**`, `*`, `#`, bloques de código) y se conserva la cursiva o negrita dentro de diálogos y acciones.

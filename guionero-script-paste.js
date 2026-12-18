@@ -388,6 +388,103 @@
     return { blocks: out, stats };
   }
 
+  // Frases de la IA antes o después del guion ("Listo, aquí va…", "¿Quieres que…?").
+  const CHATTER = /^(?:¡?claro|¡?listo|¡?perfecto|¡?genial|¡?vale|¡?ok(?:ay)?|¡?por supuesto|aqu[ií] (?:tienes|va|est[aá])|te dejo|esta es|este es|he (?:corregido|ajustado|cambiado|hecho)|¿?(?:quieres|te gustar[ií]a|necesitas|prefieres) |si quieres|si te gusta|puedo |av[ií]same|dime si|espero que|here(?:'s| is)|sure|of course|okay|let me know|want me to|would you like|i can |i've |hope this)/i;
+
+  // Indicaciones de edición o de cámara: van como acción, no como acotación del presentador.
+  const EDIT_NOTE = /^(?:corte|cortamos|zoom|efecto|sfx|fx|m[uú]sica|sonido|b-?roll|plano|c[aá]mara|transici[oó]n|pantalla|texto|gr[aá]fico|inserto|meme|clip|cut|music|sound|camera|insert|graphic|on-?screen|text)\b/i;
+
+  // Guion de video para un presentador: el texto hablado va suelto y las indicaciones
+  // van entre corchetes, paréntesis o en cursiva, sin nombres de personaje.
+  //   "Título"  [INTRO, a cámara]  ¡Hola, soy Enma!  [Levantas un vaso]  Te apuesto…
+  function classifyMonologue(text) {
+    const lines = normalizeInput(text).split('\n').map(readLine).filter(l => !l.fence && !l.blank);
+    const stats = { lines: lines.length, directions: 0, strongDirections: 0, sections: 0, speech: 0, interleave: 0, scenes: 0, transitions: 0 };
+    if (lines.length < 4) return { blocks: [], stats };
+    const kindOf = info => {
+      if (info.bullet) return 'other';
+      const plain = info.plain;
+      if (isTransition(plain)) return 'transition';
+      if (sceneText(plain)) return 'scene';
+      const inner = plain.replace(/^[\[(]\s*|\s*[\])]$/g, '');
+      const head = upper(inner.split(/[,:(\-–—]/)[0].replace(/[.\s]+$/, '').trim());
+      if ((info.bracket || info.heading || info.wholeBold || (info.paren && !/\s/.test(inner))) && SECTIONS.has(head)) return 'section';
+      if (info.bracket || info.paren || info.wholeItalic) return 'direction';
+      if (info.heading) return 'heading';
+      return 'text';
+    };
+    const kinds = lines.map(kindOf);
+    let firstStruct = kinds.findIndex(k => k === 'direction' || k === 'section');
+    let lastStruct = -1;
+    kinds.forEach((k, i) => { if (k === 'direction' || k === 'section' || k === 'transition' || k === 'scene') lastStruct = i; });
+    if (firstStruct < 0) return { blocks: [], stats };
+    const isTitleLine = (info, i) => i < firstStruct && (/^["“«].{2,80}["”»]$/.test(info.plain) || info.wholeBold || kinds[i] === 'heading' ||
+      /^(?:t[ií]tulo|title)\s*:/i.test(info.plain));
+    const isChatter = (info, i) => (i < firstStruct || i > lastStruct) && (CHATTER.test(info.plain) || /:$/.test(info.plain));
+    const roles = lines.map((info, i) => {
+      const k = kinds[i];
+      if (k !== 'text' && k !== 'heading') return k;
+      if (isTitleLine(info, i)) return 'title';
+      if (isChatter(info, i)) return 'chatter';
+      return k === 'heading' ? 'title' : 'speech';
+    });
+    // Nombre del presentador: "soy Enma", "me llamo Ana", "I'm Sam"; si no, PRESENTADOR.
+    let name = 'PRESENTADOR';
+    for (let i = 0, seen = 0; i < lines.length && seen < 4; i++) {
+      if (roles[i] !== 'speech') continue;
+      seen++;
+      const m = /(?:\bsoy|\bme llamo|\bI['’]m|\bI am|\bmy name is)\s+([\p{Lu}][\p{L}'’-]{1,20})(?=[\s!.,¡?]|$)/u.exec(lines[i].plain);
+      if (m) { name = upper(m[1]); break; }
+    }
+    const out = [];
+    let pendingParen = '', lastType = '';
+    const push = b => { out.push(b); lastType = b.type; };
+    for (let i = 0; i < lines.length; i++) {
+      const info = lines[i], role = roles[i];
+      const inner = (info.bracket || info.paren ? info.plain.replace(/^[\[(]\s*|\s*[\])]$/g, '') : info.plain).trim();
+      if (pendingParen && role !== 'speech') { push(block('ACTION', pendingParen)); pendingParen = ''; }
+      if (role === 'chatter' || role === 'other') { push(actionBlock(info)); continue; }
+      if (role === 'title') { push(block('INTRO', unquote(info.plain.replace(/^(?:t[ií]tulo|title)\s*:\s*/i, '')))); continue; }
+      if (role === 'transition') { push(block('TRANSITION', inner)); stats.transitions++; continue; }
+      if (role === 'scene') { push(block('SCENE', info.plain)); stats.scenes++; continue; }
+      if (role === 'section') {
+        stats.sections++;
+        let m = /^([^,:(\-–—]+?)\s*(?:[,:\-–—]\s*|\(\s*)(.+?)\)?$/.exec(inner);
+        if (m && /^\d/.test(m[2].trim())) m = null; // "GANCHO (0:00–0:15)" se queda entero
+        push(block('INTRO', m ? m[1].trim() : inner.replace(/[:.]\s*$/, '')));
+        if (m && m[2].trim()) { if (roles[i + 1] === 'speech') pendingParen = m[2].trim(); else push(block('ACTION', m[2].trim())); }
+        continue;
+      }
+      if (role === 'direction') {
+        stats.directions++;
+        if (info.bracket || info.wholeItalic) stats.strongDirections++;
+        const words = inner.split(/\s+/).length;
+        const oneThought = !/[.!?…]\s+\S/.test(inner);
+        if (roles[i + 1] === 'speech' && words <= 6 && oneThought && !EDIT_NOTE.test(inner)) pendingParen = inner.replace(/[.]$/, '');
+        else push(block('ACTION', inner));
+        continue;
+      }
+      // Texto hablado.
+      stats.speech++;
+      if (i > 0 && (roles[i - 1] === 'direction' || roles[i - 1] === 'section')) stats.interleave++;
+      if (lastType !== 'DIALOGUE' || pendingParen) {
+        push(block('CHARACTER', name));
+        if (pendingParen) push(block('PARENTHETICAL', '(' + pendingParen + ')'));
+        pendingParen = '';
+      }
+      const raw = info.wholeItalic ? info.md : info.md;
+      const textOut = stripInline(raw);
+      const html = inlineHtml(raw);
+      push(block('DIALOGUE', textOut, html));
+    }
+    if (pendingParen) push(block('ACTION', pendingParen));
+    return { blocks: out, stats };
+  }
+
+  function looksLikeMonologue(stats) {
+    return stats.lines >= 4 && stats.speech >= 2 && stats.strongDirections + stats.sections >= 2 && stats.interleave >= 2;
+  }
+
   // Decide si el texto pegado parece un guion. Pegar una frase, una lista o unas notas
   // sigue funcionando como siempre.
   function looksLikeScript(stats) {
@@ -402,6 +499,7 @@
   }
 
   function score(stats) {
+    if (stats.speech != null) return stats.directions + stats.sections + stats.speech + stats.interleave;
     return stats.scenes * 3 + stats.strongCues * 2 + stats.weakCues + stats.transitions + stats.dialogues;
   }
 
@@ -413,6 +511,8 @@
     }
     const loose = classify(text, true);
     if (looksLikeScript(loose.stats)) return loose;
+    const mono = classifyMonologue(text);
+    if (looksLikeMonologue(mono.stats)) return mono;
     return null;
   }
 

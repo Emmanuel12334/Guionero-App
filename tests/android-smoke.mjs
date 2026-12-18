@@ -20,7 +20,8 @@ async function boot(page,target=url) {
 async function touch(cdp, type, pts) {
   await cdp.send('Input.dispatchTouchEvent', {
     type,
-    touchPoints: pts.map(p => ({id:p.id, x:Math.round(p.x), y:Math.round(p.y), radiusX:3, radiusY:3, force:1}))
+    // Chromium solo acepta ids de toque pequeños (0-15); los ids de la prueba se reducen a una cifra.
+    touchPoints: pts.map(p => ({id:p.id % 10, x:Math.round(p.x), y:Math.round(p.y), radiusX:3, radiusY:3, force:1}))
   });
 }
 async function center(page, selector) {
