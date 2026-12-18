@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## Copia para el editor — 2026-12-18
+
+- Nuevo botón **🎬 Copia para el editor** en GUIONES, debajo de Google Drive. Arma un archivo `.html` con el guion abierto que el editor de video abre en cualquier teléfono o computadora, sin cuenta: lista de edición, índice de escenas con enlaces y guion completo con las acciones (lo que se ve) y los diálogos (lo que se dice) en colores distintos.
+- La lista de edición es la misma de Guionero (`window.GuioneroEditList.getItems()`): acciones en orden, agrupadas por escena, con las que ya marcaste como hechas y lo que se dice justo después. Cada acción lleva un número (A1, A2…) en la lista y en el guion, para encontrar rápido cada momento al cortar. Si esa lista no está, la copia la arma con las acciones de cada escena.
+- En el teléfono, **Compartir…** abre la hoja de compartir (WhatsApp, correo, etc.); en la computadora, **Descargar** guarda el archivo. La copia es solo para leer, no lleva scripts y no se actualiza sola.
+
 ## Ayudas al escribir — 2026-12-18
 
 - Personajes: al escribir un nombre (o al elegir PERSONAJE en una línea vacía) aparece una lista con los personajes que ya están en el guion, los más usados primero. Se elige tocándolo, o con las flechas y Enter.

@@ -46,8 +46,13 @@ jobs:
           node --check guionero-production.js
           node --check tests/production-tools-data.cjs
           node --check tests/production-tools.cjs
+          node --check guionero-editor-copy.js
+          node --check tests/editor-copy-build.cjs
+          node --check tests/editor-copy.cjs
       - name: Run teleprompter and editing list data tests (no browser)
         run: node tests/production-tools-data.cjs
+      - name: Run editor copy file tests (no browser)
+        run: node tests/editor-copy-build.cjs
       - name: Run AI screenplay paste recognition tests (no browser)
         run: node tests/script-paste-parse.cjs
       - name: Run writing aids text rules (no browser)
@@ -76,6 +81,10 @@ jobs:
       - name: Run Google Drive auto-save tests (simulated Google)
         timeout-minutes: 5
         run: node tests/google-drive-sync.cjs
+      - name: Run copy for the video editor tests (desktop, Android, iPhone)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: node tests/editor-copy.cjs
       - name: Run Paint whiteboard tests (gallery, pens, notes, send to Node)
         if: ${{ !cancelled() }}
         run: node tests/paint-freeform.cjs
