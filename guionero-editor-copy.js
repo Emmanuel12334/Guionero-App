@@ -6,8 +6,8 @@
  * - lista de edición (lo que se ve en pantalla), con un número por acción que también aparece en el guion,
  * - guion completo: escenas, acciones, personajes, parentéticas y diálogos.
  *
- * La lista de edición sale de window.GuioneroEditList.getItems() cuando existe (la arma otra parte de
- * Guionero). Si no existe, se arma aquí con las líneas de acción de cada escena.
+ * La lista de edición sale de window.GuioneroEditList.getItems() (guionero-production.js), con lo que se
+ * marcó como hecho y lo que se dice después de cada acción. Si no existe, se arma aquí con las acciones.
  *
  * build() no usa el navegador, así que también se prueba en Node (tests/editor-copy-build.cjs).
  */
@@ -60,6 +60,8 @@
       out.push({
         text,
         scene: clean(item.scene ?? item.sceneTitle ?? item.sceneHeading ?? ''),
+        sceneNumber: Number.isInteger(item.sceneNumber) ? item.sceneNumber : undefined,
+        number: Number.isInteger(item.number) && item.number > 0 ? item.number : null,
         done: !!(item.done ?? item.checked ?? item.completed),
         note: clean(item.note ?? item.notes ?? '')
       });
@@ -146,24 +148,33 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:20px}
     out.push('<p class="meta">' + esc([date ? 'Hecha el ' + date : '', plural(sceneCount, 'escena', 'escenas'), plural(actionCount, 'acción', 'acciones')].filter(Boolean).join(' · ')) + '</p>');
     out.push('<nav class="jump"><a href="#lista">Lista de edición</a><a href="#indice">Escenas</a><a href="#guion">Guion completo</a></nav></header>');
 
-    // Lista de edición
+    // Lista de edición: la de Guionero (GuioneroEditList) si viene, si no las acciones de cada escena.
+    // Los números coinciden con los A1, A2… del guion: los dos cuentan las acciones con texto, en orden.
+    const entries = fromApp && fromApp.length
+      // Guionero cuenta Intro como escena, así que de su lista solo se usa el encabezado, no el número.
+      ? fromApp.map(item => ({ ...item, number: item.number && item.number <= actionCount ? item.number : null, label: item.scene }))
+      : scenes.flatMap(scene => scene.lines.filter(l => l.type === 'ACTION').map(a => ({
+        text: a.text, number: a.actionNo, done: false, note: '', scene: scene.heading, sceneNumber: scene.number,
+        label: scene.number ? scene.number + '. ' + scene.heading : 'Introducción'
+      })));
     out.push('<section class="card" id="lista"><h2>Lista de edición</h2>');
-    if (fromApp && fromApp.length) {
-      out.push('<p class="legend">Lo que hay que mostrar o conseguir en la edición.</p><ul class="edit">');
-      fromApp.forEach((item, i) => {
-        out.push('<li' + (item.done ? ' class="done"' : '') + '><span class="box" aria-hidden="true"></span><span class="num">' + (i + 1) + '</span><span class="txt">' + esc(item.text) +
-          (item.scene ? '<span class="note">' + esc(item.scene) + '</span>' : '') + (item.note ? '<span class="note">' + esc(item.note) + '</span>' : '') + '</span></li>');
-      });
-      out.push('</ul>');
-    } else if (actionCount) {
-      out.push('<p class="legend">Cada acción del guion: lo que se ve en pantalla. Toca el número para ir a ese momento del guion.</p>');
-      for (const scene of scenes) {
-        const actions = scene.lines.filter(l => l.type === 'ACTION');
-        if (!actions.length) continue;
-        out.push('<h3>' + (scene.number ? esc(scene.number + '. ' + scene.heading) : 'Introducción') + '</h3><ul class="edit">');
-        for (const a of actions) out.push('<li><span class="box" aria-hidden="true"></span><a class="num" href="#a' + a.actionNo + '">A' + a.actionNo + '</a><span class="txt">' + esc(a.text) + '</span></li>');
-        out.push('</ul>');
+    if (entries.length) {
+      out.push('<p class="legend">Lo que se ve en pantalla, en orden. Toca el número para ir a ese momento del guion.</p>');
+      let group = null;
+      for (const item of entries) {
+        const key = (item.sceneNumber || 0) + '|' + (item.scene || '');
+        if (key !== group) {
+          if (group !== null) out.push('</ul>');
+          group = key;
+          const heading = item.label || (item.sceneNumber === 0 ? 'Introducción' : '');
+          if (heading) out.push('<h3>' + esc(heading) + '</h3>');
+          out.push('<ul class="edit">');
+        }
+        const num = item.number ? '<a class="num" href="#a' + item.number + '">A' + item.number + '</a>' : '';
+        out.push('<li' + (item.done ? ' class="done"' : '') + '><span class="box" aria-hidden="true"></span>' + num + '<span class="txt">' + esc(item.text) +
+          (item.note ? '<span class="note">' + esc(item.note) + '</span>' : '') + '</span></li>');
       }
+      out.push('</ul>');
     } else {
       out.push('<p class="legend">El guion todavía no tiene acciones.</p>');
     }

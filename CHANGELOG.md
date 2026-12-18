@@ -2,9 +2,23 @@
 
 ## Copia para el editor — 2026-12-18
 
-- Nuevo botón **🎬 Copia para el editor** en GUIONES, debajo de Google Drive. Arma un archivo `.html` con el guion abierto que el editor de video abre en cualquier teléfono o computadora, sin cuenta: índice de escenas con enlaces, lista de edición y guion completo con las acciones (lo que se ve) y los diálogos (lo que se dice) en colores distintos.
-- Cada acción lleva un número (A1, A2…) en la lista y en el guion, para encontrar rápido cada momento al cortar. Si Guionero tiene su propia lista de edición (`window.GuioneroEditList.getItems()`), la copia usa esa; si no, arma la lista con las acciones de cada escena.
+- Nuevo botón **🎬 Copia para el editor** en GUIONES, debajo de Google Drive. Arma un archivo `.html` con el guion abierto que el editor de video abre en cualquier teléfono o computadora, sin cuenta: lista de edición, índice de escenas con enlaces y guion completo con las acciones (lo que se ve) y los diálogos (lo que se dice) en colores distintos.
+- La lista de edición es la misma de Guionero (`window.GuioneroEditList.getItems()`): acciones en orden, agrupadas por escena, con las que ya marcaste como hechas y lo que se dice justo después. Cada acción lleva un número (A1, A2…) en la lista y en el guion, para encontrar rápido cada momento al cortar. Si esa lista no está, la copia la arma con las acciones de cada escena.
 - En el teléfono, **Compartir…** abre la hoja de compartir (WhatsApp, correo, etc.); en la computadora, **Descargar** guarda el archivo. La copia es solo para leer, no lleva scripts y no se actualiza sola.
+
+## Ayudas al escribir — 2026-12-18
+
+- Personajes: al escribir un nombre (o al elegir PERSONAJE en una línea vacía) aparece una lista con los personajes que ya están en el guion, los más usados primero. Se elige tocándolo, o con las flechas y Enter.
+- Escenas: al empezar una escena se sugieren INT. (interior), EXT. (exterior) e INT./EXT.; después de elegirlo aparecen los lugares que ya usaste con ese principio.
+- Punto automático: al pulsar Enter al final de un diálogo o una acción que no termina en puntuación, se añade el punto. No se pone en personajes, parentéticas, escenas, transiciones ni intro, ni después de `?`, `!`, `…`, `:`, un emoji o una nota entre corchetes.
+- Duración estimada: encima del guion (y en el menú lateral) se muestra cuánto durará el video según las palabras de los diálogos, a unas 150 palabras por minuto. No cuenta lo que va entre corchetes o paréntesis.
+
+## Teleprompter y lista de grabación y edición — 2026-12-18
+
+- Nueva sección **Herramientas de grabación** en Configuración con dos casillas, apagadas al principio: **Modo teleprompter** y **Lista de grabación y edición**. Al activarlas aparecen como botones en el menú, debajo de ESTRUCTURA y CONFIGURACIÓN. Los ajustes se recuerdan en el dispositivo.
+- Teleprompter: pantalla negra con solo lo que se dice (diálogos, el nombre cuando cambia quien habla y las parentéticas en pequeño; sin acciones). Cuenta 3-2-1 y sube solo. Controles de velocidad, tamaño de letra, modo espejo, volver al inicio y cerrar; tocar el texto pausa o sigue. Teclado: espacio, flechas, + y −, Inicio y Esc. Mantiene la pantalla encendida donde el navegador lo permite.
+- Lista de grabación y edición: junta sola todas las líneas de ACCIÓN del guion, en orden, agrupadas por escena, con lo que se dice justo después para encontrar el punto al editar. Se actualiza mientras se escribe. Cada acción se puede marcar como hecha. Se copia o se descarga como archivo de texto (.txt), que se abre en cualquier teléfono o PC.
+- API para otras partes de Guionero: `window.GuioneroEditList` (`getItems`, `getSections`, `fromBlocks`, `toText`, `download`, `open`, `isEnabled`, evento `guionero-edit-list-change`), `window.GuioneroTeleprompter` y `window.GuioneroProduction`. Código en `guionero-production.js` y `guionero-production.css`.
 
 ## Pegar guiones de video para presentador — 2026-12-18
 

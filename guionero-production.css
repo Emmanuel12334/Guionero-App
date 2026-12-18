@@ -1,0 +1,76 @@
+/* Guionero · teleprompter y lista de grabación y edición (ver guionero-production.js). */
+
+body.guionero-production-open { overflow: hidden; }
+
+/* Ajustes en Configuración */
+.guionero-production-toggle { display: flex; align-items: flex-start; gap: 10px; margin: 8px 0 12px; cursor: pointer; }
+.guionero-production-toggle input { flex: 0 0 auto; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--accent); cursor: pointer; }
+.guionero-production-toggle > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.guionero-production-toggle-label { font-size: 12px; font-weight: 750; }
+.guionero-production-settings .setting-hint { font-size: 11px; color: var(--muted); line-height: 1.4; }
+.guionero-production-where { margin: 4px 0 0; }
+
+/* Botones en el menú */
+.project-management-dock .guionero-production-actions[hidden] { display: none !important; }
+.project-management-dock .guionero-production-actions.single { grid-template-columns: 1fr; }
+.project-management-dock .guionero-production-actions button[hidden] { display: none !important; }
+
+/* Lista de grabación y edición */
+.guionero-edit-list-overlay[hidden] { display: none !important; }
+.guionero-edit-list { width: min(720px, 100%); }
+.guionero-edit-list .guionero-dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.guionero-edit-list-sub { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.guionero-edit-list-body { overflow: auto; overscroll-behavior: contain; flex: 1 1 auto; min-height: 0; }
+.guionero-edit-list-empty { margin: 18px 4px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.guionero-edit-section { margin: 0 0 16px; }
+.guionero-edit-section h3 { margin: 0 0 8px; padding: 6px 9px; border-radius: 7px; background: var(--accent-soft); color: var(--ink); font: 800 11px/1.35 system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; overflow-wrap: anywhere; }
+.guionero-edit-section ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.guionero-edit-item { padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--app); }
+.guionero-edit-item label { display: flex; align-items: flex-start; gap: 9px; cursor: pointer; font-size: 13px; line-height: 1.45; }
+.guionero-edit-item input { flex: 0 0 auto; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--accent); cursor: pointer; }
+.guionero-edit-num { flex: 0 0 auto; min-width: 22px; color: var(--muted); font-weight: 800; }
+.guionero-edit-text { min-width: 0; overflow-wrap: anywhere; }
+.guionero-edit-item.done .guionero-edit-text { text-decoration: line-through; color: var(--muted); }
+.guionero-edit-next { margin: 4px 0 0 51px; color: var(--muted); font-size: 12px; line-height: 1.4; font-style: italic; overflow-wrap: anywhere; }
+.guionero-edit-list-footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; padding: 12px 18px; border-top: 1px solid var(--line); }
+.guionero-edit-list-footer .outline-button { min-height: 38px; }
+.guionero-edit-list-status { margin-right: auto; color: var(--muted); font-size: 11px; line-height: 1.35; min-width: 0; }
+@media (max-width: 650px) {
+  .guionero-edit-list-footer { padding: 10px 12px; }
+  .guionero-edit-list-footer .outline-button { flex: 1 1 40%; min-height: 44px; justify-content: center; }
+  .guionero-edit-list-status { flex: 1 1 100%; }
+  .guionero-edit-next { margin-left: 29px; }
+}
+
+/* Teleprompter */
+.guionero-teleprompter { position: fixed; inset: 0; z-index: 13500; background: #000; color: #fff; display: flex; flex-direction: column; }
+.guionero-teleprompter[hidden] { display: none !important; }
+.guionero-teleprompter .gtp-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; outline: none; cursor: pointer; scrollbar-width: none; }
+.guionero-teleprompter .gtp-scroll::-webkit-scrollbar { display: none; }
+.guionero-teleprompter .gtp-text { max-width: 1100px; margin: 0 auto; padding: 32vh 7vw 75vh; box-sizing: border-box; line-height: 1.38; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 650; }
+.guionero-teleprompter .gtp-text.mirror { transform: scaleX(-1); }
+.guionero-teleprompter .gtp-text p { margin: 0 0 .7em; overflow-wrap: anywhere; }
+.guionero-teleprompter .gtp-speaker { font-size: .42em; letter-spacing: .12em; color: #ffd75e; font-weight: 850; margin: 1.4em 0 .25em !important; text-transform: uppercase; }
+.guionero-teleprompter .gtp-section { font-size: .4em; letter-spacing: .1em; color: #8fb8ff; font-weight: 800; margin: 2.2em 0 .6em !important; text-transform: uppercase; border-top: 1px solid #ffffff33; padding-top: .7em; }
+.guionero-teleprompter .gtp-cue { font-size: .5em; color: #b9b9b9; font-style: italic; font-weight: 500; }
+.guionero-teleprompter .gtp-end, .guionero-teleprompter .gtp-empty { font-size: .55em; color: #9a9a9a; text-align: center; margin-top: 2em !important; }
+.guionero-teleprompter .gtp-guide { position: absolute; left: 0; right: 0; top: 30vh; height: 0; border-top: 2px solid #ffd75e66; pointer-events: none; }
+.guionero-teleprompter .gtp-guide::before { content: ""; position: absolute; left: 6px; top: -9px; border: 8px solid transparent; border-left: 11px solid #ffd75e; }
+.guionero-teleprompter .gtp-countdown { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 900 min(40vw, 220px)/1 system-ui, sans-serif; color: #ffd75e; background: #000a; pointer-events: none; }
+.guionero-teleprompter .gtp-countdown[hidden] { display: none; }
+.guionero-teleprompter .gtp-bar { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); background: #111; border-top: 1px solid #ffffff22; transition: opacity .25s; }
+.guionero-teleprompter.playing .gtp-bar { opacity: .35; }
+.guionero-teleprompter.playing .gtp-bar:hover, .guionero-teleprompter.playing .gtp-bar:focus-within { opacity: 1; }
+.guionero-teleprompter .gtp-group { display: inline-flex; align-items: center; gap: 4px; }
+.guionero-teleprompter .gtp-btn { min-width: 46px; min-height: 46px; padding: 0 12px; border: 1px solid #ffffff33; border-radius: 10px; background: #222; color: #fff; font: 800 17px/1 system-ui, sans-serif; cursor: pointer; touch-action: manipulation; }
+.guionero-teleprompter .gtp-btn:hover, .guionero-teleprompter .gtp-btn:focus-visible { background: #333; outline: 2px solid #ffd75e; outline-offset: 1px; }
+.guionero-teleprompter .gtp-btn[aria-pressed="true"] { background: #ffd75e; color: #000; }
+.guionero-teleprompter .gtp-play { min-width: 70px; background: #ffd75e; color: #000; }
+.guionero-teleprompter .gtp-value { min-width: 92px; text-align: center; font: 700 13px/1.2 system-ui, sans-serif; color: #ddd; }
+@media (max-width: 650px) {
+  .guionero-teleprompter .gtp-text { padding: 26vh 6vw 70vh; }
+  .guionero-teleprompter .gtp-guide { top: 24vh; }
+  .guionero-teleprompter .gtp-bar { gap: 6px; padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .guionero-teleprompter .gtp-btn { min-width: 44px; min-height: 44px; padding: 0 9px; font-size: 15px; }
+  .guionero-teleprompter .gtp-value { min-width: 74px; font-size: 12px; }
+}

@@ -34,7 +34,7 @@ const blocks = [
   { type:'ACTION', text:'Plano detalle del tenis en el césped.', html:'Plano detalle del tenis en el césped.' }
 ];
 
-async function boot(browser, options, label, { fakeShare = false, editList = null } = {}) {
+async function boot(browser, options, label, { fakeShare = false, markDone = false } = {}) {
   const context = await browser.newContext({ ...options, acceptDownloads:true });
   if (fakeShare) {
     await context.addInitScript(() => {
@@ -46,7 +46,6 @@ async function boot(browser, options, label, { fakeShare = false, editList = nul
       } });
     });
   }
-  if (editList) await context.addInitScript(items => { window.GuioneroEditList = { getItems: () => items }; }, editList);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -68,22 +67,23 @@ async function boot(browser, options, label, { fakeShare = false, editList = nul
     title.value = 'Mi tenis en Blender'; title.dispatchEvent(new Event('input', { bubbles:true }));
   }, { id, blocks });
   await page.waitForFunction(count => document.querySelectorAll('#script > .script-line').length === count, blocks.length);
+  await page.waitForFunction(() => !!window.GuioneroEditList && window.GuioneroEditList.getItems().length === 2, null, { timeout:8000 });
+  if (markDone) await page.evaluate(() => { const list = window.GuioneroEditList; list.setDone(list.getItems()[1].key, true); });
   return { context, page, errors };
 }
 
-function checkCopy(text, label, { ownList = false } = {}) {
+function checkCopy(text, label, { done = false } = {}) {
   assert.match(text, /^<!DOCTYPE html>/, label + ': es una página');
   assert.ok(!/<script/i.test(text), label + ': sin scripts');
   assert.ok(text.includes('<h1>Mi tenis en Blender</h1>'), label + ': lleva el título');
   assert.ok(text.includes('<a href="#escena-2">EXT. PARQUE - TARDE</a>'), label + ': índice de escenas');
   assert.ok(text.includes('<span class="tag">A1</span>Enma enciende la luz del aro.'), label + ': acción numerada en el guion');
   assert.ok(text.includes('<p class="l dialogue">Hoy les enseño mi tenis en Blender.</p>'), label + ': lo que se dice');
-  if (ownList) {
-    assert.ok(text.includes('<span class="txt">Grabar B-roll del aro de luz<span class="note">INT. ESTUDIO - DÍA</span></span>'), label + ': usa la lista de edición de Guionero, con su escena');
-    assert.ok(!text.includes('href="#a2">A2</a>'), label + ': no repite la lista armada con las acciones');
-  } else {
-    assert.ok(text.includes('href="#a2">A2</a><span class="txt">Plano detalle del tenis en el césped.</span>'), label + ': la lista sale de las acciones');
-  }
+  assert.ok(text.includes('href="#a1">A1</a><span class="txt">Enma enciende la luz del aro.<span class="note">'), label + ': la lista de edición de Guionero, con lo que se dice después');
+  assert.ok(text.includes('ENMA dice: «Hoy les enseño mi tenis en Blender.»</span></span>'), label + ': la nota dice qué se dice después');
+  const a2 = '<a class="num" href="#a2">A2</a><span class="txt">Plano detalle del tenis en el césped.';
+  assert.ok(text.includes(a2), label + ': segunda acción en la lista');
+  assert.equal(text.includes('<li class="done"><span class="box" aria-hidden="true"></span>' + a2), done, label + (done ? ': la acción hecha sale marcada' : ': nada marcado como hecho'));
 }
 
 async function openDialog(page, phone) {
@@ -114,7 +114,7 @@ async function downloadRun(browser, options, label, phone, extra = {}) {
     ]);
     assert.equal(download.suggestedFilename(), 'Mi tenis en Blender - para el editor.html', label + ': nombre del archivo');
     const file = await download.path();
-    checkCopy(fs.readFileSync(file, 'utf8'), label, { ownList: !!extra.editList });
+    checkCopy(fs.readFileSync(file, 'utf8'), label, { done: !!extra.markDone });
     assert.equal(await page.locator('.editor-copy-overlay').count(), 0, label + ': la ventana se cierra');
     assert.deepEqual(errors, [], label + ': sin errores JavaScript');
     console.log('PASS ' + label + ' · descargar copia para el editor');
@@ -144,8 +144,7 @@ async function shareRun(browser, options, label) {
   const safari = await webkit.launch({ headless:true });
   try {
     await downloadRun(chrome, { viewport:{width:1440,height:960}, deviceScaleFactor:1 }, 'Desktop Chromium', false);
-    await downloadRun(chrome, { viewport:{width:1440,height:960}, deviceScaleFactor:1 }, 'Desktop Chromium con lista de edición', false,
-      { editList:[{ text:'Grabar B-roll del aro de luz', scene:'INT. ESTUDIO - DÍA' }] });
+    await downloadRun(chrome, { viewport:{width:1440,height:960}, deviceScaleFactor:1 }, 'Desktop Chromium con acción hecha', false, { markDone:true });
     await downloadRun(chrome, devices['Pixel 7'], 'Android Pixel 7 emulation', true);
     await shareRun(safari, devices['iPhone 13'], 'iPhone 13 WebKit');
   } finally {

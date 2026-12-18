@@ -65,4 +65,19 @@ assert.ok(empty.includes('Guion sin título') && empty.includes('El guion está 
 assert.equal(copy.fileName('Mi video: parte 1/2'), 'Mi video parte 1 2 - para el editor.html');
 assert.equal(copy.fileName(''), 'Guion - para el editor.html');
 
+// 7. Con la lista de edición real de Guionero: marcas de hecho y lo que se dice después.
+{
+  const production = require('../guionero-production.js');
+  const real = [
+    { type:'SCENE', text:'INT. ESTUDIO - DÍA' }, { type:'ACTION', text:'Enma enciende la luz del aro.' },
+    { type:'CHARACTER', text:'ENMA' }, { type:'DIALOGUE', text:'Hoy les enseño mi tenis en Blender.' },
+    { type:'SCENE', text:'EXT. PARQUE - TARDE' }, { type:'ACTION', text:'Plano detalle del tenis en el césped.' }
+  ];
+  const items = production.fromBlocks(real); items[1].done = true;
+  const html = copy.build({ title:'Mi tenis en Blender', blocks: real, editList: items });
+  assert.ok(html.includes('<a class="num" href="#a1">A1</a><span class="txt">Enma enciende la luz del aro.<span class="note">Después ENMA dice: «Hoy les enseño mi tenis en Blender.»</span></span>'));
+  assert.ok(html.includes('<li class="done"><span class="box" aria-hidden="true"></span><a class="num" href="#a2">A2</a>'));
+  assert.ok(html.includes('<h3>EXT. PARQUE - TARDE</h3>'));
+}
+
 console.log('OK: copia para el editor (armado del archivo)');
