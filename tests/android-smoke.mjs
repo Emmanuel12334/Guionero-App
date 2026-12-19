@@ -656,7 +656,13 @@ try {
   assert.equal(desktopState.paintTools,false);
   assert.equal(desktopState.paintDock,false);
   assert.ok(desktopState.scrollWidth<=desktopState.width+2,'Desktop page has horizontal overflow');
-  assert.deepEqual(await geometrySnapshot(desktopPage),baselineGeometry,'Desktop geometry/computed styles differ from the pre-update main baseline');
+  const desktopGeometry=await geometrySnapshot(desktopPage);
+  // Cambio intencional de escritorio (panel lateral que baja entero, 2026-12-19): solo el desbordamiento
+  // de .sidebar puede cambiar de 'visible' a 'hidden auto'; tamaño, posición y colores deben seguir iguales.
+  const updatedSidebar=desktopGeometry.find(item=>item.sel==='.sidebar'),baselineSidebar=baselineGeometry.find(item=>item.sel==='.sidebar');
+  assert.equal(updatedSidebar?.overflow,'hidden auto','Desktop sidebar must scroll as a whole panel');
+  if(baselineSidebar&&baselineSidebar.overflow==='visible')baselineSidebar.overflow='hidden auto';
+  assert.deepEqual(desktopGeometry,baselineGeometry,'Desktop geometry/computed styles differ from the pre-update main baseline');
   assert.deepEqual(desktopErrors,[],'Desktop runtime errors: '+desktopErrors.join(' | '));
   await desktopPage.locator('#tabPaint').click();
   await desktopPage.waitForFunction(()=>document.querySelector('#panePaint').classList.contains('active'));
