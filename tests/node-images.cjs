@@ -185,7 +185,7 @@ async function run(browserType, options, label, { touch, dragKind }) {
     await shot('4-editor');
     assert.match(await page.locator('#inspectorTitle').textContent(), /^Imagen/, label + ': el panel de la imagen se abre');
     const big = await page.evaluate(() => { const img = document.querySelector('#inspectorContent .image-inspector-preview img'); if (!img) return null; const r = img.getBoundingClientRect(); return { natural: img.naturalWidth, w: r.width, h: r.height }; });
-    assert.ok(big && big.natural > 0 && big.w > 100, label + ': el panel muestra la imagen en grande ' + JSON.stringify(big));
+    assert.ok(big && big.natural > 0 && big.w > 100 && big.h > 50, label + ': el panel muestra la imagen en grande ' + JSON.stringify(big));
     const openInPaint = page.locator('#inspectorContent button', { hasText: 'en Paint' });
     assert.ok(await openInPaint.isVisible(), label + ': el panel ofrece abrir el lienzo en Paint');
     await tap(page, openInPaint, touch);
