@@ -506,9 +506,10 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
 @media(max-width:650px){.guionero-overlay{padding:8px}.guionero-dialog{max-height:calc(100dvh - 16px);border-radius:11px}.guionero-dialog-header{padding:12px 13px}.guionero-dialog-body{padding:12px}.guionero-dialog-title{font-size:16px}.guionero-structure-list,.guionero-settings-sections{grid-template-columns:1fr}.guionero-structure-card{min-height:auto;padding:12px}.guionero-dialog-footer{padding:10px 12px}.guionero-structure-detail h3{font-size:18px}}
 </style>
 
-<link rel="stylesheet" href="./guionero-mobile-crossplatform.css?v=20261220b">
-<link rel="stylesheet" href="./guionero-paint-freeform.css?v=20261220b">
-<link rel="stylesheet" href="./guionero-production.css?v=20261220b" id="guioneroProductionStyles">
+<link rel="stylesheet" href="./guionero-mobile-crossplatform.css?v=20261220d">
+<link rel="stylesheet" href="./guionero-paint-freeform.css?v=20261220d">
+<link rel="stylesheet" href="./guionero-production.css?v=20261220d" id="guioneroProductionStyles">
+<link rel="stylesheet" href="./guionero-comments.css?v=20261220d">
 </head>
 <body data-theme="light">
 <script id="guionero-android-capability-detection">
@@ -1390,6 +1391,8 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     localEditVersion++;
     state.title=$('mainTitle').value.trim()||'Mi guion para YouTube';
     state.blocks=blockData(); state.theme=document.body.dataset.theme;
+    // Comentarios de las líneas (guionero-comments.js): se guardan con el guion.
+    try { if(window.GuioneroComments?.exportState) state.comments=window.GuioneroComments.exportState(); } catch(e) {}
     try { if(window.GuioneroStudio?.exportState) state.studio=window.GuioneroStudio.exportState(); } catch(e) {}
     try { window.__guioneroSafeStorage.setItem(STORAGE_KEY,JSON.stringify(state)); }
     catch(err) { window.GuioneroSetSaveIndicator?.('error','No guardado'); return; }
@@ -1407,6 +1410,7 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
         state.theme=saved.theme==='dark'?'dark':'light';
         const blocks=Array.isArray(saved.blocks)?saved.blocks:[];
         state.blocks=blocks.filter(b=>b&&typeof b==='object').map(b=>({type:normalizeType(b.type),text:String(b.text??''),html:typeof b.html==='string'?sanitizeInlineHtml(b.html):undefined}));
+        state.comments=saved.comments&&typeof saved.comments==='object'?saved.comments:undefined;
       }
     } catch(err) { state={title:'Mi guion para YouTube',theme:'light',blocks:[{type:'SCENE',text:''}]}; }
     $('mainTitle').value=state.title; $('sidebarTitle').value=state.title;
@@ -1724,6 +1728,8 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
       state.theme=(themeOverride||localState.theme)==='dark'?'dark':'light';
       $('mainTitle').value=state.title;$('sidebarTitle').value=state.title;document.body.dataset.theme=state.theme;
       state.blocks=blockData();
+      state.comments=localState.comments&&typeof localState.comments==='object'?localState.comments:undefined;
+      try{window.GuioneroComments?.importState?.(state.comments);}catch(_){}
       try{state.studio=window.GuioneroStudio?.exportState?.()||null;}catch(_){state.studio=null;}
       applyTheme();refreshNavigation();refreshStats();
       try{window.__guioneroSafeStorage.setItem(STORAGE_KEY,JSON.stringify({...state,blocks:blockData()}));}catch(_){window.GuioneroSetSaveIndicator?.('error','No guardado');}
@@ -3963,14 +3969,15 @@ body.android-device #paintToolbar {scrollbar-width:thin}
 }
 </style>
 <!-- ?v= evita que el navegador use una copia vieja de estos archivos: cámbialo cuando cambien. -->
-<script src="./guionero-script-paste.js?v=20261220b" defer></script>
-<script src="./guionero-writing-aids.js?v=20261220b" defer></script>
-<script src="./guionero-mobile-crossplatform.js?v=20261220b" defer></script>
-<script src="./guionero-paint-freeform.js?v=20261220b" defer></script>
-<script src="./guionero-config.js?v=20261220b" defer></script>
-<script src="./guionero-google-drive.js?v=20261220b" defer></script>
-<script src="./guionero-account.js?v=20261220b" defer></script>
-<script src="./guionero-production.js?v=20261220b" defer></script>
-<script src="./guionero-editor-copy.js?v=20261220b" defer></script>
+<script src="./guionero-script-paste.js?v=20261220d" defer></script>
+<script src="./guionero-writing-aids.js?v=20261220d" defer></script>
+<script src="./guionero-mobile-crossplatform.js?v=20261220d" defer></script>
+<script src="./guionero-paint-freeform.js?v=20261220d" defer></script>
+<script src="./guionero-config.js?v=20261220d" defer></script>
+<script src="./guionero-google-drive.js?v=20261220d" defer></script>
+<script src="./guionero-account.js?v=20261220d" defer></script>
+<script src="./guionero-production.js?v=20261220d" defer></script>
+<script src="./guionero-editor-copy.js?v=20261220d" defer></script>
+<script src="./guionero-comments.js?v=20261220d" defer></script>
 </body>
 </html>

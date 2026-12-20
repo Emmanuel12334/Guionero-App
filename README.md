@@ -15,6 +15,7 @@ El comportamiento del almacenamiento puede variar con el navegador, el modo priv
 - `index.html`: documento principal, interfaz, estilos generales y la mayor parte de la lógica de la aplicación.
 - `guionero-mobile-crossplatform.css` y `guionero-mobile-crossplatform.js`: estilos y adaptación de interacción para navegadores móviles táctiles. Ambos archivos se cargan desde `index.html`.
 - `guionero-google-drive.js`: guardado automático opcional en Google Drive.
+- `guionero-comments.js` y `guionero-comments.css`: comentarios en las líneas del guion.
 - `guionero-config.js`: configuración editable, como el ID de cliente de Google para Drive.
 - `package.json`: declara el comando local `npm run check`; no declara dependencias de ejecución.
 - `scripts/check-html.js`: revisa la sintaxis JavaScript embebida, IDs duplicados, elementos esenciales, política CSP y recursos móviles referenciados.
@@ -34,6 +35,7 @@ La lógica todavía está repartida entre varios bloques JavaScript dentro de `i
 - Guardado local con respaldo de datos grandes mediante IndexedDB.
 - Guardado automático opcional en Google Drive.
 - Sincronización opcional entre dispositivos mediante Firebase Authentication y Realtime Database.
+- Comentarios en las líneas del guion (globito junto a la línea) con Resolver, Quitar y Responder; se guardan y sincronizan con el guion.
 - Exportación EPUB generada en el navegador.
 - Exportación PDF mediante el cuadro de impresión del navegador (**Imprimir / Guardar como PDF**).
 

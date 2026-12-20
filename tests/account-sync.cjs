@@ -161,6 +161,16 @@ async function run() {
     await waitFor(async () => (await pc.page.inputValue('#mainTitle')) === 'Título desde Android', 'el título cambiado en Android debe llegar a la computadora', 15000);
     console.log('PASS En vivo: título desde Android');
 
+    // 4b) Comentarios en las líneas: viajan con el guion a los otros dispositivos, con el nombre de la cuenta.
+    await pc.page.evaluate(() => window.GuioneroComments.add(0, 'Comentario desde la compu'));
+    const commentsOn = (page, n) => page.evaluate(n => window.GuioneroComments.count() === n && !!document.querySelector('.gcm-bubble.has-comments'), n);
+    await waitFor(async () => (await commentsOn(android.page, 1)) && (await commentsOn(iphone.page, 1)), 'el comentario de la computadora debe aparecer en Android y en el iPhone', 15000);
+    const author = await android.page.evaluate(() => window.GuioneroComments.exportState().threads[0].comments[0].author.name);
+    assert.equal(author, 'Enma', 'el comentario lleva el nombre de la cuenta de Google');
+    await android.page.evaluate(() => window.GuioneroComments.add(0, 'Respuesta desde Android'));
+    await waitFor(async () => (await commentsOn(pc.page, 2)) && (await commentsOn(iphone.page, 2)), 'el comentario de Android debe llegar a la computadora y al iPhone', 15000);
+    console.log('PASS En vivo: comentarios en las líneas');
+
     // 5) Sin rebotes: con todos quietos, nadie vuelve a escribir en la nube.
     await new Promise(r => setTimeout(r, 2500));
     const before = db.docWrites;
