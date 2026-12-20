@@ -864,7 +864,7 @@
     if (view === 'gallery') renderGallery();
     else refreshSelection();
   }, 0));
-  window.addEventListener('guionero-project-activated', () => setView('gallery'));
+  window.addEventListener('guionero-project-activated', e => { if (!e?.detail?.live) setView('gallery'); });
   window.addEventListener('resize', () => { if (!menu.hidden && menuAnchor) placeFloating(menu, menuAnchor); });
 
   /* Toques en los botones flotantes. Después de dibujar con el dedo, Chrome para Android a veces

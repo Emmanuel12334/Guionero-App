@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; connect-src 'self' data: blob: https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebaseio.com https://*.firebasedatabase.app https://www.googleapis.com https://accounts.google.com https://oauth2.googleapis.com;">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; connect-src 'self' data: blob: https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebaseio.com wss://*.firebasedatabase.app https://*.firebaseapp.com https://www.gstatic.com https://apis.google.com https://www.googleapis.com https://accounts.google.com https://oauth2.googleapis.com;">
 <script id="guionero-storage-guard">
 (function(){
   'use strict';
@@ -547,7 +547,7 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
         <div class="nav-list" id="characterNav"><div class="nav-empty">Los nombres aparecerán aquí cuando añadas personajes.</div></div>
       </section>
     </div>
-    <div class="sidebar-footer">Se guarda automáticamente en este navegador.<br>Activa SYNC para continuar el mismo guion en PC y teléfono.</div>
+    <div class="sidebar-footer" id="sidebarSaveFooter">Se guarda automáticamente en este navegador.</div>
   </aside>
   <main class="main">
     <header class="topbar">
@@ -559,7 +559,7 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
         <div class="stat-pill" id="wordCount">0 palabras</div>
         <button class="icon-button mobile-menu" id="mobileMenuBtn" title="Abrir menú" aria-label="Abrir menú">☰</button>
         <button class="icon-button" id="themeBtn" title="Cambiar modo claro/oscuro" aria-label="Cambiar modo claro u oscuro">☾</button>
-        <button class="outline-button cloud-button" id="syncBtn" title="Sincronizar entre PC y teléfono">☁ <span class="long-label">SYNC</span></button>
+        <button class="outline-button cloud-button" id="syncBtn" title="Sincronizar entre PC y teléfono" hidden style="display:none">☁ <span class="long-label">SYNC</span></button>
         <button class="outline-button" id="pdfBtn" title="Imprimir o guardar como PDF">⇩ <span class="long-label">PDF</span></button>
         <button class="outline-button export-primary" id="epubBtn" title="Exportar archivo EPUB">⇩ EPUB</button>
       </div>
@@ -1691,7 +1691,8 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
   }};
   window.addEventListener('guionero-script-rendered',()=>{refreshNavigation();refreshStats();saveState();});
   loadState();
-  resumeCloudSession();
+  // El SYNC antiguo (correo y contraseña de Firebase) se sustituyó por la cuenta de Google de guionero-account.js.
+  void resumeCloudSession;
   // Atajo global de guardado para cuando el foco está fuera del guion.
   document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(window.GuioneroSaveProject)window.GuioneroSaveProject();else{saveState();showToast('Guion guardado.');}}});
 })();
@@ -2629,7 +2630,7 @@ function readPaintVaultActive(){return paintVaultDb().then(db=>new Promise((reso
 function writePaintVaultActive(state){return paintVaultDb().then(db=>new Promise((resolve,reject)=>{let tx;try{tx=db.transaction('projects','readwrite');const store=tx.objectStore('projects');if(state)store.put({id:'active',savedAt:Date.now(),state});else store.delete('active');tx.oncomplete=()=>{db.close();resolve(true);};tx.onerror=tx.onabort=()=>{const err=tx.error||new Error('No se pudo guardar el estado extendido de Paint');db.close();reject(err);};}catch(e){db.close();reject(e);}}));}
 function reducedStudio(studio){const copy=clone(studio);for(const b of copy.boards||[]){b.data=null;for(const l of b.layers||[]){l.data=null;l.undo=[];l.redo=[];}for(const o of b.objects||[])o.data=null;}for(const im of copy.images||[])im.data=null;copy.__indexedDBFallback=true;return copy;}
 async function flushStudioPersistence(){try{await window.GuioneroStudio?.flushPersistence?.();}catch(e){console.warn('Guionero: no se pudo completar el espejo de Paint; el proyecto completo se protege en la biblioteca principal.',e);}}
-async function activateProjectInMemory(project,id){
+async function activateProjectInMemory(project,id,activateOptions={}){
  const normalized=normalizeProject(project);normalized.id=id||normalized.id;
  if(!window.GuioneroStudio?.importState)throw new Error('El módulo Node/Paint no está preparado para activar el proyecto.');
  // Keep any outer switch transaction locked through its entire operation. This prevents
@@ -2641,7 +2642,7 @@ async function activateProjectInMemory(project,id){
   if(window.__guioneroSafeStorage.getItem(ACTIVE_KEY)!==normalized.id)throw new Error('El identificador del proyecto activo no coincide con el proyecto que se está cargando.');
   window.GuioneroScriptProjectAPI?.syncAfterProjectSwitch(normalized.localState||{},normalized.title,normalized.theme);
   await flushStudioPersistence();
-  dirty=false;lastSuccessfulSaveAt=Date.now();window.GuioneroSetSaveIndicator?.('saved','Guardado');await refreshLibrary();renderSelect(normalized.id);status('Proyecto activo: '+(normalized.title||'Guion'));try{window.dispatchEvent(new CustomEvent('guionero-project-activated',{detail:{id:normalized.id}}));}catch(_){}
+  dirty=false;lastSuccessfulSaveAt=Date.now();window.GuioneroSetSaveIndicator?.('saved','Guardado');await refreshLibrary();renderSelect(normalized.id);status('Proyecto activo: '+(normalized.title||'Guion'));try{window.dispatchEvent(new CustomEvent('guionero-project-activated',{detail:{id:normalized.id,live:!!activateOptions.live}}));}catch(_){}
  }finally{window.__guioneroProjectSwitchInProgress=wasSwitching;}
 }
 function markCloudBindingBeforeSwitch(previousId){if(previousId&&!window.__guioneroSafeStorage.getItem('guionero_cloud_bound_project_id'))window.__guioneroSafeStorage.setItem('guionero_cloud_bound_project_id',previousId);}
@@ -2700,8 +2701,15 @@ async function importProjectSource(file,parsed,options={}){if(!file&&!parsed)ret
 // Replace the content of the active project with a newer copy (used when Google Drive holds a newer
 // version and this device has no unsaved changes). The current content is kept if anything fails.
 async function replaceActiveProjectData(raw){await libraryReady;if(switchingProject)throw new Error('Guionero está cambiando de proyecto. Inténtalo de nuevo en unos segundos.');const id=window.__guioneroSafeStorage.getItem(ACTIVE_KEY);if(!id)throw new Error('No hay un proyecto activo.');const next=normalizeProject(raw);let previous=null;switchingProject=true;window.__guioneroProjectSwitchInProgress=true;showBusy('Abriendo la versión de Google Drive…');clearTimeout(saveTimer);saveTimer=null;try{await flushStudioPersistence();previous=await saveCurrent();next.id=id;next.createdAt=previous?.createdAt||next.createdAt;next.updatedAt=Date.now();try{await dbPut(next);}catch(e){if(!saveFallback(next))throw new Error('No se pudo guardar la versión de Drive en la biblioteca. '+(e?.message||e));}try{await applyProjectToStorage(next,id);await activateProjectInMemory(next,id);}catch(e){if(previous){try{await dbPut(previous);}catch(_){saveFallback(previous);}try{await applyProjectToStorage(previous,id);await activateProjectInMemory(previous,id);}catch(rollback){console.error('No se pudo restaurar el proyecto anterior',rollback);}}throw e;}dirty=false;return id;}finally{hideBusy();switchingProject=false;window.__guioneroProjectSwitchInProgress=false;}}
+// Cuenta de Google (guionero-account.js): guarda en la biblioteca una copia que llegó de la nube,
+// aplica en vivo los cambios de otro dispositivo al guion abierto y vacía la biblioteca si otra cuenta la reclama.
+function keepCloudDates(next,raw){next.createdAt=Number(raw?.createdAt)||next.createdAt;next.updatedAt=Number(raw?.updatedAt)||Date.now();return next;}
+async function saveCloudRecord(raw){await libraryReady;const next=keepCloudDates(normalizeProject(raw),raw);next.id=String(raw.id);if(next.id===window.__guioneroSafeStorage.getItem(ACTIVE_KEY))throw new Error('El guion abierto se actualiza con applyLive.');try{await dbPut(next);}catch(e){if(!saveFallback(next))throw new Error('No se pudo guardar en la biblioteca el guion de tu cuenta. '+(e?.message||e));}await refreshLibrary();renderSelect(window.__guioneroSafeStorage.getItem(ACTIVE_KEY));return next.id;}
+async function applyActiveLive(raw){await libraryReady;if(switchingProject||window.__guioneroProjectSwitchInProgress)throw Object.assign(new Error('Guionero está cambiando de proyecto.'),{busy:true});const id=window.__guioneroSafeStorage.getItem(ACTIVE_KEY);if(!id)throw new Error('No hay un proyecto activo.');const existing=libraryCache.find(p=>p.id===id);const next=keepCloudDates(normalizeProject(raw),raw);next.id=id;next.createdAt=existing?.createdAt||next.createdAt;switchingProject=true;window.__guioneroProjectSwitchInProgress=true;clearTimeout(saveTimer);saveTimer=null;try{try{await dbPut(next);}catch(e){if(!saveFallback(next))throw e;}await applyProjectToStorage(next,id);await activateProjectInMemory(next,id,{live:true});dirty=false;return id;}finally{switchingProject=false;window.__guioneroProjectSwitchInProgress=false;}}
+async function removeStoredProject(id){await libraryReady;if(!id||id===window.__guioneroSafeStorage.getItem(ACTIVE_KEY))return false;await removeProjectRecord(id);renderSelect(window.__guioneroSafeStorage.getItem(ACTIVE_KEY));return true;}
+async function clearLibraryForNewAccount(){await libraryReady;if(switchingProject)throw new Error('Guionero está cambiando de proyecto.');const blank=makeBlankProject();switchingProject=true;window.__guioneroProjectSwitchInProgress=true;clearTimeout(saveTimer);saveTimer=null;try{try{await dbPut(blank);}catch(e){if(!saveFallback(blank))throw e;}await applyProjectToStorage(blank,blank.id);await activateProjectInMemory(blank,blank.id);for(const r of libraryCache.slice()){if(r.id!==blank.id)await removeProjectRecord(r.id);}dirty=false;await refreshLibrary();renderSelect(blank.id);return blank.id;}finally{switchingProject=false;window.__guioneroProjectSwitchInProgress=false;}}
 // Small read/write surface for optional integrations (Google Drive). It never bypasses the library's own save paths.
-window.GuioneroProjectLibraryAPI=Object.freeze({ready:()=>libraryReady,activeId:()=>window.__guioneroSafeStorage.getItem(ACTIVE_KEY),isBusy:()=>!!(switchingProject||window.__guioneroProjectSwitchInProgress||window.GuioneroStudioBooting||window.__guioneroStudioHydrating),snapshot:()=>{const id=window.__guioneroSafeStorage.getItem(ACTIVE_KEY);const snap=currentSnapshot(id);const existing=libraryCache.find(p=>p.id===snap.id);snap.createdAt=existing?.createdAt||snap.createdAt;return snap;},contentKey:raw=>snapshotContentKey(raw),projectIds:()=>libraryCache.map(p=>p.id),storedProject:id=>{const r=libraryCache.find(p=>p.id===id);return r?JSON.parse(JSON.stringify(r)):null;},openProject:id=>openProjectRecord(id),importProject:(raw,options)=>importProjectSource(null,raw,options||{}),replaceActiveProject:raw=>replaceActiveProjectData(raw)});
+window.GuioneroProjectLibraryAPI=Object.freeze({ready:()=>libraryReady,activeId:()=>window.__guioneroSafeStorage.getItem(ACTIVE_KEY),isBusy:()=>!!(switchingProject||window.__guioneroProjectSwitchInProgress||window.GuioneroStudioBooting||window.__guioneroStudioHydrating),snapshot:()=>{const id=window.__guioneroSafeStorage.getItem(ACTIVE_KEY);const snap=currentSnapshot(id);const existing=libraryCache.find(p=>p.id===snap.id);snap.createdAt=existing?.createdAt||snap.createdAt;return snap;},contentKey:raw=>snapshotContentKey(raw),projectIds:()=>libraryCache.map(p=>p.id),storedProject:id=>{const r=libraryCache.find(p=>p.id===id);return r?JSON.parse(JSON.stringify(r)):null;},openProject:id=>openProjectRecord(id),importProject:(raw,options)=>importProjectSource(null,raw,options||{}),replaceActiveProject:raw=>replaceActiveProjectData(raw),isDirty:()=>dirty,saveCloudRecord:raw=>saveCloudRecord(raw),applyLive:raw=>applyActiveLive(raw),removeProject:id=>removeStoredProject(id),clearForNewAccount:()=>clearLibraryForNewAccount()});
 async function createNewProject(){if(switchingProject)return;await libraryReady;const answer=await chooseDialog({title:'Crear un nuevo guion',message:'¿Quieres crear un proyecto nuevo? El proyecto actual se guardará en la biblioteca antes de cambiar.',buttons:[{label:'Sí, crear nuevo',value:'yes',primary:true},{label:'No, cancelar',value:'cancel'}]});if(answer!=='yes')return;const previousId=window.__guioneroSafeStorage.getItem(ACTIVE_KEY);let previous=libraryCache.find(x=>x.id===previousId);switchingProject=true;window.__guioneroProjectSwitchInProgress=true;oldNew&&(oldNew.disabled=true);showBusy('Guardando el proyecto actual y creando uno nuevo…');clearTimeout(saveTimer);saveTimer=null;let blank=null;try{markCloudBindingBeforeSwitch(previousId);const savedPrevious=await saveCurrent();if(savedPrevious)previous=savedPrevious;await flushStudioPersistence();blank=makeBlankProject();try{await dbPut(blank);}catch(e){if(!saveFallback(blank))throw new Error('No se pudo guardar el nuevo proyecto en la biblioteca. '+(e?.message||e));}try{
    await applyProjectToStorage(blank,blank.id);
    await activateProjectInMemory(blank,blank.id);
@@ -3884,6 +3892,7 @@ body.android-device #paintToolbar {scrollbar-width:thin}
 <script src="./guionero-paint-freeform.js" defer></script>
 <script src="./guionero-config.js" defer></script>
 <script src="./guionero-google-drive.js" defer></script>
+<script src="./guionero-account.js" defer></script>
 <script src="./guionero-production.js" defer></script>
 <script src="./guionero-editor-copy.js" defer></script>
 </body>
