@@ -198,6 +198,105 @@
   });
   syncKeyboardViewport();
 
+  /* Final del guion en el teléfono (2026-12-20).
+     Antes se podía bajar hasta que el papel desaparecía y solo quedaba fondo negro: el número
+     de la última página se colocaba a la altura de una página entera (900 px) aunque el papel
+     midiera menos, y ese número estiraba la zona de desplazamiento. Ahora el número se queda
+     dentro del papel y debajo de la última línea hay papel en blanco justo para poder subirla
+     hasta arriba de la pantalla, y no más. Así el teclado nunca tapa lo que se escribe. */
+  const paper = $('paper');
+  const workspace = $('workspace');
+  const scriptEditor = $('script');
+  const ROOM_TOP = 16; // la última línea puede subir hasta 16 px debajo del borde superior
+  const PAGE_NUMBER_HEIGHT = 31; // el mismo desfase que usa updatePageNumbers en index.html
+  function keepPageNumbersInsidePaper() {
+    const layer = $('scriptPageNumbers');
+    if (!paper || !layer) return;
+    // El papel en blanco del final no cuenta como otra página: solo se numera lo que ocupa el guion.
+    const raw = (getComputedStyle(paper).backgroundSize || '').match(/[0-9]+(?:\.[0-9]+)?px/g) || [];
+    const size = raw.length ? parseFloat(raw[raw.length - 1]) : 0;
+    const pageHeight = size > 300 ? size : (window.innerWidth <= 760 ? 900 : 1122);
+    const scriptEnd = scriptEditor ? scriptEditor.offsetTop + scriptEditor.offsetHeight : paper.clientHeight;
+    [...layer.children].forEach((item, index) => {
+      item.style.display = index > 0 && index * pageHeight >= scriptEnd ? 'none' : '';
+    });
+    for (const item of layer.children) {
+      const limit = Math.max(0, paper.clientHeight - Math.max(PAGE_NUMBER_HEIGHT, item.offsetHeight + 4));
+      const top = parseFloat(item.style.top);
+      if (Number.isFinite(top) && top > limit) item.style.top = limit + 'px';
+    }
+  }
+  let roomFrame = 0;
+  function syncScriptEndRoom() {
+    if (roomFrame) return;
+    roomFrame = requestAnimationFrame(() => {
+      roomFrame = 0;
+      if (!paper || !workspace || !scriptEditor) return;
+      const clientHeight = workspace.clientHeight;
+      if (!clientHeight || !$('paneScript')?.classList.contains('active')) return;
+      const lines = scriptEditor.querySelectorAll(':scope > .script-line, :scope > .script-visual-reference');
+      const last = lines[lines.length - 1];
+      const references = $('scriptReferences');
+      let room = 0;
+      // Con imágenes de referencia debajo del papel, ellas ya son el final del guion.
+      if (last && !(references && references.offsetHeight > 0)) {
+        room = parseFloat(root.style.getPropertyValue('--guionero-script-end-room')) || 0;
+        for (let i = 0; i < 4; i++) {
+          const view = workspace.getBoundingClientRect();
+          const lastTop = last.getBoundingClientRect().top - view.top - workspace.clientTop + workspace.scrollTop;
+          const maxScroll = workspace.scrollHeight - workspace.clientHeight;
+          const delta = lastTop - ROOM_TOP - maxScroll;
+          if (Math.abs(delta) < 1) break;
+          const next = Math.max(0, Math.round(room + delta));
+          if (next === room) break;
+          room = next;
+          root.style.setProperty('--guionero-script-end-room', room + 'px');
+        }
+      }
+      root.style.setProperty('--guionero-script-end-room', room + 'px');
+      keepPageNumbersInsidePaper();
+    });
+  }
+  if (paper && workspace && scriptEditor) {
+    if (window.ResizeObserver) {
+      const resize = new ResizeObserver(syncScriptEndRoom);
+      resize.observe(scriptEditor);
+      resize.observe(workspace);
+    }
+    const watchNumbers = new MutationObserver(keepPageNumbersInsidePaper);
+    const watchLayer = () => {
+      const layer = $('scriptPageNumbers');
+      if (layer && !layer.__guioneroWatched) {
+        layer.__guioneroWatched = true;
+        watchNumbers.observe(layer, {childList: true});
+        keepPageNumbersInsidePaper();
+      }
+    };
+    new MutationObserver(watchLayer).observe(paper, {childList: true});
+    watchLayer();
+    // Tocar el papel en blanco del final lleva el cursor al final de la última línea, como en
+    // el resto de la hoja.
+    paper.addEventListener('click', event => {
+      if (event.target !== paper || event.clientY <= scriptEditor.getBoundingClientRect().bottom) return;
+      const lines = scriptEditor.querySelectorAll(':scope > .script-line');
+      const last = lines[lines.length - 1];
+      if (!last) return;
+      scriptEditor.focus({preventScroll: true});
+      const range = document.createRange();
+      range.selectNodeContents(last);
+      range.collapse(false);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      keepActiveScriptLineVisible();
+    });
+    scriptEditor.addEventListener('input', syncScriptEndRoom);
+    $('tabScript')?.addEventListener('click', () => setTimeout(syncScriptEndRoom, 0));
+    window.addEventListener('resize', syncScriptEndRoom, {passive: true});
+    window.visualViewport?.addEventListener('resize', syncScriptEndRoom, {passive: true});
+    syncScriptEndRoom();
+  }
+
   function mobileToast(message) {
     const toast = $('toast');
     if (!toast) return;
