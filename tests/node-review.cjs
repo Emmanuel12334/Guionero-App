@@ -138,6 +138,7 @@ async function run(browserType, options, label, { touch, dragKind }) {
         return { node: [Math.round(el.getBoundingClientRect().width), Math.round(el.getBoundingClientRect().height)], img: img && { natural: [img.naturalWidth, img.naturalHeight], shown: [Math.round(r.width), Math.round(r.height)], complete: img.complete } };
       }, im.id);
       diag('nodo de imagen en pantalla', nodeInfo);
+      diag('nodo nuevo a la vista', await page.evaluate(id => { const el = document.querySelector(`.note-node[data-node-id="${id}"]`), w = document.getElementById('noteCanvasWrap').getBoundingClientRect(); const r = el.getBoundingClientRect(); return r.top >= w.top && r.bottom <= w.bottom && r.left >= w.left && r.right <= w.right; }, im.id));
       await shot('4-node-tras-compartir');
     });
 
@@ -235,6 +236,9 @@ async function run(browserType, options, label, { touch, dragKind }) {
       await page.waitForTimeout(300);
       await page.locator('#inspectorClose').click().catch(() => {});
       const merge = await page.evaluate(() => { const s = window.GuioneroStudio.exportState(); return s.utilityNodes[s.utilityNodes.length - 1]; });
+      await page.evaluate(() => { document.getElementById('noteArrangePages').click(); document.getElementById('noteFit').click(); });
+      await page.waitForTimeout(200);
+      await shot('9b-ajustar', true);
       diag('merge creado', { mode: merge?.mode });
       await page.evaluate(() => { document.getElementById('noteArrangePages').click(); document.getElementById('noteFit').click(); });
       await page.waitForTimeout(200);
@@ -245,7 +249,7 @@ async function run(browserType, options, label, { touch, dragKind }) {
       await press(merge.id, 'merge-out'); await press(ids.page, 'merge-in');
       const conns = await page.evaluate(m => window.GuioneroStudio.exportState().connections.filter(c => c.fromNode === m || c.toNode === m).map(c => c.type + ':' + c.fromPort + '>' + c.toPort), merge.id);
       diag('conexiones del merge', conns);
-      await shot('10-merge');
+      await shot('10-merge', true);
     });
 
     await step('desactivar imagen', async () => {
