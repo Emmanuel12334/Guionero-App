@@ -1,5 +1,15 @@
 # Registro de cambios
 
+## Comentarios en las líneas del guion — 2026-12-20
+
+- Junto a la línea donde escribes aparece un globito. Al tocarlo se abre un panel: escribes el comentario y pulsas Enter (Mayús+Enter hace un salto de línea; en el teléfono también sirve la flecha de enviar).
+- Cada comentario muestra quién lo escribió (el nombre de la cuenta de Google, o «Tú») y cuándo, con **Resolver**, **Quitar** y **Responder**. Quitar pide confirmar. Los resueltos se esconden y se ven con **Ver resueltos**; desde ahí se pueden **Reabrir**.
+- Las líneas con comentarios abiertos muestran el globito relleno (con el número si hay más de uno). En la computadora, Ctrl+Alt+M abre los comentarios de la línea del cursor y Escape los cierra.
+- Los comentarios se guardan con el guion (`localState.comments`): van en la biblioteca, en los archivos `.guionero`, en Google Drive y en la cuenta de Google, y aparecen en vivo en los otros dispositivos. No entran en el texto del guion, el PDF, el EPUB, el teleprompter ni la copia para el editor.
+- Cada comentario recuerda su línea; si el guion se vuelve a dibujar o se agregan líneas arriba, vuelve a la misma línea por su texto y su posición. Si la línea se borra, el comentario se muestra en la línea más cercana en vez de perderse.
+- Los colores siguen los de la hoja del editor, así que se ven igual de bien en la hoja blanca y en la oscura.
+- Archivos nuevos `guionero-comments.js` y `guionero-comments.css`; en `index.html` solo se cargan y se guarda el dato con el guion. Pruebas nuevas `tests/comments-unit.cjs` y `tests/script-comments.cjs` (computadora, Android, iPhone 13 e iPhone SE, con capturas), y un paso de comentarios en vivo en `tests/account-sync.cjs`.
+
 ## Entrar con Google y guiones sincronizados en vivo — 2026-12-20
 
 - En la web publicada, Guionero pide entrar con una cuenta de Google (Firebase Authentication). La sesión se queda abierta en cada dispositivo; no hay que volver a entrar cada hora.

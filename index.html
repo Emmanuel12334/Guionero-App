@@ -495,6 +495,7 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
 <link rel="stylesheet" href="./guionero-mobile-crossplatform.css">
 <link rel="stylesheet" href="./guionero-paint-freeform.css">
 <link rel="stylesheet" href="./guionero-production.css" id="guioneroProductionStyles">
+<link rel="stylesheet" href="./guionero-comments.css">
 </head>
 <body data-theme="light">
 <script id="guionero-android-capability-detection">
@@ -1350,6 +1351,8 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     localEditVersion++;
     state.title=$('mainTitle').value.trim()||'Mi guion para YouTube';
     state.blocks=blockData(); state.theme=document.body.dataset.theme;
+    // Comentarios de las líneas (guionero-comments.js): se guardan con el guion.
+    try { if(window.GuioneroComments?.exportState) state.comments=window.GuioneroComments.exportState(); } catch(e) {}
     try { if(window.GuioneroStudio?.exportState) state.studio=window.GuioneroStudio.exportState(); } catch(e) {}
     try { window.__guioneroSafeStorage.setItem(STORAGE_KEY,JSON.stringify(state)); }
     catch(err) { window.GuioneroSetSaveIndicator?.('error','No guardado'); return; }
@@ -1367,6 +1370,7 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
         state.theme=saved.theme==='dark'?'dark':'light';
         const blocks=Array.isArray(saved.blocks)?saved.blocks:[];
         state.blocks=blocks.filter(b=>b&&typeof b==='object').map(b=>({type:normalizeType(b.type),text:String(b.text??''),html:typeof b.html==='string'?sanitizeInlineHtml(b.html):undefined}));
+        state.comments=saved.comments&&typeof saved.comments==='object'?saved.comments:undefined;
       }
     } catch(err) { state={title:'Mi guion para YouTube',theme:'light',blocks:[{type:'SCENE',text:''}]}; }
     $('mainTitle').value=state.title; $('sidebarTitle').value=state.title;
@@ -1684,6 +1688,8 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
       state.theme=(themeOverride||localState.theme)==='dark'?'dark':'light';
       $('mainTitle').value=state.title;$('sidebarTitle').value=state.title;document.body.dataset.theme=state.theme;
       state.blocks=blockData();
+      state.comments=localState.comments&&typeof localState.comments==='object'?localState.comments:undefined;
+      try{window.GuioneroComments?.importState?.(state.comments);}catch(_){}
       try{state.studio=window.GuioneroStudio?.exportState?.()||null;}catch(_){state.studio=null;}
       applyTheme();refreshNavigation();refreshStats();
       try{window.__guioneroSafeStorage.setItem(STORAGE_KEY,JSON.stringify({...state,blocks:blockData()}));}catch(_){window.GuioneroSetSaveIndicator?.('error','No guardado');}
@@ -3895,5 +3901,6 @@ body.android-device #paintToolbar {scrollbar-width:thin}
 <script src="./guionero-account.js" defer></script>
 <script src="./guionero-production.js" defer></script>
 <script src="./guionero-editor-copy.js" defer></script>
+<script src="./guionero-comments.js" defer></script>
 </body>
 </html>

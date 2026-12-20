@@ -52,6 +52,11 @@ jobs:
           node --check tests/sidebar-scroll.cjs
           node --check guionero-account.js
           node --check tests/account-sync.cjs
+          node --check guionero-comments.js
+          node --check tests/comments-unit.cjs
+          node --check tests/script-comments.cjs
+      - name: Run line comments data rules (no browser)
+        run: node tests/comments-unit.cjs
       - name: Run teleprompter and editing list data tests (no browser)
         run: node tests/production-tools-data.cjs
       - name: Run editor copy file tests (no browser)
@@ -82,6 +87,17 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 6
         run: node tests/account-sync.cjs
+      - name: Run line comments tests (desktop, Android, iPhone 13, iPhone SE)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: node tests/script-comments.cjs
+      - name: Upload line comments screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: comments-screenshots
+          path: test-results/comments
+          if-no-files-found: ignore
       - name: Run desktop and Android browser tests
         run: node tests/guionero-browser-smoke.cjs
       - name: Run iPhone WebKit mobile tests
