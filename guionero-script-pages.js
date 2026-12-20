@@ -87,6 +87,12 @@
     const paper = $('paper'), script = $('script');
     if (running || !canRun(paper, script)) return false;
     running = true;
+    // Para medir se quitan un momento los márgenes de cambio de hoja y el guion se acorta: si
+    // estabas al final, el navegador te subía y te dejaba arriba de la última hoja. Se guarda
+    // dónde estabas y se vuelve ahí al terminar.
+    const scroller = $('workspace');
+    const keepScroll = scroller ? scroller.scrollTop : 0;
+    const restoreScroll = () => { if (scroller && Math.abs(scroller.scrollTop - keepScroll) > 0.5) scroller.scrollTop = keepScroll; };
     try {
       const H = pageHeight(paper);
       const gap = cssPx(paper, '--guionero-page-gap', 0);
@@ -196,6 +202,7 @@
         nodes.push(make(/\bCONT['’]?D\b|\bCONT\.\)/i.test(name) ? name : name + ' ' + CONTD, s.contTop, true));
       }
       layer.replaceChildren(...nodes);
+      restoreScroll();
 
       // En el teléfono, guionero-mobile-crossplatform.js mantiene el cursor encima del teclado
       // cuando llega guionero-script-paginated; en la computadora basta con que se vea la línea.
@@ -208,6 +215,7 @@
       console.error('No se pudieron separar las hojas del guion', error);
       return false;
     } finally {
+      restoreScroll();
       running = false;
     }
   }
@@ -224,7 +232,14 @@
     if (!script) return;
     script.addEventListener('input', () => schedule(90));
     window.addEventListener('guionero-script-rendered', () => schedule(0));
-    window.addEventListener('resize', () => schedule(120), { passive:true });
+    // En el teléfono la barra del navegador aparece y desaparece al deslizar y cambia el alto de
+    // la ventana: eso no cambia las hojas. Solo se vuelve a repartir si cambia el ancho.
+    let lastWidth = window.innerWidth;
+    window.addEventListener('resize', () => {
+      if (Math.abs(window.innerWidth - lastWidth) < 1) return;
+      lastWidth = window.innerWidth;
+      schedule(120);
+    }, { passive:true });
     document.querySelectorAll('.studio-tab').forEach(b => b.addEventListener('click', () => schedule(30)));
     document.fonts?.ready?.then(() => schedule(0)).catch(() => {});
     window.addEventListener('beforeprint', () => { clearTimeout(timer); });

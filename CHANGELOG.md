@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## Al bajar al final de la última hoja, Guionero ya no te sube solo — 2026-12-20
+
+- En el teléfono, al deslizar hasta el final de la última hoja, la pantalla saltaba sola al principio de esa hoja.
+- La causa: para repartir las hojas, Guionero quita un momento los márgenes de cambio de hoja y vuelve a medir. Mientras tanto el guion es más corto y, si estabas al final, el navegador te subía; Safari del iPhone no volvía a bajar. Ahora se guarda dónde estabas y se vuelve ahí al terminar.
+- Además, las hojas solo se vuelven a repartir cuando cambia el ancho de la ventana, no cuando la barra del navegador aparece o desaparece al deslizar.
+- Prueba nueva en `tests/script-page-layout.cjs`: al final de un guion largo, repartir las hojas, cambiar el alto de la ventana y volver a dibujar el guion no mueven la pantalla (iPhone 13, Android y escritorio).
+
 ## Hojas separadas en el guion, como en un programa de guiones — 2026-12-20
 
 - El guion se ve repartido en hojas: entre una hoja y otra hay una franja, y cada hoja tiene margen arriba y abajo. Antes la raya del cambio de página podía cortar una línea por la mitad; ahora ninguna línea queda cortada ni metida en los márgenes.
