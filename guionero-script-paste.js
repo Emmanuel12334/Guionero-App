@@ -244,9 +244,95 @@
     return out;
   }
 
-  function parenthetical(text) {
-    let t = text.trim().replace(/^\[|\]$/g, '').replace(/^\(|\)$/g, '').trim();
-    return '(' + t + ')';
+  // ── Parentética: solo cómo se siente o cómo lo dice el personaje ──────────────
+  // Lo que hace o lo que se ve ("Levantas un vaso") va en una acción antes del
+  // nombre del personaje. Una acotación como "(Levantas un vaso, serio)" se parte en
+  // trozos por comas, punto y coma o "y"; cada trozo se queda en el paréntesis solo
+  // si dice una emoción o una forma de hablar. Las palabras originales no cambian.
+  const fold = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  // "@" = o, a, os, as (serio, seria, serios, serias).
+  const FEELING_WORDS = new Set([].concat(...[
+    'seri@', 'nervios@', 'ansios@', 'tranquil@', 'calmad@', 'seren@', 'relajad@', 'tens@', 'estresad@', 'agobiad@',
+    'abrumad@', 'enojad@', 'enfadad@', 'molest@', 'furios@', 'rabios@', 'iracund@', 'irritad@', 'fastidiad@', 'hart@',
+    'asustad@', 'aterrad@', 'aterrorizad@', 'temeros@', 'miedos@', 'sorprendid@', 'impactad@', 'asombrad@',
+    'emocionad@', 'entusiasmad@', 'euforic@', 'ilusionad@', 'animad@', 'motivad@', 'preocupad@', 'confundid@', 'confus@',
+    'perplej@', 'desconcertad@', 'avergonzad@', 'apenad@', 'humillad@', 'orgullos@', 'celos@', 'envidios@', 'aburrid@',
+    'cansad@', 'agotad@', 'exhaust@', 'ironic@', 'sarcastic@', 'burlon', 'burlona', 'timid@', 'fri@', 'sec@', 'dudos@',
+    'insegur@', 'segur@', 'decidid@', 'convencid@', 'confiad@', 'dramatic@', 'melancolic@', 'nostalgic@', 'resignad@',
+    'desesperad@', 'indignad@', 'ofendid@', 'divertid@', 'picar@', 'misterios@', 'tiern@', 'cariños@', 'emotiv@',
+    'conmovid@', 'dolid@', 'deprimid@', 'abatid@', 'desanimad@', 'content@', 'satisfech@', 'aliviad@', 'esperanzad@',
+    'enamorad@', 'coquet@', 'altiv@', 'despectiv@', 'apatic@', 'histeric@', 'alterad@', 'exaltad@', 'agitad@', 'inquiet@',
+    'incomod@', 'sospechos@', 'desconfiad@', 'curios@', 'intrigad@', 'pensativ@', 'reflexiv@', 'distraid@', 'atonit@',
+    'incredul@', 'esceptic@', 'victorios@', 'derrotad@', 'arrepentid@', 'agradecid@', 'educad@', 'frustrad@',
+    'decepcionad@', 'desilusionad@', 'resentid@', 'amargad@', 'cinic@', 'sincer@', 'honest@', 'contrariad@', 'triunfal',
+    'feliz', 'felices', 'triste', 'tristes', 'alegre', 'alegres', 'grave', 'solemne', 'dulce', 'firme', 'suave',
+    'cortante', 'tajante', 'amable', 'impaciente', 'cortes', 'formal', 'casual', 'neutral', 'cómplice', 'complice',
+    'amenazante', 'desafiante', 'arrogante', 'condescendiente', 'indiferente', 'triunfante', 'culpable', 'optimista',
+    'pesimista', 'entusiasta', 'valiente', 'emocional', 'suspicaz', 'seductor', 'seductora', 'jovial', 'afable',
+    'serio', 'neutro', 'radiante', 'sonriente', 'nervioso', 'normal', 'impasible', 'inexpresiv@',
+    // Forma de decir la línea.
+    'susurrando', 'gritando', 'llorando', 'riendo', 'riendose', 'sollozando', 'tartamudeando', 'balbuceando',
+    'suspirando', 'sonriendo', 'murmurando', 'titubeando', 'dudando', 'burlandose', 'bromeando', 'rogando',
+    'suplicando', 'implorando', 'refunfuñando', 'refunfunando', 'gimoteando', 'canturreando', 'ironizando',
+    // Inglés.
+    'angry', 'sad', 'happy', 'nervous', 'scared', 'afraid', 'excited', 'serious', 'sarcastic', 'ironic', 'confused',
+    'surprised', 'shocked', 'tired', 'bored', 'calm', 'worried', 'anxious', 'annoyed', 'frustrated', 'furious',
+    'embarrassed', 'proud', 'jealous', 'hopeful', 'desperate', 'defeated', 'smug', 'playful', 'cold', 'warm',
+    'deadpan', 'whispering', 'shouting', 'yelling', 'crying', 'laughing', 'sobbing', 'stammering', 'sighing', 'smiling',
+    'muttering', 'mumbling', 'teasing', 'pleading', 'hesitant', 'irritated', 'amused', 'stunned', 'gentle', 'firm',
+    'flat', 'dry', 'cheerful', 'upset', 'hurt', 'relieved', 'shy', 'tense', 'defensive', 'mocking', 'joking'
+  ].map(w => {
+    w = fold(w);
+    return w.endsWith('@') ? ['o', 'a', 'os', 'as'].map(e => w.slice(0, -1) + e) : [w];
+  })));
+  // Palabras que solo matizan: "muy serio", "un poco nervioso".
+  const SOFTENERS = new Set(['muy', 'algo', 'un', 'una', 'poco', 'bastante', 'medio', 'media', 'casi', 'super', 'tan',
+    'demasiado', 'mas', 'menos', 'aun', 'todavia', 'ya', 'cada', 'vez', 'pero', 'aunque', 'very', 'a', 'bit', 'little',
+    'slightly', 'so', 'too', 'kind', 'of', 'kinda', 'somewhat', 'more', 'less', 'still', 'but']);
+  // Emociones que van con "con": "con miedo", "con rabia contenida".
+  const FEELING_NOUNS = /^(?:con|with)\s+(?:(?:un|una|mucho|mucha|cierto|cierta|algo\s+de|un\s+poco\s+de|a\s+bit\s+of|some|a\s+hint\s+of)\s+)?(?:miedo|rabia|ira|furia|ironia|sarcasmo|tristeza|alegria|emocion|calma|cari[ñn]o|ternura|desprecio|asco|odio|amor|nostalgia|orgullo|verguenza|pena|dolor|angustia|ansiedad|nervios|duda|dudas|sorpresa|entusiasmo|ilusion|esperanza|desden|fastidio|impaciencia|resignacion|firmeza|seguridad|timidez|picardia|malicia|complicidad|solemnidad|dulzura|frialdad|burla|desconfianza|incredulidad|admiracion|alivio|cansancio|desgana|tension|enfado|enojo|panico|terror|rencor|celos|envidia|culpa|tristeza|seriedad|suavidad|anger|fear|sarcasm|irony|sadness|joy|relief|contempt|disgust|love|pride|shame|surprise|excitement|hope|resignation|concern|confidence|hesitation)\b(?:\s+\S+){0,2}$/;
+  const FEELING_PHRASES = /^(?:en\s+voz\s+(?:baja|alta|queda|ronca|temblorosa|firme|suave)|en\s+un\s+(?:susurro|grito|hilo\s+de\s+voz)|en\s+tono\s+\S+(?:\s+\S+)?|con\s+(?:voz|tono)\s+\S+(?:\s+\S+)?|de\s+(?:mala\s+gana|buen\s+humor|mal\s+humor|broma)|a\s+gritos|entre\s+(?:dientes|lagrimas|risas|sollozos)|para\s+si(?:\s+mism[oa])?|a\s+punto\s+de\s+llorar|como\s+si\s+(?:nada|tal\s+cosa|no\s+pasara\s+nada|nada\s+pasara)|sin\s+(?:ganas|emocion|expresion\s+en\s+la\s+voz)|medio\s+en\s+broma|under\s+(?:\S+\s+)?breath|in\s+a\s+(?:whisper|rush)|to\s+(?:himself|herself|themselves))$/;
+
+  function isFeeling(part) {
+    let t = fold(part).replace(/[.!¡¿?…"“”«»*_]/g, '').replace(/\s+/g, ' ').trim();
+    if (!t) return true;
+    if (FEELING_PHRASES.test(t) || FEELING_NOUNS.test(t)) return true;
+    const words = t.split(' ');
+    if (words.length > 5) return false;
+    let core = 0;
+    for (const w of words) {
+      if (FEELING_WORDS.has(w) || /^[a-z]{4,}mente$/.test(w) || (/^[a-z]{3,}ly$/.test(w) && !['only', 'family', 'reply', 'belly'].includes(w))) core++;
+      else if (!SOFTENERS.has(w)) return false;
+    }
+    return core > 0;
+  }
+
+  const capitalize = s => s.charAt(0).toLocaleUpperCase(UPPER_LOCALE) + s.slice(1);
+  const lowerFirst = s => (/^\p{Lu}\p{Ll}/u.test(s) ? s.charAt(0).toLocaleLowerCase(UPPER_LOCALE) + s.slice(1) : s);
+
+  // Devuelve { action, feeling }: el texto que va como acción (o '') y lo que queda
+  // en la parentética (o ''), sin paréntesis.
+  function splitParenthetical(text) {
+    const inner = String(text || '').trim().replace(/^[\[(]\s*|\s*[\])]$/g, '').trim();
+    if (!inner) return { action: '', feeling: '' };
+    if (isFeeling(inner)) return { action: '', feeling: inner };
+    // Trozos con su separador: ["Levantas un vaso", ", ", "serio"].
+    const pieces = inner.split(/(\s*[,;]\s*|\s+(?:y|e|and)\s+)/i);
+    const parts = [];
+    for (let i = 0; i < pieces.length; i += 2) {
+      const t = pieces[i].trim();
+      if (t) parts.push({ text: t, sep: i > 0 ? pieces[i - 1] : '', feeling: isFeeling(t) });
+    }
+    const join = list => list.map((p, i) => (i ? (/[,;]/.test(p.sep) ? p.sep.trim() + ' ' : p.sep) : '') + p.text).join('');
+    const actions = parts.filter(p => !p.feeling);
+    const feelings = parts.filter(p => p.feeling);
+    let action = join(actions).replace(/[,;:]\s*$/, '').trim();
+    if (action) {
+      action = capitalize(action);
+      if (!/[.!?…]$/.test(action)) action += '.';
+    }
+    const feeling = feelings.length ? lowerFirst(join(feelings).replace(/[.,;:]\s*$/, '').trim()) : '';
+    return { action, feeling };
   }
 
   function actionBlock(info) {
@@ -271,9 +357,39 @@
     const isStructural = info => !!(info && !info.blank && !info.bullet && (sceneText(info.plain) || isTransition(info.plain) || colonCue(info) || ownLineCue(info)));
 
     const pushCue = (cue) => {
+      // Lo que el personaje hace va antes de su nombre; en el paréntesis, solo cómo se siente.
+      const sp = cue.paren ? splitParenthetical(cue.paren) : { action: '', feeling: '' };
+      if (sp.action) out.push(block('ACTION', sp.action));
       out.push(block('CHARACTER', cue.name));
+      if (sp.feeling) out.push(block('PARENTHETICAL', '(' + sp.feeling + ')'));
       if (cue.strong) stats.strongCues++; else stats.weakCues++;
       stats.names.add(upper(cue.name));
+    };
+
+    // Acotación en su propia línea, debajo del nombre o en medio del diálogo.
+    const placeParen = (text, i) => {
+      const sp = splitParenthetical(text);
+      if (!sp.action) { out.push(block('PARENTHETICAL', '(' + sp.feeling + ')')); return; }
+      let c = out.length - 1;
+      while (c >= 0 && out[c].type === 'PARENTHETICAL') c--;
+      if (c >= 0 && out[c].type === 'CHARACTER') {
+        // Aún no habla: la acción va antes de su nombre.
+        out.splice(c, 0, block('ACTION', sp.action));
+        if (sp.feeling) out.push(block('PARENTHETICAL', '(' + sp.feeling + ')'));
+        return;
+      }
+      // En medio de lo que dice: la acción corta el diálogo y el nombre se repite.
+      let name = '';
+      for (let k = out.length - 1; k >= 0; k--) if (out[k].type === 'CHARACTER') { name = out[k].text; break; }
+      out.push(block('ACTION', sp.action));
+      const next = nextContent(i);
+      if (name && next && !next.gap && !isStructural(next.line) && !next.line.paren && !next.line.bracket) {
+        out.push(block('CHARACTER', name));
+        if (sp.feeling) out.push(block('PARENTHETICAL', '(' + sp.feeling + ')'));
+        awaiting = true; inDialogue = false;
+      } else {
+        awaiting = false; inDialogue = false;
+      }
     };
 
     for (let i = 0; i < lines.length; i++) {
@@ -321,7 +437,7 @@
         const cueOk = cueHere && (cueHere.strong || allowWeak) && !(ownLineCue(info) && !nextContent(i));
         if (!cueOk) {
           if (info.paren || info.bracket || (info.wholeItalic && plain.split(/\s+/).length <= 8 && awaiting)) {
-            out.push(block('PARENTHETICAL', parenthetical(plain)));
+            placeParen(plain, i);
             continue;
           }
           if (!info.heading) {
@@ -351,7 +467,6 @@
         const cue = colonCue(info);
         if (cue && (cue.strong || allowWeak)) {
           pushCue(cue);
-          if (cue.paren) out.push(block('PARENTHETICAL', parenthetical(cue.paren)));
           if (cue.dialogue) {
             const textOut = unquote(stripInline(cue.dialogue));
             const html = inlineHtml(cue.dialogue);
@@ -365,7 +480,6 @@
         const next = nextContent(i);
         if (own && (own.strong || allowWeak) && next && !isStructuralNotCue(next.line)) {
           pushCue(own);
-          if (own.paren) out.push(block('PARENTHETICAL', parenthetical(own.paren)));
           awaiting = true; continue;
         }
       }
@@ -468,8 +582,11 @@
       stats.speech++;
       if (i > 0 && (roles[i - 1] === 'direction' || roles[i - 1] === 'section')) stats.interleave++;
       if (lastType !== 'DIALOGUE' || pendingParen) {
+        // Lo que hace va antes de su nombre; en el paréntesis, solo cómo se siente.
+        const sp = splitParenthetical(pendingParen);
+        if (sp.action) push(block('ACTION', sp.action));
         push(block('CHARACTER', name));
-        if (pendingParen) push(block('PARENTHETICAL', '(' + pendingParen + ')'));
+        if (sp.feeling) push(block('PARENTHETICAL', '(' + sp.feeling + ')'));
         pendingParen = '';
       }
       const raw = info.wholeItalic ? info.md : info.md;
@@ -608,7 +725,7 @@
     return parts.join(', ');
   }
 
-  const api = { parse, parseText, htmlToMarkdown, summary, looksLikeScript, _classify: classify };
+  const api = { parse, parseText, htmlToMarkdown, summary, looksLikeScript, splitParenthetical, _classify: classify };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.GuioneroScriptPaste = api;
 })(typeof window !== 'undefined' ? window : null);

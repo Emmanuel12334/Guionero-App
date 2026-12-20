@@ -28,7 +28,7 @@ const server = http.createServer((req, res) => {
 const fixture = name => fs.readFileSync(path.join(__dirname, 'fixtures', 'script-paste', name), 'utf8');
 const CLAUDE = fixture('claude-markdown-es.md');
 const CHATGPT = fixture('chatgpt-markdown-es.md');
-const CLAUDE_TYPES = ['ACTION','INTRO','SCENE','ACTION','CHARACTER','PARENTHETICAL','DIALOGUE','CHARACTER','DIALOGUE','ACTION',
+const CLAUDE_TYPES = ['ACTION','INTRO','SCENE','ACTION','ACTION','CHARACTER','DIALOGUE','CHARACTER','DIALOGUE','ACTION',
   'CHARACTER','DIALOGUE','CHARACTER','PARENTHETICAL','DIALOGUE','TRANSITION','SCENE','ACTION','TRANSITION','ACTION'];
 
 // Lo que pone el navegador al copiar texto seleccionado en un chat: texto sin negritas y HTML con <strong>.
@@ -99,8 +99,8 @@ async function mainScript(browser, options, label) {
     assert.equal(all.length, 2 + CLAUDE_TYPES.length, label + ': cada parte del guion debe ser una línea');
     assert.deepEqual(all.slice(2).map(l => l.type), CLAUDE_TYPES, label + ': cada línea pegada debe tener su tipo');
     assert.equal(all[4].text, 'INT. CAFETERÍA EL RINCÓN – NOCHE', label + ': encabezado de escena sin asteriscos');
-    assert.equal(all[6].text, 'MARCOS', label + ': personaje limpio');
-    assert.equal(all[7].text, '(empapado)', label + ': acotación entre paréntesis');
+    assert.equal(all[6].text, 'Empapado.', label + ': lo que se ve del personaje va en una acción antes de su nombre');
+    assert.equal(all[7].text, 'MARCOS', label + ': personaje limpio');
     assert.equal(all[8].text, '¿Todavía está abierto?', label + ': diálogo');
     assert.match(all[13].html, /<em>exactamente<\/em>/, label + ': la cursiva dentro del diálogo se conserva');
     assert.ok(all.every(l => !/\*\*|^#/.test(l.text)), label + ': no quedan marcas de Markdown');
@@ -120,8 +120,8 @@ async function mainScript(browser, options, label) {
       'ACTION:Una oficina moderna. ANA, 28, revisa unos papeles. Entra CARLOS.',
       'CHARACTER:CARLOS',
       'DIALOGUE:Buenos días, vengo por la entrevista.',
-      'CHARACTER:ANA',
-      'PARENTHETICAL:(sin levantar la vista)'
+      'ACTION:Sin levantar la vista.',
+      'CHARACTER:ANA'
     ], label + ': formato NOMBRE: diálogo de ChatGPT');
     const tailIndex = 2 + 20;
     assert.equal(all[tailIndex - 1].type + ':' + all[tailIndex - 1].text, 'TRANSITION:FIN', label + ': la transición final');
@@ -142,9 +142,10 @@ async function mainScript(browser, options, label) {
     await pasteAt(page, '#script', all.length - 1, 999, { 'text/plain':'\n' + fixture('claude-youtube-es.txt') });
     all = await lines(page, '#script');
     const yt = all.slice(start).filter(l => l.text.trim());
-    assert.deepEqual(yt.slice(1, 6).map(l => l.type + ':' + l.text), [
-      'INTRO:Buscar trabajo: la experiencia', 'INTRO:INTRO', 'CHARACTER:ENMA', 'PARENTHETICAL:(a cámara)', 'DIALOGUE:¡Hooola, soy Enma!'
-    ], label + ': el guion de YouTube se ordena');
+    assert.deepEqual(yt.slice(1, 10).map(l => l.type + ':' + l.text), [
+      'INTRO:Buscar trabajo: la experiencia', 'INTRO:INTRO', 'ACTION:A cámara.', 'CHARACTER:ENMA', 'DIALOGUE:¡Hooola, soy Enma!',
+      'ACTION:Levantas un vaso.', 'CHARACTER:ENMA', 'PARENTHETICAL:(serio)', 'DIALOGUE:Te apuesto este vaso a que alguna vez en tu vida tomaste sol.'
+    ], label + ': el guion de YouTube se ordena; en el paréntesis solo queda cómo se siente');
     assert.equal(yt.at(-1).type + ':' + yt.at(-1).text, 'ACTION:Zoom dramático. Efecto de trueno.', label + ': la indicación de edición queda como acción');
 
     // 4. Unas pocas líneas normales se pegan como siempre.
@@ -192,12 +193,13 @@ async function nodePageEditor(browser) {
     await editor.waitFor({ state:'visible', timeout:10000 });
     await pasteAt(page, '.node-page-editor', 2, 0, { 'text/plain':CHATGPT });
     const all = await lines(page, '.node-page-editor');
-    assert.deepEqual(all.slice(2, 8).map(l => l.type + ':' + l.text), [
+    assert.deepEqual(all.slice(2, 9).map(l => l.type + ':' + l.text), [
       'INTRO:La entrevista',
       'SCENE:ESCENA 1 – INT. OFICINA – DÍA',
       'ACTION:Una oficina moderna. ANA, 28, revisa unos papeles. Entra CARLOS.',
       'CHARACTER:CARLOS',
       'DIALOGUE:Buenos días, vengo por la entrevista.',
+      'ACTION:Sin levantar la vista.',
       'CHARACTER:ANA'
     ], label + ': el guion pegado se ordena en el editor de página');
     const saved = await page.evaluate(() => window.GuioneroStudio.exportState());

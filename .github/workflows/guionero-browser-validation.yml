@@ -38,6 +38,7 @@ jobs:
           node --check tests/paint-freeform.cjs
           node --check tests/paint-touch-small.cjs
           node --check tests/node-add-phone.cjs
+          node --check tests/node-images.cjs
           node --check guionero-script-paste.js
           node --check tests/script-paste-parse.cjs
           node --check tests/script-paste-ai.cjs
@@ -53,8 +54,13 @@ jobs:
           node --check tests/sidebar-scroll.cjs
           node --check guionero-account.js
           node --check tests/account-sync.cjs
+          node --check guionero-comments.js
+          node --check tests/comments-unit.cjs
+          node --check tests/script-comments.cjs
           node --check tests/script-dark-page.cjs
           node --check tests/script-page-layout.cjs
+      - name: Run line comments data rules (no browser)
+        run: node tests/comments-unit.cjs
       - name: Run teleprompter and editing list data tests (no browser)
         run: node tests/production-tools-data.cjs
       - name: Run editor copy file tests (no browser)
@@ -87,6 +93,17 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 6
         run: node tests/account-sync.cjs
+      - name: Run line comments tests (desktop, Android, iPhone 13, iPhone SE)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: node tests/script-comments.cjs
+      - name: Upload line comments screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: comments-screenshots
+          path: test-results/comments
+          if-no-files-found: ignore
       - name: Run dark writing page tests (desktop, Android, iPhone)
         if: ${{ !cancelled() }}
         run: node tests/script-dark-page.cjs
@@ -118,6 +135,9 @@ jobs:
       - name: Run Node add nodes on phone tests (Android 360, iPhone SE)
         if: ${{ !cancelled() }}
         run: node tests/node-add-phone.cjs
+      - name: Run Node image nodes tests (send from Paint, connect, Script; desktop, Android 360, iPhone SE)
+        if: ${{ !cancelled() }}
+        run: node tests/node-images.cjs
       - name: Upload Node screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
