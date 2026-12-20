@@ -660,6 +660,9 @@
 
   for (const id of ['script', 'mainTitle', 'sidebarTitle']) $(id)?.addEventListener('input', noteChange);
   for (const name of ['guionero-script-dirty', 'guionero-studio-change', 'guionero-studio-mutated']) window.addEventListener(name, noteChange);
+  // Agregar, resolver, quitar o responder un comentario siempre es algo que hizo la persona: se sube aunque
+  // acabe de llegar un cambio de otro dispositivo (guionero-comments.js no lo envía al aplicar cambios remotos).
+  window.addEventListener('guionero-comments-changed', () => { if (!currentUser || !mergeDone || locked) return; dirty = true; schedulePush(); });
   for (const name of ['pointerup', 'keyup', 'paste', 'drop', 'change']) document.addEventListener(name, e => { if (e.isTrusted && !e.target?.closest?.('.gacc-gate, .gacc-overlay')) { if (name === 'keyup' && !/^(Backspace|Delete|Enter|Tab)$/.test(e.key) && e.key.length > 1) return; noteChange(e); } }, true);
   window.addEventListener('guionero-project-activated', e => {
     if (e?.detail?.live || !currentUser || !mergeDone) return;

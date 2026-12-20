@@ -10,6 +10,37 @@
 - Una indicación como «a cámara» o «empapado» también pasa a acción, porque no es una emoción.
 - Solo cambia lo que se pega. Lo que escribes a mano en una parentética no se toca.
 
+## Comentarios en las líneas del guion — 2026-12-20
+
+- Junto a la línea donde escribes aparece un globito. Al tocarlo se abre un panel: escribes el comentario y pulsas Enter (Mayús+Enter hace un salto de línea; en el teléfono también sirve la flecha de enviar).
+- Cada comentario muestra quién lo escribió (el nombre de la cuenta de Google, o «Tú») y cuándo, con **Resolver**, **Quitar** y **Responder**. Quitar pide confirmar. Los resueltos se esconden y se ven con **Ver resueltos**; desde ahí se pueden **Reabrir**.
+- Las líneas con comentarios abiertos muestran el globito relleno (con el número si hay más de uno). En la computadora, Ctrl+Alt+M abre los comentarios de la línea del cursor y Escape los cierra.
+- Los comentarios se guardan con el guion (`localState.comments`): van en la biblioteca, en los archivos `.guionero`, en Google Drive y en la cuenta de Google, y aparecen en vivo en los otros dispositivos. No entran en el texto del guion, el PDF, el EPUB, el teleprompter ni la copia para el editor.
+- Cada comentario recuerda su línea; si el guion se vuelve a dibujar o se agregan líneas arriba, vuelve a la misma línea por su texto y su posición. Si la línea se borra, el comentario se muestra en la línea más cercana en vez de perderse.
+- Los colores siguen los de la hoja del editor, así que se ven igual de bien en la hoja blanca y en la oscura.
+- Archivos nuevos `guionero-comments.js` y `guionero-comments.css`; en `index.html` solo se cargan y se guarda el dato con el guion. Pruebas nuevas `tests/comments-unit.cjs` y `tests/script-comments.cjs` (computadora, Android, iPhone 13 e iPhone SE, con capturas), y un paso de comentarios en vivo en `tests/account-sync.cjs`.
+
+## Hoja de escribir oscura con letras blancas — 2026-12-20
+
+- La hoja donde se escribe el guion ahora es azul grisáceo (#2c3b48, el color de la foto de referencia) con letras blancas, en modo claro y en modo nocturno. El formato no cambia: tipo de letra, tamaños, mayúsculas, sangrías y márgenes de escenas, acciones, personajes, paréntesis, diálogos y transiciones siguen igual.
+- La raya entre páginas, el borde de la hoja, el cursor y el texto guía de las líneas vacías siguen el color de la hoja para verse sobre el fondo oscuro. La línea donde escribes se ve un poco más clara (#31465b), como en la foto.
+- Quien tenía la hoja blanca de antes sin haberla cambiado pasa a la hoja oscura una sola vez. Un color elegido a mano en Configuración se respeta, y desde Configuración se puede volver a la hoja blanca.
+- En Configuración (Editor Script → Fondo del editor) se puede elegir el color de la hoja que uno prefiera. Antes, si el fondo elegido era claro y la letra se ajustaba sola, ese fondo no se guardaba al volver a abrir; ahora sí.
+- Imprimir o guardar como PDF sigue saliendo en papel blanco con letra negra. Los menús, el teleprompter y la copia para el editor de video no cambian.
+- Prueba nueva `tests/script-dark-page.cjs` en computadora, Android (Pixel 7) e iPhone 13.
+
+## Nodos de imagen en Node — 2026-12-20
+
+- «Enviar a Node» desde el menú de un lienzo en la galería de Paint mandaba un cuadro en blanco. Guardaba el lienzo mientras todavía se estaba cargando. Ahora manda el dibujo, y el dibujo guardado tampoco se toca.
+- Node recibe solo la parte dibujada del lienzo, con un margen. Antes recibía el lienzo entero de 2400 × 1600, y un dibujo pequeño casi no se veía en el nodo ni en Script. Un lienzo o una capa vacíos ya no crean un nodo en blanco.
+- La imagen enviada aparece en la parte de Node que se ve, seleccionada, con un aviso de cómo unirla a una página.
+- En el teléfono las líneas salían separadas de sus puntos (los nodos son más estrechos que en la computadora). Ahora cada línea sale del centro de su punto en cualquier pantalla.
+- Dos toques sobre un nodo abren su editor también en el iPhone, donde el doble clic no llegaba.
+- El panel de un nodo de imagen ya no incrusta el Paint antiguo, que en el teléfono no tenía herramientas y no cambiaba la imagen. Ahora muestra la imagen, permite cambiar el nombre, abrir su lienzo en Paint, actualizarla con lo que tiene el lienzo, desactivarla o eliminarla.
+- En el teléfono, Ajustar vista y Ordenar páginas dejan libre el botón «Opciones de Node», que tapaba la parte de arriba de los nodos. Ordenar coloca los Merge junto a las páginas y no lejos a la derecha.
+- La vista previa de las imágenes tiene tamaño fijo y fondo de cuadros claros, así se ven las imágenes pequeñas o transparentes, también con el tema oscuro.
+- Prueba nueva `tests/node-images.cjs` en escritorio, Android 360 e iPhone SE.
+
 ## Los teléfonos cargan la versión nueva al momento — 2026-12-20
 
 - Los archivos de Guionero (`guionero-*.js` y `.css`) se cargan con `?v=` en `index.html`. Así, al publicar un cambio, el navegador no sigue usando una copia vieja guardada de esos archivos (GitHub Pages deja que se guarden unos 10 minutos). Cambia el número de `?v=` cuando cambies esos archivos.
