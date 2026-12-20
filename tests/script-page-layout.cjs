@@ -105,6 +105,8 @@ function checkPages(m, label) {
   near(nextLine.top, co.bottom, 3, label + ': el diálogo empieza justo debajo de ENMA (CONT\'D)');
   const lastBefore = L.filter(l => l.bottom <= mo.top + 1).pop();
   assert.equal(lastBefore.type, 'DIALOGUE', label + ': (MORE) va debajo del último verso de la hoja');
+  // Junto al número no hay botón × (2026-12-20): una página se borra desde Node.
+  assert.equal(m.deleteButtons, 0, label + ': no hay botón × junto a los números de página');
   // Número de página arriba a la derecha de cada hoja, con punto.
   for (let i = 0; i < Math.min(pages, m.numbers.length); i++) {
     const n = m.numbers[i];
@@ -131,6 +133,13 @@ async function checkLongScript(browserType, contextOptions, label) {
     });
     await page.waitForTimeout(500);
     checkPages(await page.evaluate(measure), label + ' (después de escribir)');
+    // Al borrar líneas de arriba, las que habían bajado de hoja vuelven a subir donde toca.
+    await page.evaluate(() => {
+      [...document.querySelectorAll('#script > .script-line[data-type="ACTION"]')].slice(0, 9).forEach(el => el.remove());
+      document.getElementById('script').dispatchEvent(new Event('input', { bubbles:true }));
+    });
+    await page.waitForTimeout(500);
+    checkPages(await page.evaluate(measure), label + ' (después de borrar)');
     // Al imprimir no quedan huecos: la impresora hace sus propias hojas.
     await page.emulateMedia({ media:'print' });
     const pushed = await page.evaluate(() => [...document.querySelectorAll('#script > .script-line[data-page-push]')].map(el => parseFloat(getComputedStyle(el).marginTop)));
@@ -169,6 +178,20 @@ async function checkStayAtEnd(browserType, contextOptions, label) {
     await page.waitForTimeout(400);
     const before = await atEnd();
     assert.ok(before.lastBottom > 0 && before.lastTop < before.viewHeight, label + ': al bajar del todo se ve el final de la última hoja ' + JSON.stringify(before));
+    // 0) Si nada cambió, repartir las hojas no toca la página (nada parpadea al deslizar).
+    const touched = await page.evaluate(async () => {
+      let count = 0;
+      const mo = new MutationObserver(list => { count += list.length; });
+      mo.observe(document.getElementById('script'), { subtree:true, attributes:true, childList:true });
+      const labels = document.getElementById('scriptPageLabels');
+      if (labels) mo.observe(labels, { childList:true });
+      window.GuioneroScriptPages.layout();
+      window.GuioneroScriptPages.layout();
+      await new Promise(r => setTimeout(r, 50));
+      mo.disconnect();
+      return count;
+    });
+    assert.equal(touched, 0, label + ': sin cambios en el guion, repartir las hojas no toca la página');
     // 1) Se vuelven a repartir las hojas (como al guardar o al volver a dibujar).
     await page.evaluate(() => window.GuioneroScriptPages.layout());
     await page.waitForTimeout(300);
@@ -250,6 +273,7 @@ function measure() {
     paperTop:pr.top + paper.clientTop, pageHeight:sizes.length ? parseFloat(sizes[sizes.length - 1]) : 0,
     gap:num('--guionero-page-gap'), pageTop:num('--guionero-page-top'), pageBottom:num('--guionero-page-bottom'),
     labels:[...document.querySelectorAll('#scriptPageLabels .script-page-label')].map(el => { const r = el.getBoundingClientRect(); return { text:el.textContent, top:r.top, bottom:r.bottom, left:r.left }; }),
+    deleteButtons:document.querySelectorAll('#scriptPageNumbers button, #scriptPageNumbers .script-page-delete').length,
     numbers:[...document.querySelectorAll('#scriptPageNumbers .script-page-number')].filter(el => getComputedStyle(el).display !== 'none').map(el => { const r = el.getBoundingClientRect(); return { text:el.textContent.replace('×', '').trim(), top:r.top }; }) };
 }
 
