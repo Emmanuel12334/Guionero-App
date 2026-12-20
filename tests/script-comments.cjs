@@ -118,7 +118,11 @@ async function run(browserType, contextOptions, label, touch) {
     g = await geometry(page, OUTRO);
     assert.ok(g.panel.left >= -1 && g.panel.right <= g.viewport.width + 1, label + ': el panel debe caber a lo ancho ' + JSON.stringify(g));
     assert.ok(g.overflowX <= 2, label + ': la página no debe desbordar a lo ancho ' + JSON.stringify(g));
-    assert.equal(await page.locator('#scriptCommentPanel .gcm-head .gcm-input').getAttribute('placeholder'), 'Escribe un comentario y pulsa Enter…');
+    assert.equal(await page.locator('#scriptCommentPanel .gcm-head .gcm-input').getAttribute('placeholder'), touch ? 'Escribe un comentario…' : 'Escribe un comentario y pulsa Enter…');
+    // El cuadro para escribir queda a la vista (no debajo de la barra de abajo del teléfono).
+    await page.waitForTimeout(250);
+    const inputBox = await page.locator('#scriptCommentPanel .gcm-head .gcm-input').boundingBox();
+    assert.ok(inputBox && inputBox.y >= 0 && inputBox.y + inputBox.height <= g.viewport.height - 70, label + ': el cuadro del comentario debe verse ' + JSON.stringify(inputBox));
 
     // 3) Escribir y pulsar Enter agrega comentarios.
     for (const text of ['esta es la prueba', 'que tal', 'este se quita']) await typeAndEnter(page, '#scriptCommentPanel .gcm-head .gcm-input', text);

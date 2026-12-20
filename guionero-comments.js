@@ -429,7 +429,8 @@
     const head = document.createElement('div'); head.className = 'gcm-head';
     const ta = document.createElement('textarea');
     ta.className = 'gcm-input'; ta.rows = 1; ta.maxLength = MAX_TEXT;
-    ta.placeholder = 'Escribe un comentario y pulsa Enter…';
+    // En el teléfono la tecla de enviar del teclado hace de Enter; el texto corto cabe en una línea.
+    ta.placeholder = window.matchMedia?.('(pointer: coarse)').matches ? 'Escribe un comentario…' : 'Escribe un comentario y pulsa Enter…';
     ta.setAttribute('aria-label', 'Nuevo comentario');
     ta.setAttribute('enterkeyhint', 'send');
     const submit = () => { if (panelLine && addComment(panelLine, ta.value)) { ta.value = ''; autoGrow(ta); renderPanel(true); } };
@@ -565,8 +566,9 @@
       const ta = panel?.querySelector('.gcm-head .gcm-input');
       if (!ta) return;
       try { ta.focus({ preventScroll: true }); } catch (_) { ta.focus(); }
+      // Que el panel quede a la vista, también por encima de la barra Script / Node / Paint del teléfono.
       const r = panel.getBoundingClientRect(), vh = window.visualViewport?.height || window.innerHeight;
-      if (r.bottom > vh || r.top < 0) panel.scrollIntoView({ block: 'nearest' });
+      if (r.bottom > vh - 90 || r.top < 60) panel.scrollIntoView({ block: 'center' });
     });
   }
   function closePanel(returnFocus) {

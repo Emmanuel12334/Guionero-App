@@ -10,7 +10,8 @@
   --gcm-line:color-mix(in srgb,var(--gcm-ink) 20%,var(--gcm-bg))}
 .gcm-bubble{position:absolute;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:0;min-height:0;margin:0;padding:3px;border:0;border-radius:6px;background:transparent;color:var(--gcm-muted);opacity:.75;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;line-height:1}
 .gcm-bubble svg{display:block;width:100%;height:100%}
-.gcm-bubble:hover,.gcm-bubble:focus-visible{opacity:1;color:var(--gcm-ink);background:color-mix(in srgb,var(--gcm-ink) 9%,transparent)}
+@media (hover:hover){.gcm-bubble:hover{opacity:1;color:var(--gcm-ink);background:color-mix(in srgb,var(--gcm-ink) 9%,transparent)}}
+.gcm-bubble:focus-visible{opacity:1;color:var(--gcm-ink);background:color-mix(in srgb,var(--gcm-ink) 9%,transparent)}
 .gcm-bubble:focus-visible{outline:2px solid var(--gcm-accent);outline-offset:1px}
 .gcm-bubble.has-comments{color:var(--gcm-ink);opacity:1}
 .gcm-bubble.is-open{color:var(--gcm-accent);opacity:1}
@@ -23,7 +24,7 @@
 .gcm-input::placeholder{color:var(--gcm-muted);opacity:1}
 .gcm-icon{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;min-height:32px;margin:0;padding:6px;border:0;border-radius:7px;background:transparent;color:var(--gcm-muted);cursor:pointer;touch-action:manipulation}
 .gcm-icon svg{width:100%;height:100%;display:block}
-.gcm-icon:hover,.gcm-icon:focus-visible{color:var(--gcm-ink);background:color-mix(in srgb,var(--gcm-ink) 10%,transparent)}
+.gcm-icon:focus-visible{color:var(--gcm-ink);background:color-mix(in srgb,var(--gcm-ink) 10%,transparent)}
 .gcm-send{color:var(--gcm-accent)}
 .gcm-quote{margin:7px 2px 2px;color:var(--gcm-muted);font-size:12px;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gcm-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:4px 2px 2px}
@@ -39,7 +40,7 @@
 .gcm-confirm span{font-size:13px;margin-right:4px}
 .gcm-action{display:inline-flex;align-items:center;gap:5px;min-height:34px;margin:0;padding:4px 8px;border:0;border-radius:7px;background:transparent;color:var(--gcm-ink);font:inherit;font-size:14px;cursor:pointer;touch-action:manipulation;white-space:nowrap}
 .gcm-action svg{width:17px;height:17px;flex:0 0 auto}
-.gcm-action:hover,.gcm-action:focus-visible{background:color-mix(in srgb,var(--gcm-ink) 10%,transparent)}
+.gcm-action:focus-visible{background:color-mix(in srgb,var(--gcm-ink) 10%,transparent)}
 .gcm-action.gcm-reply{margin-left:auto}
 .gcm-action.gcm-danger{color:#fff;background:#c0392b}
 .gcm-action.gcm-danger:hover{background:#a93226}
@@ -51,6 +52,7 @@
 .gcm-reply-box{display:flex;align-items:flex-end;gap:4px;margin:4px 0 0 16px;padding:2px 0 2px 10px;border-left:2px solid var(--gcm-accent);border-bottom:2px solid var(--gcm-line)}
 .gcm-toggle{display:block;margin:8px 0 2px;padding:6px 4px;border:0;background:transparent;color:var(--gcm-accent);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 
+@media (hover:hover){.gcm-icon:hover,.gcm-action:hover{background:color-mix(in srgb,var(--gcm-ink) 10%,transparent)}.gcm-icon:hover{color:var(--gcm-ink)}}
 @media (pointer:coarse){
   .gcm-bubble{padding:5px 1px}
   .gcm-input{font-size:16px}
