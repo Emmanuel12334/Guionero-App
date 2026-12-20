@@ -46,7 +46,8 @@ function hints(page, selector) {
     .filter(el => !el.textContent.trim())
     .map(el => getComputedStyle(el, '::before').content || ''), selector);
 }
-const shows = content => /Describe lo que vemos/.test(content);
+// Cualquier texto pintado cuenta como ayuda visible (el texto cambia según el tipo de línea).
+const shows = content => !!content && !['none', 'normal', '""', "''"].includes(content);
 
 async function run(browser, options, label) {
   const context = await browser.newContext({ ...options });
