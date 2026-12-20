@@ -23,8 +23,8 @@ expectBlocks('Claude (Markdown, botón copiar)', fixture('claude-markdown-es.md'
   'INTRO: El último café',
   'SCENE: INT. CAFETERÍA EL RINCÓN – NOCHE',
   'ACTION: La lluvia golpea los ventanales. LUCÍA (30) limpia la barra. Suena la campana de la puerta.',
+  'ACTION: Empapado.',
   'CHARACTER: MARCOS',
-  'PARENTHETICAL: (empapado)',
   'DIALOGUE: ¿Todavía está abierto?',
   'CHARACTER: LUCÍA',
   'DIALOGUE: Para ti, siempre.',
@@ -50,8 +50,8 @@ expectBlocks('Claude (Markdown, botón copiar)', fixture('claude-markdown-es.md'
 expectBlocks('Claude (texto seleccionado en el chat, párrafos separados)', fixture('claude-rendered-es.txt'), [
   'SCENE: INT. CAFETERÍA EL RINCÓN – NOCHE',
   'ACTION: La lluvia golpea los ventanales. LUCÍA (30) limpia la barra.',
+  'ACTION: Empapado.',
   'CHARACTER: MARCOS',
-  'PARENTHETICAL: (empapado)',
   'DIALOGUE: ¿Todavía está abierto?',
   'CHARACTER: LUCÍA',
   'DIALOGUE: Para ti, siempre.',
@@ -67,8 +67,8 @@ expectBlocks('ChatGPT (NOMBRE: diálogo en la misma línea)', fixture('chatgpt-m
   'ACTION: Una oficina moderna. ANA, 28, revisa unos papeles. Entra CARLOS.',
   'CHARACTER: CARLOS',
   'DIALOGUE: Buenos días, vengo por la entrevista.',
+  'ACTION: Sin levantar la vista.',
   'CHARACTER: ANA',
-  'PARENTHETICAL: (sin levantar la vista)',
   'DIALOGUE: Siéntese, por favor.',
   'CHARACTER: CARLOS',
   'DIALOGUE: Gracias.',
@@ -139,11 +139,12 @@ expectBlocks('Guion de YouTube de Claude (presentador, indicaciones entre corche
   'ACTION: Listo, aquí va la versión corregida con tus cambios.',
   'INTRO: Buscar trabajo: la experiencia',
   'INTRO: INTRO',
+  'ACTION: A cámara.',
   'CHARACTER: ENMA',
-  'PARENTHETICAL: (a cámara)',
   'DIALOGUE: ¡Hooola, soy Enma!',
+  'ACTION: Levantas un vaso.',
   'CHARACTER: ENMA',
-  'PARENTHETICAL: (Levantas un vaso, serio)',
+  'PARENTHETICAL: (serio)',
   'DIALOGUE: Te apuesto este vaso a que alguna vez en tu vida tomaste sol.',
   'ACTION: Pausa. Dejas el vaso a un lado como si hubieras ganado',
   'CHARACTER: ENMA',
@@ -169,6 +170,123 @@ expectBlocks('Guion de YouTube con secciones en negrita y cursiva', fixture('cla
   'CHARACTER: PRESENTADOR',
   'DIALOGUE: Suscríbete si sobreviviste.',
   'ACTION: ¿Quieres que le agregue más chistes?'
+]);
+
+// La parentética solo dice cómo se siente o cómo habla el personaje. Lo que hace o lo
+// que se ve pasa a una acción antes de su nombre, con las mismas palabras.
+{
+  const split = t => { const r = P.splitParenthetical(t); return [r.action, r.feeling]; };
+  assert.deepEqual(split('Levantas un vaso, serio'), ['Levantas un vaso.', 'serio']);
+  assert.deepEqual(split('(nerviosa)'), ['', 'nerviosa']);
+  assert.deepEqual(split('muy nervioso y algo triste'), ['', 'muy nervioso y algo triste']);
+  assert.deepEqual(split('en voz baja'), ['', 'en voz baja']);
+  assert.deepEqual(split('con miedo'), ['', 'con miedo']);
+  assert.deepEqual(split('irónicamente'), ['', 'irónicamente']);
+  assert.deepEqual(split('casi llorando'), ['', 'casi llorando']);
+  assert.deepEqual(split('sonriendo'), ['', 'sonriendo']);
+  assert.deepEqual(split('Nervioso, mira el reloj'), ['Mira el reloj.', 'nervioso']);
+  assert.deepEqual(split('se sienta y suspira'), ['Se sienta y suspira.', '']);
+  assert.deepEqual(split('mirando a Ana, con rabia contenida'), ['Mirando a Ana.', 'con rabia contenida']);
+  assert.deepEqual(split('rolls her eyes, sarcastic'), ['Rolls her eyes.', 'sarcastic']);
+  assert.deepEqual(split('quietly'), ['', 'quietly']);
+  assert.deepEqual(split('normal, como si nada'), ['', 'normal, como si nada']);
+  assert.deepEqual(split('impactada'), ['', 'impactada']);
+  console.log('PASS la parentética separa la emoción de la acción');
+}
+
+expectBlocks('Parentética con gesto en un guion de cine', [
+  'INT. COCINA – NOCHE',
+  '',
+  'ANA',
+  '(Levanta un vaso, seria)',
+  'Brindo por nosotros.',
+  '',
+  'PEDRO',
+  '(triste)',
+  'No hay nada que celebrar.',
+  '',
+  'ANA',
+  'Siempre hay algo.',
+  '(deja el vaso en la mesa)',
+  'Aunque sea esto.'
+].join('\n'), [
+  'SCENE: INT. COCINA – NOCHE',
+  'ACTION: Levanta un vaso.',
+  'CHARACTER: ANA',
+  'PARENTHETICAL: (seria)',
+  'DIALOGUE: Brindo por nosotros.',
+  'CHARACTER: PEDRO',
+  'PARENTHETICAL: (triste)',
+  'DIALOGUE: No hay nada que celebrar.',
+  'CHARACTER: ANA',
+  'DIALOGUE: Siempre hay algo.',
+  'ACTION: Deja el vaso en la mesa.',
+  'CHARACTER: ANA',
+  'DIALOGUE: Aunque sea esto.'
+]);
+
+// Página modelo de Enma: ninguna acción queda entre el nombre y su diálogo. Un gesto
+// antes de hablar sube encima del nombre; uno después de hablar va debajo de ese
+// diálogo y, si el personaje sigue hablando, su nombre se escribe otra vez.
+expectBlocks('Página modelo (Diane y Rufo)', [
+  'EXT. TERRAZA CASA DE RUFO – DÍA',
+  '',
+  'Diane, sentada en la terraza y vistiendo únicamente una camisa de Rufo, mira soñadora el paisaje urbano.',
+  '',
+  'RUFO (OFF)',
+  '¡¿Cariño?! ¡El desayuno!',
+  '',
+  'DIANE',
+  '(impactada)',
+  '¿Estás en serio?',
+  '',
+  'RUFO',
+  '(normal, como si nada)',
+  'Muy en serio.',
+  '',
+  'DIANE',
+  '(casi llorando)',
+  'Me encantaría decirte que sí, pero todavía... no puedo.',
+  '(se levanta, nerviosa)',
+  'Yo, yo...'
+].join('\n'), [
+  'SCENE: EXT. TERRAZA CASA DE RUFO – DÍA',
+  'ACTION: Diane, sentada en la terraza y vistiendo únicamente una camisa de Rufo, mira soñadora el paisaje urbano.',
+  'CHARACTER: RUFO (OFF)',
+  'DIALOGUE: ¡¿Cariño?! ¡El desayuno!',
+  'CHARACTER: DIANE',
+  'PARENTHETICAL: (impactada)',
+  'DIALOGUE: ¿Estás en serio?',
+  'CHARACTER: RUFO',
+  'PARENTHETICAL: (normal, como si nada)',
+  'DIALOGUE: Muy en serio.',
+  'CHARACTER: DIANE',
+  'PARENTHETICAL: (casi llorando)',
+  'DIALOGUE: Me encantaría decirte que sí, pero todavía... no puedo.',
+  'ACTION: Se levanta.',
+  'CHARACTER: DIANE',
+  'PARENTHETICAL: (nerviosa)',
+  'DIALOGUE: Yo, yo...'
+]);
+
+expectBlocks('Parentética con gesto en formato NOMBRE: diálogo', [
+  'EXT. PARQUE – DÍA',
+  '',
+  '**LUIS:** *(se quita la gorra, emocionado)* ¡Lo logramos!',
+  '**MARTA:** (con calma) Todavía no.',
+  '**LUIS (abraza a Marta):** Para mí sí.'
+].join('\n'), [
+  'SCENE: EXT. PARQUE – DÍA',
+  'ACTION: Se quita la gorra.',
+  'CHARACTER: LUIS',
+  'PARENTHETICAL: (emocionado)',
+  'DIALOGUE: ¡Lo logramos!',
+  'CHARACTER: MARTA',
+  'PARENTHETICAL: (con calma)',
+  'DIALOGUE: Todavía no.',
+  'ACTION: Abraza a Marta.',
+  'CHARACTER: LUIS',
+  'DIALOGUE: Para mí sí.'
 ]);
 
 // Lo que no es un guion se pega como siempre.
