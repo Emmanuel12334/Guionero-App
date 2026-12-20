@@ -131,6 +131,7 @@ async function run(browserType, contextOptions, label, touch) {
     g = await geometry(page, OUTRO);
     assert.equal(g.bubble.filled, true, label + ': con comentarios el globito se rellena');
     await page.screenshot({ path:path.join(shots, slug + '-panel.png') });
+    if (process.env.GCM_LOG_SHOTS) console.log('SHOT ' + slug + '-panel ' + (await page.screenshot({ type:'jpeg', quality:55 })).toString('base64'));
 
     // 4) Responder.
     await press(page, page.locator('#scriptCommentPanel .gcm-comment').nth(0).locator('.gcm-reply'), touch);
@@ -221,6 +222,7 @@ async function run(browserType, contextOptions, label, touch) {
       await page.keyboard.press('Escape');
     }
     await page.screenshot({ path:path.join(shots, slug + '-guion.png') });
+    if (process.env.GCM_LOG_SHOTS) console.log('SHOT ' + slug + '-guion ' + (await page.screenshot({ type:'jpeg', quality:55 })).toString('base64'));
     assert.deepEqual(errors, [], label + ': errores de JavaScript: ' + errors.join(' | '));
     console.log('PASS ' + label + ': globito, panel con Enter, Resolver, Quitar, Responder, guardado y regreso a su línea');
   } finally { await browser.close(); }
