@@ -336,6 +336,11 @@ body.guionero-mobile-device #googleDriveBtn{min-height:44px}
     return 'h:' + text.length + ':' + (h2 >>> 0).toString(16) + (h1 >>> 0).toString(16);
   }
   const libraryApi = () => window.GuioneroProjectLibraryAPI || null;
+  // Con la cuenta de Google de Guionero activa, los guiones ya se sincronizan entre dispositivos por ahí.
+  // Drive pasa a ser solo una copia: siempre guarda la versión de este navegador y no pregunta nada.
+  // La versión anterior de Drive queda en su historial de versiones.
+  // En la web publicada la cuenta es obligatoria, así que basta con que esté activada (aunque la sesión aún se esté abriendo).
+  const accountSyncActive = () => window.GuioneroAccount?.enabled === true;
   async function activeFingerprint(api) {
     const snap = api.snapshot();
     return { snap, content: JSON.stringify(snap), hash: await digest(api.contentKey(snap)) };
@@ -417,6 +422,13 @@ body.guionero-mobile-device #googleDriveBtn{min-height:44px}
         done();
         return;
       }
+      if (accountSyncActive()) {
+        setState('saving');
+        const updated = await updateFile(existing.id, snap, content);
+        setLink(projectId, { fileId: existing.id, version: String(updated.version), hash });
+        done();
+        return;
+      }
       // Hay una copia en Drive de este mismo proyecto que este navegador no conocía y no coincide.
       link = { fileId: existing.id, version: null, hash: null };
       remote = existing;
@@ -424,7 +436,7 @@ body.guionero-mobile-device #googleDriveBtn{min-height:44px}
     const remoteChanged = String(remote.version) !== String(link.version);
     const localChanged = hash !== link.hash;
     if (!remoteChanged && !localChanged) { done(); return; }
-    if (!remoteChanged) {
+    if (!remoteChanged || accountSyncActive()) {
       setState('saving');
       const updated = await updateFile(link.fileId, snap, content);
       setLink(projectId, { fileId: link.fileId, version: String(updated.version), hash });
@@ -466,7 +478,7 @@ body.guionero-mobile-device #googleDriveBtn{min-height:44px}
           try { remote = await getFile(link.fileId); if (remote?.trashed) remote = null; }
           catch (err) { if (!err.notFound) throw err; }
           if (!remote) { removeLink(projectId); link = null; }
-          else if (String(remote.version) !== String(link.version)) continue;
+          else if (String(remote.version) !== String(link.version) && !accountSyncActive()) continue;
           else {
             const updated = await updateFile(link.fileId, record, content);
             setLink(projectId, { fileId: link.fileId, version: String(updated.version), hash });
@@ -484,6 +496,7 @@ body.guionero-mobile-device #googleDriveBtn{min-height:44px}
         }
         const remoteProject = await downloadProject(existing.id);
         if (await digest(api.contentKey(remoteProject)) === hash) setLink(projectId, { fileId: existing.id, version: String(existing.version), hash });
+        else if (accountSyncActive()) { const updated = await updateFile(existing.id, record, content); setLink(projectId, { fileId: existing.id, version: String(updated.version), hash }); uploaded++; }
       } catch (err) {
         if (err?.auth || err?.offline) throw err;
         console.warn('Guionero Drive: no se pudo subir otro guion', projectId, err);
