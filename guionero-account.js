@@ -197,7 +197,7 @@
 .gacc-btn[data-state="synced"] .gacc-dot{background:#25a36a}
 .gacc-btn[data-state="saving"] .gacc-dot{background:#e5a50a}
 .gacc-btn[data-state="offline"] .gacc-dot,.gacc-btn[data-state="error"] .gacc-dot{background:#c34d55}
-.gacc-overlay{position:fixed;inset:0;z-index:2147482000;background:rgba(8,10,15,.55);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+.gacc-overlay{position:fixed;inset:0;z-index:2147483200;background:rgba(8,10,15,.55);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
 .gacc-dialog{width:min(100%,420px);max-height:calc(100dvh - 32px);overflow:auto;background:var(--panel,#fff);color:var(--ink,#202124);border:1px solid var(--line,#d8dce4);border-radius:16px;padding:22px;box-sizing:border-box;box-shadow:0 24px 70px rgba(0,0,0,.3)}
 .gacc-dialog h2{font-size:18px;margin:0 0 8px}
 .gacc-dialog p{font-size:14px;line-height:1.5;margin:0 0 14px;color:var(--muted,#5f6368)}
