@@ -728,7 +728,22 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
   function escapeHtml(value) { return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
   function cleanText(line) { return (line?.innerText ?? line?.textContent ?? '').replace(/\u00a0/g,' ').replace(/\r/g,'').trim(); }
   function blockElements() { return Array.from(script.children).filter(el=>el.classList?.contains('script-line')); }
+  // Al borrar todo el texto de una línea, el navegador deja un <br> para sostener el cursor.
+  // Esa línea está vacía: su texto es '' y no '\n'.
+  function isLoneBreakLine(el) {
+    if(!el) return false;
+    let breaks=0;
+    for(const node of el.childNodes) {
+      if(node.nodeType===Node.TEXT_NODE) { if(node.nodeValue) return false; }
+      else if(node.nodeType===Node.ELEMENT_NODE && node.tagName==='BR') breaks++;
+      else return false;
+    }
+    return breaks===1;
+  }
+  // Vacía también si solo quedan espacios o caracteres invisibles que algunos teclados dejan al borrar.
+  function lineIsBlank(el) { return !!el && !lineText(el).replace(/[\s\u200b\u200c\u200d\u2060\ufeff]/g,''); }
   function lineText(el) {
+    if(isLoneBreakLine(el)) return '';
     let out='';
     const walk=node=>{ if(node.nodeType===Node.TEXT_NODE) out+=node.nodeValue||''; else if(node.nodeType===Node.ELEMENT_NODE) { if(node.tagName==='BR') out+='\n'; else node.childNodes.forEach(walk); } };
     if(el) el.childNodes.forEach(walk);
@@ -757,7 +772,7 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     walk(template.content);return template.innerHTML;
   }
   function rgbaFromHex(hex,alpha=.34){const h=String(hex||'#ffe58a').replace('#','');const n=parseInt(h.length===3?h.split('').map(x=>x+x).join(''):h,16);if(!Number.isFinite(n))return `rgba(255,229,138,${alpha})`;return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${alpha})`;}
-  function lineHtml(el){return sanitizeInlineHtml(el?.innerHTML||'');}
+  function lineHtml(el){return isLoneBreakLine(el)?'':sanitizeInlineHtml(el?.innerHTML||'');}
   // Pega texto plano sin reescribir la línea: el formato existente (negrita, sombreado)
   // se conserva y el texto pegado toma el formato del punto donde se pega, como al escribir.
   function pastePlainTextPreservingFormat(root,range,text,createLineAfter){
@@ -974,13 +989,16 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     return next;
   }
   function onEditorBeforeInput(event){
-    if(window.__guioneroStudioRenderingScript||event.isComposing||shiftEnterPending)return;
+    if(window.__guioneroStudioRenderingScript||event.isComposing)return;
     const inputType=event.inputType;
     if(inputType!=='insertParagraph'&&inputType!=='insertLineBreak')return;
-    if(inputType==='insertParagraph'&&pendingEnter)return;
     const line=selectionLine();
     if(!line)return;
     const type=normalizeType(line.dataset.type);
+    // Línea vacía (también si antes tuvo texto y se borró): Enter abre el selector, o pasa a una línea nueva si ya estaba abierto.
+    if(enterOnBlankLine(line,event))return;
+    if(shiftEnterPending)return;
+    if(inputType==='insertParagraph'&&pendingEnter)return;
     if(inputType==='insertLineBreak'){
       event.preventDefault();
       if(pendingEnter){
@@ -994,11 +1012,20 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     if(type==='PARENTHETICAL'){
       event.preventDefault();continueAfterParenthetical(line);return;
     }
-    const sel=window.getSelection();
-    if(!lineText(line).trim()&&sel?.isCollapsed){
-      event.preventDefault();if(emptyLineMenuOpen(line))skipEmptyLine(line);else showTypePicker(line,true);return;
-    }
     createPendingEnter(line);
+  }
+  function blankLineForEnter(line){
+    if(!line||!script.contains(line)||normalizeType(line.dataset.type)==='PARENTHETICAL'||!lineIsBlank(line))return false;
+    const sel=window.getSelection();
+    return !sel?.rangeCount||sel.isCollapsed;
+  }
+  function enterOnBlankLine(line,event,menuWasOpen=emptyLineMenuOpen(line)){
+    if(!blankLineForEnter(line))return false;
+    event.preventDefault();
+    // Un Enter anterior que no terminó (o Mayúsculas activas del teclado del iPhone) no debe bloquear este.
+    shiftEnterPending=false;pendingEnter=null;
+    if(menuWasOpen)skipEmptyLine(line);else showTypePicker(line,true);
+    return true;
   }
   // Menú abierto en una línea vacía (tipos o sugerencias): otro Enter lo cierra, deja la línea vacía y pasa a una nueva.
   function emptyLineMenuOpen(line){
@@ -1029,15 +1056,14 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase()==='s') { event.preventDefault(); if(window.GuioneroSaveProject)window.GuioneroSaveProject();else saveState(); return; }
     if(event.key==='Escape'&&picker.classList.contains('visible')){event.preventDefault();closePicker();if(el)focusLine(el,true);return;}
     if(event.key==='Tab'){event.preventDefault();showTypePicker(el);return;}
+    const plainEnter=event.key==='Enter'&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&!event.isComposing&&event.keyCode!==229;
+    // En una línea vacía, Mayúsculas+Enter (el iPhone activa Mayúsculas solo al empezar una frase) también abre el selector.
+    if(plainEnter&&enterOnBlankLine(el,event,menuWasOpen))return;
     if(event.key==='Enter'&&event.shiftKey){shiftEnterPending=true;return;}
     if(event.key!=='Enter'||event.ctrlKey||event.metaKey||event.altKey)return;
     if(event.isComposing||event.keyCode===229)return;
     if(el&&normalizeType(el.dataset.type)==='PARENTHETICAL'){
       event.preventDefault();event.stopPropagation();continueAfterParenthetical(el);return;
-    }
-    const sel=window.getSelection();
-    if(el&&!lineText(el).trim()&&sel?.isCollapsed){
-      event.preventDefault();if(menuWasOpen)skipEmptyLine(el);else showTypePicker(el,true);return;
     }
     if(!el)return;
     createPendingEnter(el);
@@ -1770,9 +1796,10 @@ function toast(msg){const t=$('toast');if(!t)return;t.textContent=msg;t.classLis
 function safeText(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function sanitizeScriptHtml(html){const template=document.createElement('template');template.innerHTML=String(html||'');const allowed=new Set(['B','STRONG','I','EM','U','S','DEL','BR','SPAN']);const walk=parent=>Array.from(parent.childNodes).forEach(node=>{if(node.nodeType===Node.TEXT_NODE)return;if(node.nodeType!==Node.ELEMENT_NODE){node.remove();return;}walk(node);if(!allowed.has(node.tagName)){node.replaceWith(...Array.from(node.childNodes));return;}if(node.tagName==='SPAN'){const isShade=node.classList.contains('script-shade')||node.hasAttribute('data-script-shade');if(isShade){const c=/^#[0-9a-f]{6}$/i.test(node.dataset.scriptShade||'')?node.dataset.scriptShade.toLowerCase():'#ffe58a';const exp=node.dataset.export==='true'?'true':'false';Array.from(node.attributes).forEach(a=>node.removeAttribute(a.name));node.className='script-shade';node.dataset.scriptShade=c;node.dataset.export=exp;node.style.backgroundColor=hexRgba(c,.34);node.style.color='inherit';}else{Array.from(node.attributes).forEach(a=>node.removeAttribute(a.name));}}else Array.from(node.attributes).forEach(a=>node.removeAttribute(a.name));});walk(template.content);return template.innerHTML;}
 function hexRgba(hex,alpha=.34){const h=String(hex||'#ffe58a').replace('#','');const n=parseInt(h.length===3?h.split('').map(x=>x+x).join(''):h,16);return Number.isFinite(n)?`rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${alpha})`:`rgba(255,229,138,${alpha})`;}
-function lineHtml(el){return sanitizeScriptHtml(el?.innerHTML||'');}
+function isLoneBreakLine(el){if(!el)return false;let breaks=0;for(const n of el.childNodes){if(n.nodeType===Node.TEXT_NODE){if(n.nodeValue)return false;}else if(n.nodeType===Node.ELEMENT_NODE&&n.tagName==='BR')breaks++;else return false;}return breaks===1;}
+function lineHtml(el){return isLoneBreakLine(el)?'':sanitizeScriptHtml(el?.innerHTML||'');}
 function readDOMBlocks(){return [...$('script').children].filter(e=>e.classList?.contains('script-line')).map(e=>({type:e.dataset.type||'ACTION',text:lineText(e),html:lineHtml(e)}));}
-function lineText(el){let out='';const walk=n=>{if(n.nodeType===Node.TEXT_NODE)out+=n.nodeValue||'';else if(n.nodeType===Node.ELEMENT_NODE){if(n.tagName==='BR')out+='\n';else n.childNodes.forEach(walk)}};el.childNodes.forEach(walk);return out.replace(/\u00a0/g,' ').replace(/\r/g,'')}
+function lineText(el){if(isLoneBreakLine(el))return '';let out='';const walk=n=>{if(n.nodeType===Node.TEXT_NODE)out+=n.nodeValue||'';else if(n.nodeType===Node.ELEMENT_NODE){if(n.tagName==='BR')out+='\n';else n.childNodes.forEach(walk)}};el.childNodes.forEach(walk);return out.replace(/\u00a0/g,' ').replace(/\r/g,'')}
 function normalizeBlocks(arr){return(Array.isArray(arr)?arr:[]).filter(b=>b&&typeof b==='object').map(b=>({type:Object.prototype.hasOwnProperty.call(TYPES,b.type)?b.type:'ACTION',text:String(b.text??''),html:typeof b.html==='string'?sanitizeScriptHtml(b.html):undefined}))}
 function splitIntoPages(blocks){const result=[];let chunk=[],chars=0,lines=0;for(const b of blocks){const visualLines=Math.max(1,Math.ceil((b.text||'').length/70));if(chunk.length&&(lines+visualLines>33||chars>1700)){result.push(chunk);chunk=[];chars=0;lines=0;}chunk.push({type:b.type||'ACTION',text:String(b.text??''),html:typeof b.html==='string'?sanitizeScriptHtml(b.html):undefined});chars+=b.text.length;lines+=visualLines+(b.type==='SCENE'?1:0);}if(chunk.length||!result.length)result.push(chunk);return result;}
 function splitPagesRespectingVisual(p){
@@ -2094,7 +2121,9 @@ function repositionInlineRefsIfNeeded(){
   else if(fresh){const lines=[...script.children].filter(el=>el.classList?.contains('script-line')&&el.dataset.pageId===p.id),anchor=referenceAnchorIndex(p,lines.length);if(anchor<lines.length)script.insertBefore(fresh,lines[anchor]);else if(lines.length)lines[lines.length-1].after(fresh);else script.appendChild(fresh);ensureVisualContinuation(fresh,p);}
  }
 }
-$('script').addEventListener('input',()=>{if(renderingScript)return;for(const el of [...$('script').children].filter(e=>e.classList?.contains('script-line'))){if(!el.textContent.trim()&&(el.innerHTML==='<br>'||el.innerHTML==='<br />'))el.innerHTML='';}scheduleScriptSync();});
+// El <br> de la línea donde está el cursor se deja: al borrar todo el texto el navegador lo usa para sostener
+// el cursor, y quitarlo dejaba la línea sin cursor (en iPhone, Enter ya no hacía nada).
+$('script').addEventListener('input',()=>{if(renderingScript)return;const sel=window.getSelection();const caretLine=sel?.rangeCount?directBlockFromNode(sel.anchorNode):null;for(const el of [...$('script').children].filter(e=>e.classList?.contains('script-line'))){if(el===caretLine)continue;if(!el.textContent.trim()&&(el.innerHTML==='<br>'||el.innerHTML==='<br />'))el.innerHTML='';}scheduleScriptSync();});
 // Inline formatting belongs to Script text. The selected range is cached because toolbar controls can take focus.
 let cachedScriptRange=null,formatTypingBold=false,formatToolbarRestore=false;
 // This Studio script runs in its own closure, so it needs its own DOM-selection helpers.

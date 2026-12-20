@@ -9,6 +9,14 @@
 - Imprimir o guardar como PDF sigue saliendo en papel blanco con letra negra. Los menús, el teleprompter y la copia para el editor de video no cambian.
 - Prueba nueva `tests/script-dark-page.cjs` en computadora, Android (Pixel 7) e iPhone 13.
 
+## Enter en una línea que se escribió y se borró — 2026-12-20
+
+- Si escribes en una línea y luego borras todo, Enter abre el cuadro de opciones (escena, personaje, acción…) igual que en una línea nueva. Antes, sobre todo en el iPhone, Enter no hacía nada.
+- La causa: al borrar, el navegador deja una marca invisible que sostiene el cursor, y Guionero la quitaba en ese momento. Ahora se deja en la línea donde está el cursor; al guardar, esa línea cuenta como vacía.
+- En una línea vacía, Mayúsculas+Enter también abre el cuadro (el teclado del iPhone activa Mayúsculas solo al empezar una frase), y cuentan como vacía los espacios invisibles que dejan algunos teclados.
+- Con el cuadro abierto, otro Enter lo cierra y pasa a una línea nueva, como antes.
+- Prueba nueva en `tests/script-enter-flow.cjs` (computadora, Android Pixel 7 e iPhone 13): escribir, borrar letra a letra o todo de una vez, y Enter.
+
 ## Entrar con Google y guiones sincronizados en vivo — 2026-12-20
 
 - En la web publicada, Guionero pide entrar con una cuenta de Google (Firebase Authentication). La sesión se queda abierta en cada dispositivo; no hay que volver a entrar cada hora.
