@@ -193,12 +193,13 @@ async function nodePageEditor(browser) {
     await editor.waitFor({ state:'visible', timeout:10000 });
     await pasteAt(page, '.node-page-editor', 2, 0, { 'text/plain':CHATGPT });
     const all = await lines(page, '.node-page-editor');
-    assert.deepEqual(all.slice(2, 8).map(l => l.type + ':' + l.text), [
+    assert.deepEqual(all.slice(2, 9).map(l => l.type + ':' + l.text), [
       'INTRO:La entrevista',
       'SCENE:ESCENA 1 – INT. OFICINA – DÍA',
       'ACTION:Una oficina moderna. ANA, 28, revisa unos papeles. Entra CARLOS.',
       'CHARACTER:CARLOS',
       'DIALOGUE:Buenos días, vengo por la entrevista.',
+      'ACTION:Sin levantar la vista.',
       'CHARACTER:ANA'
     ], label + ': el guion pegado se ordena en el editor de página');
     const saved = await page.evaluate(() => window.GuioneroStudio.exportState());
