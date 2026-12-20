@@ -560,6 +560,7 @@
     layout();
     placePanel();
     document.addEventListener('pointerdown', outside, true);
+    document.addEventListener('keydown', escapeAnywhere, true);
     if (opts.focus !== false) requestAnimationFrame(() => {
       const ta = panel?.querySelector('.gcm-head .gcm-input');
       if (!ta) return;
@@ -571,6 +572,7 @@
   function closePanel(returnFocus) {
     const line = panelLine;
     document.removeEventListener('pointerdown', outside, true);
+    document.removeEventListener('keydown', escapeAnywhere, true);
     if (panel) panel.remove();
     panelLine = null; replyTo = null; confirmRemove = null;
     scheduleLayout();
@@ -582,6 +584,13 @@
         const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
       } catch (_) {}
     }
+  }
+  // Escape cierra el panel aunque el cursor todavía no esté en el cuadro (una respuesta abierta se cierra primero).
+  function escapeAnywhere(e) {
+    if (e.key !== 'Escape' || !panel) return;
+    e.preventDefault(); e.stopPropagation();
+    if (replyTo && e.target?.classList?.contains('gcm-reply-input')) { replyTo = null; renderPanel(); return; }
+    closePanel(true);
   }
   function outside(e) {
     if (!panel) return;
