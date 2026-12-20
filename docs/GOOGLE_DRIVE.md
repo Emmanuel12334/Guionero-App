@@ -58,6 +58,7 @@ Mientras la app de Google Cloud esté **en prueba**, solo pueden conectarse los 
 
 ## Cómo funciona
 
+- **Con la cuenta de Google de Guionero** (ver `docs/CUENTA_GOOGLE.md`), los guiones se sincronizan entre dispositivos por la cuenta y Drive es solo una copia: guarda siempre la versión de este navegador sin preguntar. La versión anterior queda en el historial de versiones de Drive.
 - Cada guion es un archivo `.guionero` dentro de la carpeta **Guionero** de tu Drive. Puedes descargarlo y abrirlo con **Importar proyecto**.
 - Guionero solo pide el permiso `drive.file`: puede ver y cambiar **solo los archivos que crea él mismo**, no el resto de tu Drive.
 - **Varios dispositivos:** en el otro dispositivo, conecta Drive y usa **Google Drive → Abrir un guion de Drive**. Desde ahí, los dos dispositivos actualizan el mismo archivo. Si los dos cambian el mismo guion, Guionero te pregunta cuál guardar y no borra nada sin que lo elijas. Drive guarda además el historial de versiones del archivo durante unos 30 días.

@@ -10,6 +10,25 @@
 - Los colores siguen los de la hoja del editor, así que se ven igual de bien en la hoja blanca y en la oscura.
 - Archivos nuevos `guionero-comments.js` y `guionero-comments.css`; en `index.html` solo se cargan y se guarda el dato con el guion. Pruebas nuevas `tests/comments-unit.cjs` y `tests/script-comments.cjs` (computadora, Android, iPhone 13 e iPhone SE, con capturas), y un paso de comentarios en vivo en `tests/account-sync.cjs`.
 
+## Los teléfonos cargan la versión nueva al momento — 2026-12-20
+
+- Los archivos de Guionero (`guionero-*.js` y `.css`) se cargan con `?v=` en `index.html`. Así, al publicar un cambio, el navegador no sigue usando una copia vieja guardada de esos archivos (GitHub Pages deja que se guarden unos 10 minutos). Cambia el número de `?v=` cuando cambies esos archivos.
+
+## Google Drive sin avisos con la cuenta de Google — 2026-12-20
+
+- Con la cuenta de Google de Guionero, los guiones ya se sincronizan entre dispositivos por la cuenta. Google Drive pasa a ser solo una copia: siempre guarda la versión de este navegador y ya no muestra «Este guion cambió en dos lugares» al abrir Guionero ni al escribir. La versión anterior queda en el historial de versiones de Drive.
+- Sin la cuenta (por ejemplo, en otra dirección), Drive sigue preguntando como antes.
+- Prueba nueva en `tests/google-drive-sync.cjs`: con cuenta, Drive cambiado por otro dispositivo no abre ninguna ventana, ni al escribir ni al volver a abrir.
+
+## Final del guion en el teléfono — 2026-12-20
+
+- En el teléfono ya no se puede bajar hasta que el papel desaparece y solo queda fondo negro. Se baja hasta que la última línea queda arriba de la pantalla, sobre papel en blanco, y ahí se para.
+- La causa era el número de la última página: se colocaba a la altura de una página entera aunque el papel fuera más corto, y estiraba la zona por la que se baja. Ahora el número se queda dentro del papel y el papel en blanco del final no cuenta como otra página.
+- Con el teclado abierto, lo que se escribe sigue quedando por encima del teclado.
+- Tocar el papel en blanco del final pone el cursor al final de la última línea.
+- En la computadora no cambia nada.
+- Prueba nueva `tests/mobile-script-end-room.cjs` en Android (Pixel 7 y 360 px), iPhone 13 e iPhone SE, con el teclado abierto y cerrado, y en escritorio.
+
 ## Enter en una línea que se escribió y se borró — 2026-12-20
 
 - Si escribes en una línea y luego borras todo, Enter abre el cuadro de opciones (escena, personaje, acción…) igual que en una línea nueva. Antes, sobre todo en el iPhone, Enter no hacía nada.
