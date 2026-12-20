@@ -38,6 +38,7 @@ jobs:
           node --check tests/paint-freeform.cjs
           node --check tests/paint-touch-small.cjs
           node --check tests/node-add-phone.cjs
+          node --check tests/node-images.cjs
           node --check guionero-script-paste.js
           node --check tests/script-paste-parse.cjs
           node --check tests/script-paste-ai.cjs
@@ -108,6 +109,9 @@ jobs:
       - name: Run Node add nodes on phone tests (Android 360, iPhone SE)
         if: ${{ !cancelled() }}
         run: node tests/node-add-phone.cjs
+      - name: Run Node image nodes tests (send from Paint, connect, Script; desktop, Android 360, iPhone SE)
+        if: ${{ !cancelled() }}
+        run: node tests/node-images.cjs
       - name: Upload Node screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
