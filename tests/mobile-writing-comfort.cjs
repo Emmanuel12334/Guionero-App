@@ -87,6 +87,15 @@ async function run(browserType, device, label) {
     await page.waitForTimeout(250);
     await page.keyboard.type('Texto escrito con el teclado abierto');
     await page.waitForTimeout(250);
+    // El área del guion baja con desplazamiento suave (scroll-behavior:smooth); en una máquina lenta la
+    // animación puede durar más de 250 ms. Esperar a que termine (hasta 3 s) antes de medir el cursor.
+    await page.waitForFunction(() => {
+      const sel = getSelection();
+      if (!sel.rangeCount) return false;
+      const range = sel.getRangeAt(0).cloneRange(); range.collapse(false);
+      const caret = range.getClientRects()[0] || range.getBoundingClientRect();
+      return caret.bottom <= visualViewport.offsetTop + visualViewport.height - 8;
+    }, null, { timeout:3000, polling:100 }).catch(() => {});
     const typing = await page.evaluate(() => {
       const sel = getSelection();
       const range = sel.getRangeAt(0).cloneRange(); range.collapse(false);
