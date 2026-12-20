@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## Panel lateral que baja entero — 2026-12-19
+
+- Todo el panel de la izquierda (o el menú ☰ en el teléfono) baja con la rueda del ratón, el panel táctil o el dedo. Las escenas y los personajes se ven completos debajo de la barra de búsqueda, que se queda donde estaba.
+- La lista de escenas y personajes ya no es una cajita aparte con su propia barra, que en una pantalla baja quedaba de pocos píxeles y solo se movía con flechas pequeñas.
+- Prueba nueva `tests/sidebar-scroll.cjs` en escritorio (1366×768 y 1280×620), Android (Pixel 7), iPhone 13 e iPhone SE.
+
 ## Arreglo del menú de escenas y de líneas vacías — 2026-12-18
 
 - Al elegir INT., EXT. o INT./EXT. con el dedo en el iPhone, lo elegido queda escrito en la escena y el cursor se queda al lado para seguir escribiendo el lugar. El toque ya no elige otra opción ni mueve el cursor a la línea de abajo.

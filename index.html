@@ -41,7 +41,9 @@
   button,input { font:inherit; }
   button { cursor:pointer; }
   .app { display:flex; height:100vh; min-height:500px; }
-  .sidebar { flex:0 0 264px; width:264px; background:var(--panel); border-right:1px solid var(--line); display:flex; flex-direction:column; min-height:0; z-index:5; }
+  .sidebar { flex:0 0 264px; width:264px; background:var(--panel); border-right:1px solid var(--line); display:flex; flex-direction:column; min-height:0; z-index:5; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+  /* Todo el panel lateral baja con la rueda o el dedo: nada se encoge y las escenas y los personajes se ven completos debajo de la búsqueda. */
+  .sidebar > * { flex-shrink:0; }
   .brand { padding:22px 19px 17px; display:flex; align-items:center; gap:11px; border-bottom:1px solid var(--line); }
   .brand-mark { display:grid; place-items:center; width:35px;height:35px;border-radius:11px;background:var(--accent);color:white;font-weight:900;font-size:20px;box-shadow:0 5px 14px color-mix(in srgb, var(--accent) 25%, transparent); }
   .brand-name { font-weight:850; letter-spacing:.08em; font-size:13px; }
@@ -57,7 +59,7 @@
   .nav-search { padding:0 14px 12px; }
   .search-wrap { border:1px solid var(--line); background:var(--app); border-radius:9px; display:flex; align-items:center; gap:8px; padding:8px 10px; color:var(--muted); }
   .search-wrap input { border:0; min-width:0; width:100%; outline:0; background:transparent; color:var(--ink); font-size:12px; }
-  .nav-scroll { overflow:auto; flex:1; padding:0 10px 18px; }
+  .nav-scroll { overflow:visible; flex:1 0 auto; padding:0 10px 18px; }
   .nav-section { margin-bottom:17px; }
   .nav-heading { display:flex; align-items:center; justify-content:space-between; padding:8px 8px; color:var(--muted); font-size:10px; font-weight:850; letter-spacing:.11em; text-transform:uppercase; }
   .nav-heading .count { font-size:10px; font-weight:700; letter-spacing:0; padding:2px 6px; border-radius:6px; background:var(--app); color:var(--muted); }
