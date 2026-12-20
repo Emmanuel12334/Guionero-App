@@ -662,6 +662,14 @@ try {
   const updatedSidebar=desktopGeometry.find(item=>item.sel==='.sidebar'),baselineSidebar=baselineGeometry.find(item=>item.sel==='.sidebar');
   assert.equal(updatedSidebar?.overflow,'hidden auto','Desktop sidebar must scroll as a whole panel');
   if(baselineSidebar&&baselineSidebar.overflow==='visible')baselineSidebar.overflow='hidden auto';
+  // Cambio intencional de escritorio (hoja de escribir oscura, 2026-12-20): solo los colores de la hoja
+  // (#paper fondo #2c3b48, #script letra blanca) pueden cambiar; tamaño y posición deben seguir iguales.
+  for(const sel of ['#paper','#script']){
+    const updated=desktopGeometry.find(item=>item.sel===sel),base=baselineGeometry.find(item=>item.sel===sel);
+    if(sel==='#paper')assert.equal(updated?.background,'rgb(44, 59, 72)','Desktop writing page must be dark blue-grey');
+    assert.equal(updated?.color,'rgb(255, 255, 255)','Desktop writing page text must be white');
+    if(base){base.background=updated.background;base.color=updated.color;}
+  }
   assert.deepEqual(desktopGeometry,baselineGeometry,'Desktop geometry/computed styles differ from the pre-update main baseline');
   assert.deepEqual(desktopErrors,[],'Desktop runtime errors: '+desktopErrors.join(' | '));
   await desktopPage.locator('#tabPaint').click();

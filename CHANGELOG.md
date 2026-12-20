@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## Hoja de escribir oscura con letras blancas — 2026-12-20
+
+- La hoja donde se escribe el guion ahora es azul grisáceo (#2c3b48, el color de la foto de referencia) con letras blancas, en modo claro y en modo nocturno. El formato no cambia: tipo de letra, tamaños, mayúsculas, sangrías y márgenes de escenas, acciones, personajes, paréntesis, diálogos y transiciones siguen igual.
+- La raya entre páginas, el borde de la hoja, el cursor y el texto guía de las líneas vacías siguen el color de la hoja para verse sobre el fondo oscuro. La línea donde escribes se ve un poco más clara (#31465b), como en la foto.
+- Quien tenía la hoja blanca de antes sin haberla cambiado pasa a la hoja oscura una sola vez. Un color elegido a mano en Configuración se respeta, y desde Configuración se puede volver a la hoja blanca.
+- Imprimir o guardar como PDF sigue saliendo en papel blanco con letra negra. Los menús, el teleprompter y la copia para el editor de video no cambian.
+- Prueba nueva `tests/script-dark-page.cjs` en computadora, Android (Pixel 7) e iPhone 13.
+
 ## Entrar con Google y guiones sincronizados en vivo — 2026-12-20
 
 - En la web publicada, Guionero pide entrar con una cuenta de Google (Firebase Authentication). La sesión se queda abierta en cada dispositivo; no hay que volver a entrar cada hora.
