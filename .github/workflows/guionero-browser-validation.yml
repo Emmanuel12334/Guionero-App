@@ -94,8 +94,6 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/script-comments.cjs
-        env:
-          GCM_LOG_SHOTS: '1'
       - name: Upload line comments screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
