@@ -197,7 +197,9 @@
       }
       layer.replaceChildren(...nodes);
 
-      if (caretPushed && caretLine && document.activeElement === script) {
+      // En el teléfono, guionero-mobile-crossplatform.js mantiene el cursor encima del teclado
+      // cuando llega guionero-script-paginated; en la computadora basta con que se vea la línea.
+      if (caretPushed && caretLine && document.activeElement === script && !document.body.classList.contains('guionero-mobile-device')) {
         caretLine.scrollIntoView?.({ block:'nearest' });
       }
       window.dispatchEvent(new CustomEvent('guionero-script-paginated'));
