@@ -56,8 +56,8 @@
   }
   html body:not(.guionero-mobile-device) #paper #script .script-line[data-type="DIALOGUE"] {
     box-sizing: border-box;
-    width: min(35ch, calc(100% - min(10ch, 15%)));
-    margin: 0 0 1em min(10ch, 15%);
+    width: min(35ch, calc(100% - min(10ch, 20%)));
+    margin: 0 0 1em min(10ch, 20%);
     text-align: left;
   }
   html body:not(.guionero-mobile-device) #paper #script .script-line[data-type="TRANSITION"] {
