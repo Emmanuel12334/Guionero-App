@@ -145,6 +145,53 @@ async function checkLongScript(browserType, contextOptions, label) {
   }
 }
 
+// Al bajar hasta el final de la última hoja, Guionero no te sube solo (2026-12-20): al volver a
+// repartir las hojas (al cambiar el alto de la ventana por la barra del navegador, o al guardar)
+// la pantalla se queda donde estaba.
+async function checkStayAtEnd(browserType, contextOptions, label) {
+  const browser = await browserType.launch({ headless:true });
+  try {
+    const context = await browser.newContext(contextOptions);
+    const page = await context.newPage();
+    const errors = await openApp(page, LONG_SCRIPT);
+    const pushes = await page.evaluate(() => document.querySelectorAll('#script > .script-line[data-page-push]').length);
+    assert.ok(pushes >= 2, label + ': el guion largo tiene cambios de hoja');
+    const atEnd = () => page.evaluate(() => {
+      const w = document.getElementById('workspace');
+      const lines = document.querySelectorAll('#script > .script-line');
+      const last = lines[lines.length - 1].getBoundingClientRect(), view = w.getBoundingClientRect();
+      return { scroll:w.scrollTop, max:w.scrollHeight - w.clientHeight, lastTop:last.top - view.top, lastBottom:last.bottom - view.top, viewHeight:view.height };
+    });
+    await page.evaluate(() => { const w = document.getElementById('workspace'); w.style.scrollBehavior = 'auto'; w.scrollTop = w.scrollHeight; });
+    await page.waitForTimeout(400);
+    const before = await atEnd();
+    assert.ok(before.lastBottom > 0 && before.lastTop < before.viewHeight, label + ': al bajar del todo se ve el final de la última hoja ' + JSON.stringify(before));
+    // 1) Se vuelven a repartir las hojas (como al guardar o al volver a dibujar).
+    await page.evaluate(() => window.GuioneroScriptPages.layout());
+    await page.waitForTimeout(300);
+    const afterLayout = await atEnd();
+    assert.ok(Math.abs(afterLayout.scroll - before.scroll) <= 2, label + ': repartir las hojas no te sube al principio de la hoja ' + JSON.stringify({ before, afterLayout }));
+    // 2) La barra del navegador cambia el alto de la ventana al deslizar.
+    const vp = page.viewportSize();
+    await page.setViewportSize({ width:vp.width, height:vp.height - 60 });
+    await page.waitForTimeout(400);
+    await page.setViewportSize(vp);
+    await page.waitForTimeout(600);
+    const afterResize = await atEnd();
+    assert.ok(afterResize.scroll >= before.scroll - 70, label + ': la barra del navegador no te sube al principio de la hoja ' + JSON.stringify({ before, afterResize }));
+    assert.ok(afterResize.lastBottom > 0 && afterResize.lastTop < afterResize.viewHeight, label + ': sigue viéndose el final de la última hoja ' + JSON.stringify(afterResize));
+    // 3) Se guarda y se reparten las hojas de Node (lo que pasa unos segundos después de escribir).
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('guionero-script-rendered')));
+    await page.waitForTimeout(500);
+    const afterRender = await atEnd();
+    assert.ok(Math.abs(afterRender.scroll - afterResize.scroll) <= 2, label + ': al volver a dibujar el guion la pantalla se queda donde estaba ' + JSON.stringify({ afterResize, afterRender }));
+    assert.deepEqual(errors, [], label + ': sin errores de JavaScript');
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+}
+
 async function openApp(page, blocks = BLOCKS) {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -345,6 +392,12 @@ async function runPhone(browserType, device, label) {
     console.log('OK: Android Pixel 7 (hojas separadas)');
     await checkLongScript(webkit, { ...devices['iPhone 13'] }, 'iPhone 13');
     console.log('OK: iPhone 13 (hojas separadas)');
+    await checkStayAtEnd(webkit, { ...devices['iPhone 13'] }, 'iPhone 13');
+    console.log('OK: iPhone 13 (al final de la última hoja no te sube)');
+    await checkStayAtEnd(chromium, { ...devices['Pixel 7'] }, 'Android Pixel 7');
+    console.log('OK: Android Pixel 7 (al final de la última hoja no te sube)');
+    await checkStayAtEnd(chromium, { viewport:{ width:1440, height:900 } }, 'Escritorio Chromium');
+    console.log('OK: escritorio (al final de la última hoja no te sube)');
     await runDesktop(webkit, 'Escritorio WebKit (Safari)');
     console.log('OK: escritorio WebKit (hoja estándar y PDF)');
     await runPhone(chromium, devices['Pixel 7'], 'Android Pixel 7');
