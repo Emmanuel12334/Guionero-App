@@ -1,0 +1,131 @@
+/*
+ * Hoja de guion estándar (como una página de guion de verdad).
+ *
+ * Medidas de un guion en papel carta con Courier de 12 puntos, 10 letras por
+ * pulgada y 6 líneas por pulgada. «ch» es el ancho de una letra, así que las
+ * columnas se cuentan en letras:
+ *   - Escena y acción: de 1,5" a 7,5" del borde (60 letras por línea).
+ *   - Diálogo: empieza 10 letras más adentro que la acción, 35 letras de ancho.
+ *   - Paréntesis: empieza 15 letras más adentro, 25 letras de ancho.
+ *   - Personaje: empieza siempre en la misma columna, 20 letras más adentro.
+ *   - Una línea entera en blanco entre una parte y otra; ninguna entre el
+ *     personaje, su paréntesis y su diálogo; dos antes de cada escena.
+ *
+ * En la computadora se ve así en la hoja; al imprimir o guardar como PDF sale
+ * así en cualquier dispositivo. El teléfono conserva su hoja más ancha para que
+ * se pueda leer.
+ */
+
+@media screen and (min-width: 651px) {
+  /* La hoja de 880 px es una carta de 8,5": 1" ≈ 103 px. */
+  html body:not(.guionero-mobile-device) #paper #script {
+    padding: 103px 11.76% 103px 17.65%;
+  }
+  html body:not(.guionero-mobile-device) #paper #script .script-line {
+    /* 17,2 px de Courier: 10 letras por pulgada en la hoja de 880 px. */
+    font-size: calc(17.2px * var(--guionero-ui-font-scale, 1));
+    line-height: 1;
+    min-height: 1em;
+  }
+  html body:not(.guionero-mobile-device) #paper #script .script-line[data-type="SCENE"] {
+    width: auto;
+    margin: 2em 0 1em;
+    text-align: left;
+  }
+  html body:not(.guionero-mobile-device) #paper #script .script-line[data-type="SCENE"]:first-child {
+    margin-top: 0;
+  }
+  html body:not(.guionero-mobile-device) #paper #script .script-line[data-type="ACTION"] {
+    width: auto;
+    margin: 0 0 1em;
+    text-align: left;
+  }
+  html body:not(.guionero-mobile-device) #paper #script .script-line[data-type="CHARACTER"] {
+    box-sizing: border-box;
+    width: auto;
+    max-width: none;
+    margin: 1em 0 0 min(20ch, 45%);
+    text-align: left;
+  }
+  html body:not(.guionero-mobile-device) #paper #script .script-line[data-type="PARENTHETICAL"] {
+    box-sizing: border-box;
+    width: min(25ch, calc(100% - min(15ch, 30%)));
+    margin: 0 0 0 min(15ch, 30%);
+    padding: 0;
+    text-align: left;
+  }
+  html body:not(.guionero-mobile-device) #paper #script .script-line[data-type="DIALOGUE"] {
+    box-sizing: border-box;
+    width: min(35ch, calc(100% - min(10ch, 15%)));
+    margin: 0 0 1em min(10ch, 15%);
+    text-align: left;
+  }
+  html body:not(.guionero-mobile-device) #paper #script .script-line[data-type="TRANSITION"] {
+    width: auto;
+    margin: 1em 0;
+    text-align: right;
+  }
+  html body:not(.guionero-mobile-device) #paper #script .script-line[data-type="INTRO"] {
+    width: auto;
+    margin: 1em 0;
+    text-align: center;
+  }
+}
+
+/* Imprimir o guardar como PDF: la misma página en pulgadas, en cualquier dispositivo. */
+@media print {
+  html body #paper #script {
+    /* La impresión deja 1" de margen; media pulgada más a la izquierda da los 1,5" de un guion. */
+    padding: 0 0 0 0.5in !important;
+  }
+  html body #paper #script .script-line {
+    font-size: 12pt !important;
+    line-height: 1 !important;
+    min-height: 1em !important;
+  }
+  html body #paper #script .script-line[data-type="SCENE"] {
+    width: auto !important;
+    margin: 2em 0 1em !important;
+    text-align: left !important;
+  }
+  html body #paper #script .script-line[data-type="SCENE"]:first-child {
+    margin-top: 0 !important;
+  }
+  html body #paper #script .script-line[data-type="ACTION"] {
+    width: auto !important;
+    margin: 0 0 1em !important;
+    text-align: left !important;
+  }
+  html body #paper #script .script-line[data-type="CHARACTER"] {
+    box-sizing: border-box !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 1em 0 0 20ch !important;
+    text-align: left !important;
+    break-after: avoid;
+  }
+  html body #paper #script .script-line[data-type="PARENTHETICAL"] {
+    box-sizing: border-box !important;
+    width: 25ch !important;
+    margin: 0 0 0 15ch !important;
+    padding: 0 !important;
+    text-align: left !important;
+    break-after: avoid;
+  }
+  html body #paper #script .script-line[data-type="DIALOGUE"] {
+    box-sizing: border-box !important;
+    width: 35ch !important;
+    margin: 0 0 1em 10ch !important;
+    text-align: left !important;
+  }
+  html body #paper #script .script-line[data-type="TRANSITION"] {
+    width: auto !important;
+    margin: 1em 0 !important;
+    text-align: right !important;
+  }
+  html body #paper #script .script-line[data-type="INTRO"] {
+    width: auto !important;
+    margin: 1em 0 !important;
+    text-align: center !important;
+  }
+}

@@ -1,5 +1,19 @@
 # Registro de cambios
 
+## Hoja de guion estándar en la computadora y en el PDF — 2026-12-20
+
+- En la computadora, la hoja del guion se reparte como una página de guion de verdad (carta, Courier de 12 puntos, 10 letras por pulgada):
+  - Escena y acción a 1,5" del borde izquierdo y 1" del derecho: unas 60 letras por línea.
+  - Diálogo de 35 letras por línea, 10 letras más adentro que la acción (antes le cabían unas 49).
+  - Paréntesis 15 letras más adentro, de 25 letras de ancho.
+  - El nombre del personaje ya no va centrado: empieza siempre en la misma columna, 20 letras más adentro.
+  - Una línea entera en blanco entre una parte y otra (antes media), ninguna entre el nombre, su paréntesis y su diálogo, y dos antes de cada escena.
+  - La letra es más grande (17,2 px en la hoja de 880 px), para que quepan las mismas letras por línea que en el papel. El tamaño de letra de Configuración la sigue agrandando o achicando.
+- Imprimir o guardar como PDF sale con esas mismas medidas en pulgadas, desde la computadora y desde el teléfono.
+- En el teléfono la hoja no cambia: el diálogo sigue casi a lo ancho y el nombre centrado, para poder leerlo.
+- Si la ventana de la computadora es estrecha, el diálogo, el paréntesis y el nombre se acomodan para no salirse de la hoja.
+- Prueba nueva `tests/script-page-layout.cjs` con la página modelo (Diane y Rufo) en escritorio (Chromium, WebKit y Windows con Courier New de verdad), Android (Pixel 7) e iPhone 13, en pantalla y al imprimir.
+
 ## Hoja de escribir oscura con letras blancas — 2026-12-20
 
 - La hoja donde se escribe el guion ahora es azul grisáceo (#2c3b48, el color de la foto de referencia) con letras blancas, en modo claro y en modo nocturno. El formato no cambia: tipo de letra, tamaños, mayúsculas, sangrías y márgenes de escenas, acciones, personajes, paréntesis, diálogos y transiciones siguen igual.
