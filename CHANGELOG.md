@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## Google Drive sin avisos con la cuenta de Google — 2026-12-20
+
+- Con la cuenta de Google de Guionero, los guiones ya se sincronizan entre dispositivos por la cuenta. Google Drive pasa a ser solo una copia: siempre guarda la versión de este navegador y ya no muestra «Este guion cambió en dos lugares» al abrir Guionero ni al escribir. La versión anterior queda en el historial de versiones de Drive.
+- Sin la cuenta (por ejemplo, en otra dirección), Drive sigue preguntando como antes.
+- Prueba nueva en `tests/google-drive-sync.cjs`: con cuenta, Drive cambiado por otro dispositivo no abre ninguna ventana, ni al escribir ni al volver a abrir.
+
 ## Enter en una línea que se escribió y se borró — 2026-12-20
 
 - Si escribes en una línea y luego borras todo, Enter abre el cuadro de opciones (escena, personaje, acción…) igual que en una línea nueva. Antes, sobre todo en el iPhone, Enter no hacía nada.
