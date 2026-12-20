@@ -58,6 +58,8 @@ jobs:
           node --check tests/comments-unit.cjs
           node --check tests/script-comments.cjs
           node --check tests/script-dark-page.cjs
+          node --check tests/script-page-layout.cjs
+          node --check guionero-script-pages.js
       - name: Run line comments data rules (no browser)
         run: node tests/comments-unit.cjs
       - name: Run teleprompter and editing list data tests (no browser)
@@ -106,6 +108,9 @@ jobs:
       - name: Run dark writing page tests (desktop, Android, iPhone)
         if: ${{ !cancelled() }}
         run: node tests/script-dark-page.cjs
+      - name: Run standard screenplay page tests (desktop page, phone columns, separate pages with MORE/CONT'D, PDF)
+        if: ${{ !cancelled() }}
+        run: node tests/script-page-layout.cjs
       - name: Run desktop and Android browser tests
         run: node tests/guionero-browser-smoke.cjs
       - name: Run iPhone WebKit mobile tests
@@ -141,6 +146,13 @@ jobs:
           name: node-screenshots
           path: test-results/node
           if-no-files-found: ignore
+      - name: Upload screenplay page screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: script-page-screenshots
+          path: test-results/script-page
+          if-no-files-found: ignore
       - name: Upload Paint screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
@@ -164,6 +176,7 @@ jobs:
           node scripts/check-html.js
           node --check tests/script-enter-flow.cjs
           node --check tests/script-format-autonomy.cjs
+          node --check tests/script-page-layout.cjs
       - name: Install Playwright
         run: npm install --no-save --no-package-lock playwright@1.64.1
       - name: Install Chromium
@@ -172,3 +185,6 @@ jobs:
         run: node tests/script-enter-flow.cjs --desktop-only
       - name: Run Windows desktop Script format test
         run: node tests/script-format-autonomy.cjs --desktop-only
+      - name: Run Windows desktop standard screenplay page test (real Courier New)
+        if: ${{ !cancelled() }}
+        run: node tests/script-page-layout.cjs --desktop-only

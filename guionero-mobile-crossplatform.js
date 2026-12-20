@@ -193,6 +193,8 @@
   window.visualViewport?.addEventListener('scroll', syncKeyboardViewport, {passive:true});
   // Al escribir o pulsar Intro cerca del borde inferior, la línea nueva no se esconde.
   $('script')?.addEventListener('input', keepActiveScriptLineVisible);
+  // Al pasar una línea a la hoja siguiente (guionero-script-pages.js), el cursor baja con ella.
+  window.addEventListener('guionero-script-paginated', keepActiveScriptLineVisible);
   $('script')?.addEventListener('keyup', event => {
     if (event.key === 'Enter' || event.key === 'Backspace') keepActiveScriptLineVisible();
   });
