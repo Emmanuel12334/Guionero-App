@@ -225,6 +225,111 @@ async function runScriptFlow(browser, options, label, withUndoRedo) {
   }
 }
 
+// Línea en la que se escribió y luego se borró todo: Enter debe abrir el selector igual que en una línea nueva.
+async function runDeletedLineFlow(browser, options, label) {
+  const context = await browser.newContext({ ...options });
+  const page = await context.newPage();
+  const errors = await boot(page, label + ' borrada');
+  const pickerOpen = () => page.evaluate(() => document.getElementById('picker')?.classList.contains('visible') || false);
+  const closePickerKeepingCaret = async () => { await page.keyboard.press('Escape'); await page.waitForTimeout(40); };
+  const typeAndDelete = async text => {
+    await page.keyboard.type(text);
+    for (let i = 0; i < text.length; i++) await page.keyboard.press('Backspace');
+    await page.waitForTimeout(60);
+  };
+  try {
+    // Personaje, diálogo "Hola" y Enter: el editor crea una línea de acción vacía.
+    await selectTypeWithPicker(page, 'CHARACTER');
+    await page.keyboard.type('LUNA');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Hola');
+    await page.keyboard.press('Enter');
+    await assertCaret(page, 'ACTION', label + ': línea de acción nueva');
+    let state = await lineState(page);
+    const linesBefore = state.lines.length;
+
+    // 1) Escribir, borrar letra a letra y pulsar Enter.
+    await typeAndDelete('Ella entra');
+    state = await lineState(page);
+    assert.equal(state.lines.length, linesBefore, label + ': borrar no cambia el número de líneas');
+    assert.equal(state.selectionType, 'ACTION', label + ': el cursor sigue en la línea borrada');
+    await page.keyboard.press('Enter');
+    state = await lineState(page);
+    assert.equal(state.pickerVisible, true, label + ': Enter en la línea borrada abre el selector');
+    assert.equal(state.activeElement, 'script', label + ': el selector deja el foco en el editor');
+    assert.equal(state.selectionInsideScript, true, label + ': el cursor sigue dentro del guion');
+    assert.equal(state.lines.length, linesBefore, label + ': abrir el selector no crea líneas');
+
+    // 2) Otro Enter con el selector abierto: se cierra y pasa a una línea nueva (comportamiento anterior).
+    await page.keyboard.press('Enter');
+    state = await lineState(page);
+    assert.equal(state.pickerVisible, false, label + ': segundo Enter cierra el selector');
+    assert.equal(state.lines.length, linesBefore + 1, label + ': segundo Enter pasa a una línea nueva');
+    assert.equal(state.lines[linesBefore - 1].text.trim(), '', label + ': la línea borrada queda vacía');
+
+    // 3) Seleccionar todo el texto de la línea y borrarlo de una vez; Mayúsculas+Enter (iPhone con mayúscula automática).
+    await page.keyboard.type('Un ruido fuerte');
+    await page.evaluate(() => {
+      const root = document.getElementById('script');
+      const line = [...root.children].filter(el => el.classList.contains('script-line')).at(-1);
+      const range = document.createRange(); range.selectNodeContents(line);
+      const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    });
+    await page.keyboard.press('Backspace');
+    await page.waitForTimeout(60);
+    await page.keyboard.press('Shift+Enter');
+    assert.equal(await pickerOpen(), true, label + ': Mayúsculas+Enter en la línea borrada abre el selector');
+    await closePickerKeepingCaret();
+
+    // 4) Restos invisibles que dejan algunos teclados al borrar (espacio de ancho cero) siguen contando como línea vacía.
+    await page.evaluate(() => {
+      const root = document.getElementById('script');
+      const line = [...root.children].filter(el => el.classList.contains('script-line')).at(-1);
+      line.textContent = '\u200b';
+      const range = document.createRange(); range.setStart(line.firstChild, 1); range.collapse(true);
+      const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range); root.focus();
+    });
+    await page.keyboard.press('Enter');
+    assert.equal(await pickerOpen(), true, label + ': una línea con solo un carácter invisible abre el selector');
+    await closePickerKeepingCaret();
+
+    // 5) Teclado táctil de Android: el salto llega como beforeinput (también como salto de línea) y debe abrir el selector.
+    for (const inputType of ['insertParagraph', 'insertLineBreak']) {
+      const prevented = await page.evaluate(kind => {
+        const root = document.getElementById('script');
+        const line = [...root.children].filter(el => el.classList.contains('script-line')).at(-1);
+        line.innerHTML = '<br>';
+        const range = document.createRange(); range.setStart(line, 0); range.collapse(true);
+        const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range); root.focus();
+        const ev = new InputEvent('beforeinput', { inputType:kind, bubbles:true, cancelable:true });
+        root.dispatchEvent(ev);
+        return ev.defaultPrevented;
+      }, inputType);
+      assert.equal(prevented, true, label + ': ' + inputType + ' en línea borrada no lo hace el navegador');
+      assert.equal(await pickerOpen(), true, label + ': ' + inputType + ' en línea borrada abre el selector');
+      await closePickerKeepingCaret();
+    }
+
+    // 6) Elegir un tipo desde el selector sigue funcionando en la línea borrada.
+    await typeAndDelete('Algo');
+    await page.keyboard.press('Enter');
+    await page.locator('#picker [data-pick="CHARACTER"]').click();
+    await page.keyboard.type('MATEO');
+    await page.keyboard.press('Enter');
+    await assertCaret(page, 'DIALOGUE', label + ': tras elegir PERSONAJE en la línea borrada se sigue escribiendo');
+
+    // 7) Lo guardado no lleva saltos sueltos de la línea borrada.
+    await page.evaluate(() => { window.GuioneroSaveScriptState?.(); return window.GuioneroStudio?.flushPersistence?.(); });
+    await page.waitForTimeout(500);
+    const saved = await page.evaluate(() => (window.GuioneroStudio.exportState().pages || []).flatMap(p => p.blocks || []));
+    assert.equal(saved.some(block => block.text === '\n' || block.html === '<br>'), false, label + ': una línea vacía se guarda vacía');
+    assert.deepEqual(errors, [], label + ': sin excepciones de JavaScript');
+    console.log('PASS Script Enter on a deleted line ' + label);
+  } finally {
+    await context.close();
+  }
+}
+
 (async () => {
   const desktopOnly = process.argv.includes('--desktop-only');
   await new Promise(resolve => server.listen(4175, '127.0.0.1', resolve));
@@ -232,10 +337,13 @@ async function runScriptFlow(browser, options, label, withUndoRedo) {
   let safari = null;
   try {
     await runScriptFlow(chrome, { viewport:{width:1440,height:1000}, deviceScaleFactor:1 }, 'Windows Chromium desktop', true);
+    await runDeletedLineFlow(chrome, { viewport:{width:1440,height:1000}, deviceScaleFactor:1 }, 'Windows Chromium desktop');
     if (!desktopOnly) {
       await runScriptFlow(chrome, devices['Pixel 7'], 'Android touch emulation', false);
+      await runDeletedLineFlow(chrome, devices['Pixel 7'], 'Android touch emulation');
       safari = await webkit.launch({ headless:true });
       await runScriptFlow(safari, devices['iPhone 13'], 'iPhone WebKit emulation', false);
+      await runDeletedLineFlow(safari, devices['iPhone 13'], 'iPhone WebKit emulation');
     }
   } finally {
     if (safari) await safari.close();
