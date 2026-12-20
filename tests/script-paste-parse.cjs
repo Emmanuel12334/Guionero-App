@@ -218,14 +218,16 @@ expectBlocks('Parentética con gesto en un guion de cine', [
   'CHARACTER: PEDRO',
   'PARENTHETICAL: (triste)',
   'DIALOGUE: No hay nada que celebrar.',
-  'ACTION: Deja el vaso en la mesa.',
   'CHARACTER: ANA',
   'DIALOGUE: Siempre hay algo.',
+  'ACTION: Deja el vaso en la mesa.',
+  'CHARACTER: ANA',
   'DIALOGUE: Aunque sea esto.'
 ]);
 
-// Página modelo de Enma: el nombre nunca se repite por una acción, y las
-// parentéticas que ya son emociones se quedan como están.
+// Página modelo de Enma: ninguna acción queda entre el nombre y su diálogo. Un gesto
+// antes de hablar sube encima del nombre; uno después de hablar va debajo de ese
+// diálogo y, si el personaje sigue hablando, su nombre se escribe otra vez.
 expectBlocks('Página modelo (Diane y Rufo)', [
   'EXT. TERRAZA CASA DE RUFO – DÍA',
   '',
@@ -258,10 +260,11 @@ expectBlocks('Página modelo (Diane y Rufo)', [
   'CHARACTER: RUFO',
   'PARENTHETICAL: (normal, como si nada)',
   'DIALOGUE: Muy en serio.',
-  'ACTION: Se levanta.',
   'CHARACTER: DIANE',
   'PARENTHETICAL: (casi llorando)',
   'DIALOGUE: Me encantaría decirte que sí, pero todavía... no puedo.',
+  'ACTION: Se levanta.',
+  'CHARACTER: DIANE',
   'PARENTHETICAL: (nerviosa)',
   'DIALOGUE: Yo, yo...'
 ]);
