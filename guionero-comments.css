@@ -8,7 +8,7 @@
   --gcm-side:color-mix(in srgb,var(--gcm-ink) 13%,var(--gcm-bg));
   --gcm-muted:color-mix(in srgb,var(--gcm-ink) 62%,var(--gcm-bg));
   --gcm-line:color-mix(in srgb,var(--gcm-ink) 20%,var(--gcm-bg))}
-.gcm-bubble{position:absolute;display:inline-flex;align-items:center;justify-content:center;margin:0;padding:3px;border:0;border-radius:6px;background:transparent;color:var(--gcm-muted);opacity:.75;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;line-height:1}
+.gcm-bubble{position:absolute;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:0;min-height:0;margin:0;padding:3px;border:0;border-radius:6px;background:transparent;color:var(--gcm-muted);opacity:.75;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;line-height:1}
 .gcm-bubble svg{display:block;width:100%;height:100%}
 .gcm-bubble:hover,.gcm-bubble:focus-visible{opacity:1;color:var(--gcm-ink);background:color-mix(in srgb,var(--gcm-ink) 9%,transparent)}
 .gcm-bubble:focus-visible{outline:2px solid var(--gcm-accent);outline-offset:1px}
@@ -52,7 +52,7 @@
 .gcm-toggle{display:block;margin:8px 0 2px;padding:6px 4px;border:0;background:transparent;color:var(--gcm-accent);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 
 @media (pointer:coarse){
-  .gcm-bubble{padding:4px}
+  .gcm-bubble{padding:5px 1px}
   .gcm-input{font-size:16px}
   .gcm-icon{width:40px;height:40px;min-height:40px;padding:8px}
   .gcm-action{min-height:40px;padding:6px 8px}

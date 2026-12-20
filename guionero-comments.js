@@ -360,8 +360,9 @@
     const cs = getComputedStyle(script);
     const contentLeft = sr.left - pr.left + (parseFloat(cs.paddingLeft) || 0);
     const touch = window.matchMedia?.('(pointer: coarse)').matches;
-    const size = touch ? 30 : 24;
-    const x = Math.max(1, Math.round(contentLeft - size - (touch ? 2 : 8)));
+    // En el teléfono el margen de la hoja es angosto: el globito se pega al borde de la pantalla, como en la foto.
+    const w = touch ? 22 : 24, h = touch ? 30 : 24;
+    const x = Math.max(Math.round(1 - pr.left), Math.round(contentLeft - w - (touch ? 1 : 8)));
     const want = new Map();
     if (activeLine && !activeLine.isConnected) activeLine = null;
     for (const el of lineEls()) {
@@ -377,9 +378,9 @@
       b.__line = el;
       const r = el.getBoundingClientRect();
       const lh = parseFloat(getComputedStyle(el).lineHeight) || 24;
-      const y = Math.round(r.top - pr.top + Math.max(0, (Math.min(lh, r.height || lh) - size) / 2));
+      const y = Math.round(r.top - pr.top + (Math.min(lh, r.height || lh) - h) / 2);
       b.style.left = x + 'px'; b.style.top = y + 'px';
-      b.style.width = b.style.height = size + 'px';
+      b.style.width = w + 'px'; b.style.height = h + 'px';
       b.classList.toggle('has-comments', info.open > 0);
       b.classList.toggle('only-resolved', !info.open && info.total > 0);
       b.classList.toggle('is-open', el === panelLine);

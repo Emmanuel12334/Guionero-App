@@ -108,8 +108,9 @@ async function run(browserType, contextOptions, label, touch) {
     assert.ok(g.bubble, label + ': debe verse el globito en la línea ' + JSON.stringify(g));
     assert.equal(g.bubble.filled, false, label + ': sin comentarios el globito está vacío');
     assert.ok(g.bubble.right <= g.line.left + 1, label + ': el globito no debe tapar el texto ' + JSON.stringify(g));
-    assert.ok(g.bubble.left >= g.paper.left - 1, label + ': el globito debe quedar dentro de la hoja ' + JSON.stringify(g));
-    if (touch) assert.ok(g.bubble.width >= 28 && g.bubble.height >= 28, label + ': el globito debe poder tocarse con el dedo ' + JSON.stringify(g));
+    assert.ok(g.bubble.left >= -1 && (touch || g.bubble.left >= g.paper.left - 1), label + ': el globito debe verse entero ' + JSON.stringify(g));
+    if (touch) assert.ok(g.bubble.width >= 20 && g.bubble.height >= 28, label + ': el globito debe poder tocarse con el dedo ' + JSON.stringify(g));
+    assert.ok(Math.abs((g.bubble.top + g.bubble.bottom) / 2 - (g.line.top + 12)) <= 8, label + ': el globito está a la altura de la línea ' + JSON.stringify(g));
 
     // 2) Tocar el globito abre el panel con el cuadro para escribir.
     await press(page, page.locator('.gcm-bubble'), touch);
@@ -126,9 +127,9 @@ async function run(browserType, contextOptions, label, touch) {
     let list = await panelComments(page);
     assert.deepEqual(list.map(c => c.text), ['esta es la prueba', 'que tal', 'este se quita']);
     assert.equal(list[0].author, 'Tú');
+    await page.waitForFunction(() => document.querySelector('.gcm-bubble.has-comments .gcm-count')?.textContent === '3', null, { timeout:5000 });
     g = await geometry(page, OUTRO);
     assert.equal(g.bubble.filled, true, label + ': con comentarios el globito se rellena');
-    assert.equal(g.bubble.count, '3');
     await page.screenshot({ path:path.join(shots, slug + '-panel.png') });
 
     // 4) Responder.
@@ -156,6 +157,7 @@ async function run(browserType, contextOptions, label, touch) {
     // 7) Cerrar el panel: el globito sigue relleno con 1 abierto y el texto del guion no cambió.
     await press(page, page.locator('#scriptCommentPanel .gcm-close'), touch);
     await page.locator('#scriptCommentPanel').waitFor({ state:'detached', timeout:5000 });
+    await page.waitForFunction(() => document.querySelector('.gcm-bubble.has-comments .gcm-count')?.textContent === '', null, { timeout:5000 });
     g = await geometry(page, OUTRO);
     assert.equal(g.bubble?.filled, true, label + ': la línea con comentario abierto conserva el globito relleno');
     assert.equal(g.bubble.count, '', label + ': con uno abierto no se muestra número');
