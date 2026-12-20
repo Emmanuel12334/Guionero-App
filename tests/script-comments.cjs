@@ -179,6 +179,11 @@ async function run(browserType, contextOptions, label, touch) {
       window.GuioneroStudio.importState(model, { notifyCloud:false });
     });
     await page.waitForFunction(i => window.GuioneroComments.linesWithComments().join() === String(i), OUTRO + 2, { timeout:5000 });
+    // El globito se vuelve a colocar en el siguiente cuadro de animación.
+    await page.waitForFunction(i => {
+      const l = document.querySelectorAll('#script .script-line')[i].getBoundingClientRect();
+      return [...document.querySelectorAll('.gcm-bubble.has-comments')].some(b => { const r = b.getBoundingClientRect(); return r.top < l.bottom && r.bottom > l.top; });
+    }, OUTRO + 2, { timeout:5000 });
     g = await geometry(page, OUTRO + 2);
     assert.equal(g.bubble?.filled, true, label + ': tras volver a dibujar, el globito está junto a «Outro» ' + JSON.stringify(g));
 

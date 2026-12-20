@@ -610,12 +610,13 @@
     window.addEventListener('guionero-project-activated', scheduleLayout);
     document.fonts?.ready?.then(scheduleLayout).catch(() => {});
     // Ctrl+Alt+M (o ⌘+Alt+M): comentar la línea donde está el cursor.
+    // Se escucha antes que el editor, que maneja sus propios atajos con Ctrl.
     document.addEventListener('keydown', e => {
-      if ((e.ctrlKey || e.metaKey) && e.altKey && (e.key === 'm' || e.key === 'M' || e.code === 'KeyM')) {
+      if ((e.ctrlKey || e.metaKey) && e.altKey && !e.shiftKey && (e.code === 'KeyM' || e.key === 'm' || e.key === 'M')) {
         const line = lineOf(window.getSelection?.()?.anchorNode) || activeLine;
-        if (line) { e.preventDefault(); openPanel(line); }
+        if (line) { e.preventDefault(); e.stopPropagation(); openPanel(line); }
       }
-    });
+    }, true);
     scheduleLayout();
   }
 
