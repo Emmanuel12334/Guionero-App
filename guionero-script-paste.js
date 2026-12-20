@@ -367,29 +367,16 @@
     };
 
     // Acotación en su propia línea, debajo del nombre o en medio del diálogo.
-    const placeParen = (text, i) => {
+    const placeParen = (text) => {
       const sp = splitParenthetical(text);
       if (!sp.action) { out.push(block('PARENTHETICAL', '(' + sp.feeling + ')')); return; }
+      // La acción siempre va antes del nombre del personaje que habla, aunque el gesto
+      // aparezca en medio de lo que dice. El nombre nunca se repite.
       let c = out.length - 1;
-      while (c >= 0 && out[c].type === 'PARENTHETICAL') c--;
-      if (c >= 0 && out[c].type === 'CHARACTER') {
-        // Aún no habla: la acción va antes de su nombre.
-        out.splice(c, 0, block('ACTION', sp.action));
-        if (sp.feeling) out.push(block('PARENTHETICAL', '(' + sp.feeling + ')'));
-        return;
-      }
-      // En medio de lo que dice: la acción corta el diálogo y el nombre se repite.
-      let name = '';
-      for (let k = out.length - 1; k >= 0; k--) if (out[k].type === 'CHARACTER') { name = out[k].text; break; }
-      out.push(block('ACTION', sp.action));
-      const next = nextContent(i);
-      if (name && next && !next.gap && !isStructural(next.line) && !next.line.paren && !next.line.bracket) {
-        out.push(block('CHARACTER', name));
-        if (sp.feeling) out.push(block('PARENTHETICAL', '(' + sp.feeling + ')'));
-        awaiting = true; inDialogue = false;
-      } else {
-        awaiting = false; inDialogue = false;
-      }
+      while (c >= 0 && out[c].type !== 'CHARACTER') c--;
+      if (c >= 0) out.splice(c, 0, block('ACTION', sp.action));
+      else out.push(block('ACTION', sp.action));
+      if (sp.feeling) out.push(block('PARENTHETICAL', '(' + sp.feeling + ')'));
     };
 
     for (let i = 0; i < lines.length; i++) {
@@ -437,7 +424,7 @@
         const cueOk = cueHere && (cueHere.strong || allowWeak) && !(ownLineCue(info) && !nextContent(i));
         if (!cueOk) {
           if (info.paren || info.bracket || (info.wholeItalic && plain.split(/\s+/).length <= 8 && awaiting)) {
-            placeParen(plain, i);
+            placeParen(plain);
             continue;
           }
           if (!info.heading) {

@@ -218,11 +218,52 @@ expectBlocks('Parentética con gesto en un guion de cine', [
   'CHARACTER: PEDRO',
   'PARENTHETICAL: (triste)',
   'DIALOGUE: No hay nada que celebrar.',
-  'CHARACTER: ANA',
-  'DIALOGUE: Siempre hay algo.',
   'ACTION: Deja el vaso en la mesa.',
   'CHARACTER: ANA',
+  'DIALOGUE: Siempre hay algo.',
   'DIALOGUE: Aunque sea esto.'
+]);
+
+// Página modelo de Enma: el nombre nunca se repite por una acción, y las
+// parentéticas que ya son emociones se quedan como están.
+expectBlocks('Página modelo (Diane y Rufo)', [
+  'EXT. TERRAZA CASA DE RUFO – DÍA',
+  '',
+  'Diane, sentada en la terraza y vistiendo únicamente una camisa de Rufo, mira soñadora el paisaje urbano.',
+  '',
+  'RUFO (OFF)',
+  '¡¿Cariño?! ¡El desayuno!',
+  '',
+  'DIANE',
+  '(impactada)',
+  '¿Estás en serio?',
+  '',
+  'RUFO',
+  '(normal, como si nada)',
+  'Muy en serio.',
+  '',
+  'DIANE',
+  '(casi llorando)',
+  'Me encantaría decirte que sí, pero todavía... no puedo.',
+  '(se levanta, nerviosa)',
+  'Yo, yo...'
+].join('\n'), [
+  'SCENE: EXT. TERRAZA CASA DE RUFO – DÍA',
+  'ACTION: Diane, sentada en la terraza y vistiendo únicamente una camisa de Rufo, mira soñadora el paisaje urbano.',
+  'CHARACTER: RUFO (OFF)',
+  'DIALOGUE: ¡¿Cariño?! ¡El desayuno!',
+  'CHARACTER: DIANE',
+  'PARENTHETICAL: (impactada)',
+  'DIALOGUE: ¿Estás en serio?',
+  'CHARACTER: RUFO',
+  'PARENTHETICAL: (normal, como si nada)',
+  'DIALOGUE: Muy en serio.',
+  'ACTION: Se levanta.',
+  'CHARACTER: DIANE',
+  'PARENTHETICAL: (casi llorando)',
+  'DIALOGUE: Me encantaría decirte que sí, pero todavía... no puedo.',
+  'PARENTHETICAL: (nerviosa)',
+  'DIALOGUE: Yo, yo...'
 ]);
 
 expectBlocks('Parentética con gesto en formato NOMBRE: diálogo', [
