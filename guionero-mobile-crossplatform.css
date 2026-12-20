@@ -562,3 +562,18 @@ html body.guionero-mobile-device .android-paint-dock button > span:last-child {
     font-size: 8.5px;
   }
 }
+
+/* Final del guion (2026-12-20): debajo de la última línea hay papel en blanco justo para
+   subirla hasta arriba de la pantalla, y no fondo negro. guionero-mobile-crossplatform.js
+   calcula --guionero-script-end-room. Los números de página no salen del papel. */
+@media screen {
+  html body.guionero-mobile-device #paper::after {
+    content: "";
+    display: block;
+    height: var(--guionero-script-end-room, 0px);
+    pointer-events: none;
+  }
+  html body.guionero-mobile-device #scriptPageNumbers {
+    overflow: hidden;
+  }
+}

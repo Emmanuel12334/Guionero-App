@@ -9,6 +9,15 @@
 - Imprimir o guardar como PDF sigue saliendo en papel blanco con letra negra. Los menús, el teleprompter y la copia para el editor de video no cambian.
 - Prueba nueva `tests/script-dark-page.cjs` en computadora, Android (Pixel 7) e iPhone 13.
 
+## Final del guion en el teléfono — 2026-12-20
+
+- En el teléfono ya no se puede bajar hasta que el papel desaparece y solo queda fondo negro. Se baja hasta que la última línea queda arriba de la pantalla, sobre papel en blanco, y ahí se para.
+- La causa era el número de la última página: se colocaba a la altura de una página entera aunque el papel fuera más corto, y estiraba la zona por la que se baja. Ahora el número se queda dentro del papel y el papel en blanco del final no cuenta como otra página.
+- Con el teclado abierto, lo que se escribe sigue quedando por encima del teclado.
+- Tocar el papel en blanco del final pone el cursor al final de la última línea.
+- En la computadora no cambia nada.
+- Prueba nueva `tests/mobile-script-end-room.cjs` en Android (Pixel 7 y 360 px), iPhone 13 e iPhone SE, con el teclado abierto y cerrado, y en escritorio.
+
 ## Enter en una línea que se escribió y se borró — 2026-12-20
 
 - Si escribes en una línea y luego borras todo, Enter abre el cuadro de opciones (escena, personaje, acción…) igual que en una línea nueva. Antes, sobre todo en el iPhone, Enter no hacía nada.
