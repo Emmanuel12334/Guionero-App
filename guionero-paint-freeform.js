@@ -98,7 +98,7 @@
   const topRight = el('div', { class: 'pf-float pf-top-right' });
   const topPill = el('div', { class: 'pf-pill', role: 'toolbar', 'aria-label': 'Acciones del lienzo' });
   const undoBtn = iconButton('pfUndo', 'undo', 'Deshacer');
-  const shareBtn = iconButton('pfShare', 'share', 'Compartir o enviar a Node');
+  const shareBtn = iconButton('pfShare', 'share', 'Mandar a Node');
   const moreBtn = iconButton('pfMore', 'dots', 'Más opciones del lienzo');
   topPill.append(undoBtn, shareBtn, moreBtn);
   const doneBtn = iconButton('pfDone', 'check', 'Terminar de dibujar', 'pf-round pf-done');
@@ -247,7 +247,7 @@
       { sep: true },
       { icon: 'rename', label: 'Renombrar', action: () => { studio().openPaintBoard(b.id); press('paintRenameBoard'); renderGallery(); } },
       { icon: 'copy', label: 'Duplicar', action: () => { studio().openPaintBoard(b.id); press('paintDuplicateBoard'); renderGallery(); } },
-      { icon: 'node', label: 'Enviar a Node', action: () => { studio().openPaintBoard(b.id); press('paintSend'); } },
+      { icon: 'node', label: 'Mandar a Node', action: () => { studio().openPaintBoard(b.id); press('paintSend'); } },
       { sep: true },
       { icon: 'trash', label: 'Eliminar', danger: true, action: () => { studio().openPaintBoard(b.id); press('paintDeleteBoard'); renderGallery(); } }
     ], { header: b.name });
@@ -348,13 +348,10 @@
   });
   undoBtn.addEventListener('click', () => studio().undoPaintAction?.());
   shareBtn.addEventListener('click', () => {
-    const selected = studio().getSelectedPaintObject?.();
+    // Una sola opción (2026-12-20): el lienzo pasa a Node como nodo de imagen, que se conecta a un
+    // Merge o directo a una página. Exportar PNG y actualizar la copia están en «Más opciones».
     showMenu(shareBtn, [
-      { icon: 'node', label: 'Enviar lienzo a Node', id: 'pfSendBoard', action: () => press('paintSend') },
-      { icon: 'node', label: selected ? 'Enviar lo seleccionado a Node' : 'Enviar capa activa a Node', action: () => press(selected ? 'paintSendSelected' : 'paintSendLayer') },
-      { icon: 'refresh', label: 'Actualizar la copia en Node', action: () => press('paintUpdateNode') },
-      { sep: true },
-      { icon: 'download', label: 'Exportar imagen PNG', action: () => press('paintExport') }
+      { icon: 'node', label: 'Mandar a Node', id: 'pfSendBoard', action: () => press('paintSend') }
     ], { header: 'Compartir' });
   });
   moreBtn.addEventListener('click', () => {
@@ -370,6 +367,9 @@
       { icon: 'zoomIn', label: 'Acercar', action: () => press('paintZoomIn') },
       { icon: 'zoomOut', label: 'Alejar', action: () => press('paintZoomOut') },
       { icon: 'dotsGrid', label: dots ? 'Ocultar puntos' : 'Mostrar puntos', action: () => { pane.classList.toggle('pf-no-dots', dots); write(PREF + 'dots', dots ? '0' : '1'); } },
+      { sep: true },
+      { icon: 'refresh', label: 'Actualizar la copia en Node', action: () => press('paintUpdateNode') },
+      { icon: 'download', label: 'Exportar imagen PNG', action: () => press('paintExport') },
       { sep: true },
       { icon: 'eraserAll', label: 'Limpiar capa activa', action: () => press('paintClear') },
       { icon: 'trash', label: 'Eliminar lienzo', danger: true, action: () => {
@@ -630,7 +630,7 @@
     parts.push(barButton('back2', 'Enviar al fondo', () => press('paintObjectBack')));
     parts.push(barButton('copy', 'Duplicar', () => press('paintObjectDuplicate')));
     parts.push(barButton('trash', 'Eliminar', () => press('paintObjectDelete'), 'danger'));
-    parts.push(barButton('node', 'Enviar a Node', () => press('paintSendSelected'), 'pf-node'));
+    parts.push(barButton('node', 'Mandar a Node', () => press('paintSendSelected'), 'pf-node'));
     selectionBar.replaceChildren(...parts);
     selectionBar.hidden = false;
   }
