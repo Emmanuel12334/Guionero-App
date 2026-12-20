@@ -9,6 +9,7 @@
 - Cada comentario recuerda su línea; si el guion se vuelve a dibujar o se agregan líneas arriba, vuelve a la misma línea por su texto y su posición. Si la línea se borra, el comentario se muestra en la línea más cercana en vez de perderse.
 - Los colores siguen los de la hoja del editor, así que se ven igual de bien en la hoja blanca y en la oscura.
 - Archivos nuevos `guionero-comments.js` y `guionero-comments.css`; en `index.html` solo se cargan y se guarda el dato con el guion. Pruebas nuevas `tests/comments-unit.cjs` y `tests/script-comments.cjs` (computadora, Android, iPhone 13 e iPhone SE, con capturas), y un paso de comentarios en vivo en `tests/account-sync.cjs`.
+
 ## Enter en una línea que se escribió y se borró — 2026-12-20
 
 - Si escribes en una línea y luego borras todo, Enter abre el cuadro de opciones (escena, personaje, acción…) igual que en una línea nueva. Antes, sobre todo en el iPhone, Enter no hacía nada.
