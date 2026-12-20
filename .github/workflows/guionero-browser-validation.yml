@@ -67,6 +67,8 @@ jobs:
         run: node tests/writing-aids.cjs
       - name: Run Script Enter desktop, Android and iPhone tests
         run: node tests/script-enter-flow.cjs
+      - name: Run empty lines without hint text tests (desktop, Android, iPhone)
+        run: node tests/empty-line-hint.cjs
       - name: Run Script format conversion desktop, Android and iPhone tests
         run: node tests/script-format-autonomy.cjs
       - name: Run Script paste keeps bold and shading tests

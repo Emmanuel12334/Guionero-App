@@ -91,7 +91,8 @@
   .script { padding:76px 12.4% 86px; min-height:1122px; outline:none; caret-color:var(--accent); }
   /* Un solo documento editable: sus párrafos conservan el formato de guion sin ser campos separados. */
   .script-line { display:block; outline:none; color:var(--ink); min-height:24px; line-height:1.65; font-family: "Courier New", Courier, monospace; font-size:14px; overflow-wrap:anywhere; white-space:pre-wrap; border-radius:2px; position:relative; }
-  .script-line:empty::before, .script-line:has(> br:only-child)::before { content:attr(data-placeholder); color:var(--muted); opacity:.47; pointer-events:none; }
+  /* La ayuda gris solo aparece en un guion nuevo y vacío; las líneas vacías dentro de un guion se ven en blanco. */
+  .script-line:only-child:empty::before, .script-line:only-child:has(> br:only-child)::before { content:attr(data-placeholder); color:var(--muted); opacity:.47; pointer-events:none; }
   .script:focus .script-line[data-active="true"] { box-shadow:inset 2px 0 0 color-mix(in srgb, var(--accent) 30%, transparent); }
   .script-line[data-type="SCENE"] { text-transform:uppercase; font-weight:700; margin:0 0 14px; }
   .script-line[data-type="ACTION"] { margin:0 0 11px; }
@@ -262,7 +263,7 @@
 .node-context-picker button:hover{border-color:var(--accent);background:var(--accent-soft);}
 .node-page-editor{flex:1;min-height:220px;overflow:auto;padding:12px 14px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px;font-family:Courier New,monospace;font-size:13px;line-height:1.55;outline:none;}
 .node-page-editor .script-line{min-height:1.45em;white-space:pre-wrap;overflow-wrap:anywhere;}
-.node-page-editor .script-line:empty::before{content:attr(data-placeholder);color:var(--muted);opacity:.5;pointer-events:none;}
+.node-page-editor .script-line:only-child:empty::before{content:attr(data-placeholder);color:var(--muted);opacity:.5;pointer-events:none;}
 .node-page-editor .script-line[data-type="CHARACTER"]{width:75%;margin:18px auto 0;text-align:center;font-weight:700;text-transform:uppercase;}
 .node-page-editor .script-line[data-type="DIALOGUE"]{width:86%;margin:0 auto 12px;}
 .node-page-editor .script-line[data-type="SCENE"],.node-page-editor .script-line[data-type="TRANSITION"],.node-page-editor .script-line[data-type="INTRO"]{font-weight:700;text-transform:uppercase;}
@@ -287,7 +288,7 @@
 .node-port{width:15px;height:15px;padding:0;cursor:crosshair;box-shadow:0 0 0 1px var(--panel);touch-action:manipulation}.port-in{left:-8px;top:40px;background:#e7b928}.port-in2{left:-8px;top:72px;background:#e7b928}.port-out{right:-8px;top:40px;background:#27a86a}.port-image{left:-8px;top:69px;background:#3b82f6}.port-visual-out{right:-8px;top:73px;background:#3b82f6}.node-port.port-pending{outline:3px solid var(--accent);outline-offset:3px;transform:scale(1.2)}.note-node.selected{outline:2px solid var(--accent);outline-offset:1px}.note-inspector{z-index:8;flex-shrink:0}.inspector-content textarea{box-sizing:border-box;resize:vertical;min-height:280px}.inspector-content button{margin-top:10px;width:100%}
 .script-visual-reference{display:block;position:static;float:none;clear:both;box-sizing:border-box;break-inside:avoid;page-break-inside:avoid;content-visibility:visible;margin:18px auto 24px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);width:min(100%,700px);max-width:100%;font-family:Arial,sans-serif;contain:layout style}.script-visual-reference>figcaption{font:800 10px system-ui;color:var(--muted);letter-spacing:.8px;margin-bottom:8px}.script-visual-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;min-width:0}.script-visual-card{margin:0;max-width:100%;min-width:0;font:11px system-ui;color:var(--muted);break-inside:avoid;page-break-inside:avoid}.script-visual-card img{display:block;width:auto;height:auto;max-width:min(100%,680px);max-height:min(60vh,560px);object-fit:contain;background:var(--app);border:1px solid var(--line);border-radius:5px}.script-visual-card figcaption{margin-top:4px;overflow-wrap:anywhere}.script-visual-reference[contenteditable="false"]{user-select:none;cursor:default}
 .paint-workarea{position:relative;overflow:hidden;flex:1;min-height:0;background-color:var(--app);background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:24px 24px;touch-action:none;cursor:grab}.paint-world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}.paint-board{position:relative;box-sizing:border-box;width:2400px;height:1600px;margin:0;background:var(--paper);box-shadow:var(--shadow);background-image:linear-gradient(0deg,transparent 24px,var(--line) 25px),linear-gradient(90deg,transparent 24px,var(--line) 25px);background-size:25px 25px;touch-action:none}.paint-board canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}.paint-board-name{z-index:2}.paint-toolbar{position:relative;z-index:4}.paint-toolbar select{max-width:170px}
-.script-line:empty::before,.script-line:has(> br:only-child)::before{content:attr(data-placeholder);color:var(--muted);opacity:.47;pointer-events:none}.script-line:not(:empty)::before{content:none!important}.script-visual-reference img{pointer-events:none}
+.script-line:only-child:empty::before,.script-line:only-child:has(> br:only-child)::before{content:attr(data-placeholder);color:var(--muted);opacity:.47;pointer-events:none}.script-line:not(:empty)::before{content:none!important}.script-visual-reference img{pointer-events:none}
 @media(max-width:650px){.note-toolbar{gap:5px}.node-add-menu{right:6px}.note-inspector{position:absolute}.paint-toolbar{gap:5px}.paint-toolbar select{max-width:125px}.paint-board{width:2400px;height:1600px}.note-node{width:220px}.note-node.image-node{width:180px!important}}
 @media print{.script-visual-reference{break-inside:avoid;background:#fff!important;border-color:#ccc!important}.script-visual-reference>figcaption,.script-visual-card figcaption{color:#333!important}}
 
@@ -498,9 +499,9 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
 @media(max-width:650px){.guionero-overlay{padding:8px}.guionero-dialog{max-height:calc(100dvh - 16px);border-radius:11px}.guionero-dialog-header{padding:12px 13px}.guionero-dialog-body{padding:12px}.guionero-dialog-title{font-size:16px}.guionero-structure-list,.guionero-settings-sections{grid-template-columns:1fr}.guionero-structure-card{min-height:auto;padding:12px}.guionero-dialog-footer{padding:10px 12px}.guionero-structure-detail h3{font-size:18px}}
 </style>
 
-<link rel="stylesheet" href="./guionero-mobile-crossplatform.css">
-<link rel="stylesheet" href="./guionero-paint-freeform.css">
-<link rel="stylesheet" href="./guionero-production.css" id="guioneroProductionStyles">
+<link rel="stylesheet" href="./guionero-mobile-crossplatform.css?v=20261220b">
+<link rel="stylesheet" href="./guionero-paint-freeform.css?v=20261220b">
+<link rel="stylesheet" href="./guionero-production.css?v=20261220b" id="guioneroProductionStyles">
 </head>
 <body data-theme="light">
 <script id="guionero-android-capability-detection">
@@ -3953,14 +3954,15 @@ body.android-device #paintToolbar {scrollbar-width:thin}
   #script .script-line[data-type="PARENTHETICAL"]{width:72%;margin:0 0 2px 8%;text-align:left}
 }
 </style>
-<script src="./guionero-script-paste.js" defer></script>
-<script src="./guionero-writing-aids.js" defer></script>
-<script src="./guionero-mobile-crossplatform.js" defer></script>
-<script src="./guionero-paint-freeform.js" defer></script>
-<script src="./guionero-config.js" defer></script>
-<script src="./guionero-google-drive.js" defer></script>
-<script src="./guionero-account.js" defer></script>
-<script src="./guionero-production.js" defer></script>
-<script src="./guionero-editor-copy.js" defer></script>
+<!-- ?v= evita que el navegador use una copia vieja de estos archivos: cámbialo cuando cambien. -->
+<script src="./guionero-script-paste.js?v=20261220b" defer></script>
+<script src="./guionero-writing-aids.js?v=20261220b" defer></script>
+<script src="./guionero-mobile-crossplatform.js?v=20261220b" defer></script>
+<script src="./guionero-paint-freeform.js?v=20261220b" defer></script>
+<script src="./guionero-config.js?v=20261220b" defer></script>
+<script src="./guionero-google-drive.js?v=20261220b" defer></script>
+<script src="./guionero-account.js?v=20261220b" defer></script>
+<script src="./guionero-production.js?v=20261220b" defer></script>
+<script src="./guionero-editor-copy.js?v=20261220b" defer></script>
 </body>
 </html>
