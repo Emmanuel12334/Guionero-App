@@ -64,7 +64,7 @@ async function run(browserType, options, label, { touch, dragKind }) {
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text().slice(0, 200)); });
   page.on('dialog', d => d.accept());
   const slug = label.toLowerCase().replace(/\s+/g, '-');
-  const shot = name => page.screenshot({ path: path.join(shots, slug + '-' + name + '.png') }).catch(() => {});
+  const shot = async (name, show) => { await page.screenshot({ path: path.join(shots, slug + '-' + name + '.png') }).catch(() => {}); if (show) { const b = await page.screenshot({ type: 'jpeg', quality: 50 }).catch(() => null); if (b) console.log('SHOT ' + slug + '-' + name + ' ' + b.toString('base64')); } };
   const diag = (what, value) => console.log('DIAG ' + label + ' · ' + what + ': ' + (typeof value === 'string' ? value : JSON.stringify(value)));
   const step = async (name, fn) => { try { await fn(); } catch (e) { diag('FALLO ' + name, e.message.split('\n')[0]); await shot('fallo-' + name.replace(/\s+/g, '-')); } };
   try {
@@ -114,7 +114,7 @@ async function run(browserType, options, label, { touch, dragKind }) {
       await page.waitForTimeout(400);
       const stLater = await page.evaluate(id => window.GuioneroStudio.exportState().boards.find(x => x.id === id).layers[0].data, drawnId);
       diag('capa del lienzo 0.4 s después', await inkOf(page, stLater));
-      await shot('3-node-tras-galeria');
+      await shot('3-node-tras-galeria', true);
     });
 
     await step('enviar con compartir', async () => {
@@ -141,6 +141,22 @@ async function run(browserType, options, label, { touch, dragKind }) {
       await shot('4-node-tras-compartir');
     });
 
+    await step('lienzo vacío no crea nodo', async () => {
+      await page.locator('#tabPaint').click();
+      await page.waitForTimeout(300);
+      if (!(await page.locator('#pfGallery').isVisible())) { await tap(page, page.locator('#pfBack'), touch); await page.locator('#pfGallery').waitFor({ state: 'visible' }); }
+      await tap(page, page.locator('#pfGalleryNew'), touch);
+      await page.locator('#pfDraw').waitFor({ state: 'visible' });
+      const before = await page.evaluate(() => window.GuioneroStudio.exportState().images.length);
+      await tap(page, page.locator('#pfShare'), touch);
+      await page.locator('#pfMenu').waitFor({ state: 'visible' });
+      await tap(page, page.locator('#pfSendBoard'), touch);
+      await page.waitForTimeout(800);
+      diag('enviar lienzo vacío', { before, after: await page.evaluate(() => window.GuioneroStudio.exportState().images.length), toast: await page.locator('#toast').textContent().catch(() => '') });
+      await page.locator('#tabNote').click();
+      await page.waitForTimeout(300);
+    });
+
     await step('conectar imagen a página', async () => {
       await page.evaluate(() => { document.getElementById('noteArrangePages').click(); document.getElementById('noteFit').click(); });
       const content = page.locator('#noteToolbarContent');
@@ -159,7 +175,7 @@ async function run(browserType, options, label, { touch, dragKind }) {
       diag('conexión creada con toques', ok);
       diag('pie del nodo de imagen', await page.locator(`.note-node[data-node-id="${ids.image}"] .node-foot`).textContent());
       diag('pie de la página', await page.locator(`.note-node[data-node-id="${ids.page}"] .node-foot`).textContent());
-      await shot('6-conectado');
+      await shot('6-conectado', true);
       // Alineación de líneas con sus puntos.
       const align = await page.evaluate(() => {
         const s = window.GuioneroStudio.exportState(), world = document.getElementById('noteWorld'), wr = document.getElementById('noteCanvasWrap').getBoundingClientRect();
@@ -177,7 +193,7 @@ async function run(browserType, options, label, { touch, dragKind }) {
       const ref = await page.evaluate(() => { const g = document.querySelector('#script .script-visual-reference'); if (!g) return { missing: true }; const img = g.querySelector('img'); const r = img?.getBoundingClientRect(); return { caption: g.querySelector('figcaption')?.textContent, img: img && { natural: [img.naturalWidth, img.naturalHeight], shown: [Math.round(r.width), Math.round(r.height)] } }; });
       diag('referencia visual en Script', ref);
       await page.locator('#script .script-visual-reference').first().scrollIntoViewIfNeeded().catch(() => {});
-      await shot('7-script');
+      await shot('7-script', true);
       await page.locator('#tabNote').click();
       await page.waitForTimeout(300);
     });
@@ -205,7 +221,7 @@ async function run(browserType, options, label, { touch, dragKind }) {
         diag('título del inspector', await page.locator('#inspectorTitle').textContent());
         const buttons = await page.locator('#inspectorContent button').allTextContents();
         diag('botones del inspector de imagen', buttons.map(t => t.trim()).filter(Boolean).slice(0, 20));
-        await shot('9-inspector-imagen');
+        await shot('9-inspector-imagen', true);
         await page.locator('#inspectorClose').click().catch(() => {});
       }
     });
@@ -222,6 +238,7 @@ async function run(browserType, options, label, { touch, dragKind }) {
       diag('merge creado', { mode: merge?.mode });
       await page.evaluate(() => { document.getElementById('noteArrangePages').click(); document.getElementById('noteFit').click(); });
       await page.waitForTimeout(200);
+      diag('puertos del merge a la vista', await page.evaluate(m => [...document.querySelectorAll('.node-port')].filter(b => b.dataset.nodeId === m).map(b => { const r = b.getBoundingClientRect(), w = document.getElementById('noteCanvasWrap').getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return b.dataset.port + ':' + (r.top >= w.top && r.bottom <= w.bottom && r.left >= w.left && r.right <= w.right) + ':' + (hit === b); }), merge.id));
       const press = async (id, port) => { const l = page.locator(`.node-port[data-node-id="${id}"][data-port="${port}"]`); await l.scrollIntoViewIfNeeded().catch(() => {}); await tap(page, l, touch); await page.waitForTimeout(120); };
       await press(ids.images[0], 'visual-out'); await press(merge.id, 'image-in-1');
       await press(ids.images[ids.images.length - 1], 'visual-out'); await press(merge.id, 'image-in-2');
