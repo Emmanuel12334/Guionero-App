@@ -493,9 +493,9 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
 @media(max-width:650px){.guionero-overlay{padding:8px}.guionero-dialog{max-height:calc(100dvh - 16px);border-radius:11px}.guionero-dialog-header{padding:12px 13px}.guionero-dialog-body{padding:12px}.guionero-dialog-title{font-size:16px}.guionero-structure-list,.guionero-settings-sections{grid-template-columns:1fr}.guionero-structure-card{min-height:auto;padding:12px}.guionero-dialog-footer{padding:10px 12px}.guionero-structure-detail h3{font-size:18px}}
 </style>
 
-<link rel="stylesheet" href="./guionero-mobile-crossplatform.css">
-<link rel="stylesheet" href="./guionero-paint-freeform.css">
-<link rel="stylesheet" href="./guionero-production.css" id="guioneroProductionStyles">
+<link rel="stylesheet" href="./guionero-mobile-crossplatform.css?v=20261220b">
+<link rel="stylesheet" href="./guionero-paint-freeform.css?v=20261220b">
+<link rel="stylesheet" href="./guionero-production.css?v=20261220b" id="guioneroProductionStyles">
 </head>
 <body data-theme="light">
 <script id="guionero-android-capability-detection">
@@ -3916,14 +3916,15 @@ body.android-device #paintToolbar {scrollbar-width:thin}
   #script .script-line[data-type="PARENTHETICAL"]{width:72%;margin:0 0 2px 8%;text-align:left}
 }
 </style>
-<script src="./guionero-script-paste.js" defer></script>
-<script src="./guionero-writing-aids.js" defer></script>
-<script src="./guionero-mobile-crossplatform.js" defer></script>
-<script src="./guionero-paint-freeform.js" defer></script>
-<script src="./guionero-config.js" defer></script>
-<script src="./guionero-google-drive.js" defer></script>
-<script src="./guionero-account.js" defer></script>
-<script src="./guionero-production.js" defer></script>
-<script src="./guionero-editor-copy.js" defer></script>
+<!-- ?v= evita que el navegador use una copia vieja de estos archivos: cámbialo cuando cambien. -->
+<script src="./guionero-script-paste.js?v=20261220b" defer></script>
+<script src="./guionero-writing-aids.js?v=20261220b" defer></script>
+<script src="./guionero-mobile-crossplatform.js?v=20261220b" defer></script>
+<script src="./guionero-paint-freeform.js?v=20261220b" defer></script>
+<script src="./guionero-config.js?v=20261220b" defer></script>
+<script src="./guionero-google-drive.js?v=20261220b" defer></script>
+<script src="./guionero-account.js?v=20261220b" defer></script>
+<script src="./guionero-production.js?v=20261220b" defer></script>
+<script src="./guionero-editor-copy.js?v=20261220b" defer></script>
 </body>
 </html>
