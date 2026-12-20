@@ -131,7 +131,22 @@ async function runDevice(label, browserType, contextOptions) {
     for (const ink of print.inks) assert.equal(ink, 'rgb(0, 0, 0)', label + ': al imprimir la letra debe ser negra');
     await page.emulateMedia({ media:'screen' });
 
-    // 6) Configuración muestra los colores nuevos.
+    // 6) En Configuración se puede elegir el color de la hoja que uno prefiera, y se queda guardado.
+    await page.evaluate(() => document.getElementById('guioneroSettingsBtn').click());
+    await page.locator('#prefScriptBg').waitFor({ state:'visible', timeout:5000 });
+    const shown = await page.evaluate(() => ({ bg:document.getElementById('prefScriptBg').value, ink:document.getElementById('prefScriptText').value }));
+    assert.deepEqual(shown, { bg:'#2c3b48', ink:'#ffffff' }, label + ': Configuración muestra el fondo y la letra de la hoja');
+    const pick = value => page.evaluate(v => { const input = document.getElementById('prefScriptBg'); input.value = v; input.dispatchEvent(new Event('input', { bubbles:true })); }, value);
+    await pick('#1e3a2f');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('paper')).backgroundColor), 'rgb(30, 58, 47)', label + ': el fondo elegido en Configuración se aplica');
+    await pick('#fff4e6');
+    const light = await page.evaluate(() => ({ bg:getComputedStyle(document.getElementById('paper')).backgroundColor, ink:getComputedStyle(document.querySelector('#script .script-line')).color }));
+    assert.equal(light.bg, 'rgb(255, 244, 230)');
+    assert.notEqual(light.ink, WHITE, label + ': con un fondo claro la letra cambia sola para poder leerse');
+    await page.evaluate(() => document.getElementById('guioneroSettingsClose').click());
+    await page.reload({ waitUntil:'domcontentloaded' });
+    await page.waitForFunction(() => !!window.GuioneroStudio && window.GuioneroStudioBooting !== true, null, { timeout:20000 });
+    assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('paper')).backgroundColor), 'rgb(255, 244, 230)', label + ': el color elegido se queda al volver a abrir');
     assert.deepEqual(errors, [], label + ': errores de JavaScript: ' + errors.join(' | '));
     await context.close();
 

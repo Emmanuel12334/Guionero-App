@@ -437,7 +437,7 @@ body.project-management-active .project-management-dock{display:flex}
 #script .script-line{color:var(--guionero-script-ink,var(--ink))}
 /* La hoja sigue el color elegido para el editor: raya entre páginas, cursor, línea activa y texto guía se ven también sobre fondo oscuro. Solo colores; el formato no cambia. */
 #paper{color:var(--guionero-script-ink,var(--ink));border-color:color-mix(in srgb,var(--guionero-script-ink,var(--ink)) 14%,var(--guionero-script-bg,var(--paper)));background-image:linear-gradient(to bottom,transparent calc(100% - 1px),color-mix(in srgb,var(--guionero-script-ink,var(--ink)) 18%,var(--guionero-script-bg,var(--paper))) calc(100% - 1px))}
-#script,body.android-device #script{caret-color:var(--guionero-script-ink,var(--ink))}
+#script,html body.android-device #script{caret-color:var(--guionero-script-ink,var(--ink))}
 #script .script-line:empty::before,#script .script-line:has(> br:only-child)::before{color:var(--guionero-script-ink,var(--ink));opacity:.45}
 /* Línea donde escribes: un azul un poco más claro que la hoja, como en la foto de referencia (#31465b sobre #2c3b48). */
 #script:focus .script-line[data-active="true"]{box-shadow:none;background-color:color-mix(in srgb,#4a7ab0 18%,var(--guionero-script-bg,var(--paper)))}
