@@ -1,10 +1,12 @@
 # Registro de cambios
 
-## Sin la × junto a los números de página — 2026-12-20
+## Sin la × junto a los números de página, y sin pantalla oscura al final — 2026-12-20
 
 - Junto al número de cada hoja del Script ya no aparece el botón × para borrar esa página: era grande y estorbaba, sobre todo en el teléfono.
 - Una página se sigue pudiendo borrar desde Node: abre la página y pulsa «Eliminar página».
-- `tests/script-page-layout.cjs` comprueba que junto a los números no hay botones.
+- En el iPhone, al deslizar hasta el final de la última hoja, la pantalla parpadeaba y se quedaba oscura. Para repartir las hojas, Guionero quitaba todos los márgenes de cambio de hoja y los volvía a poner, aunque nada hubiera cambiado. Ahora mide sin tocar nada, calcula dónde cae cada línea y solo cambia los márgenes que de verdad cambian. Si no escribiste nada, la página no se toca.
+- La pantalla solo sigue a la línea donde escribes cuando esa línea pasa a la hoja siguiente, no cada vez que se reparten las hojas.
+- `tests/script-page-layout.cjs` comprueba que junto a los números no hay botones, que repartir las hojas sin cambios no toca la página, y que al escribir y al borrar las líneas quedan en la hoja correcta.
 
 ## Al bajar al final de la última hoja, Guionero ya no te sube solo — 2026-12-20
 

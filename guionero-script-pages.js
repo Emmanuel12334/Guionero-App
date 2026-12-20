@@ -50,21 +50,9 @@
     return layer;
   }
 
-  // Margen que se le quitó a una línea empujada, para volver a medir desde cero.
-  function clearPushes(script) {
-    for (const el of script.querySelectorAll(':scope > .script-line[data-page-push]')) {
-      el.style.marginTop = el.dataset.pagePushOriginal || '';
-      if (!el.getAttribute('style')) el.removeAttribute('style');
-      delete el.dataset.pagePush;
-      delete el.dataset.pagePushOriginal;
-    }
-  }
 
-  function previousBlock(el) {
-    let p = el.previousElementSibling;
-    while (p && !(p.classList.contains('script-line') || p.classList.contains('script-visual-reference'))) p = p.previousElementSibling;
-    return p;
-  }
+
+
 
   function canRun(paper, script) {
     if (!paper || !script) return false;
@@ -73,121 +61,157 @@
     return r.width > 0 && r.height > 0 && script.getBoundingClientRect().width > 0;
   }
 
-  // Nombre del personaje que está hablando en la línea `index` (el más cercano hacia atrás).
-  function speakerBefore(lines, index) {
-    for (let i = index - 1; i >= 0; i--) {
-      const t = lineType(lines[i]);
-      if (t === 'CHARACTER') return lines[i];
-      if (t !== 'DIALOGUE' && t !== 'PARENTHETICAL') return null;
-    }
-    return null;
+
+
+  // Clave de lo que decide el espacio natural antes de una línea: si cambia (otro tipo de línea,
+  // otro tamaño de letra), el espacio guardado ya no vale.
+  function gapKey(el, prevEl) {
+    return lineType(el) + '|' + (prevEl ? (prevEl.classList.contains('script-line') ? lineType(prevEl) : 'VISUAL') : '') + '|' + getComputedStyle(el).fontSize;
   }
 
+  function unpush(el) {
+    el.style.marginTop = el.dataset.pagePushOriginal || '';
+    if (!el.getAttribute('style')) el.removeAttribute('style');
+    delete el.dataset.pagePush;
+    delete el.dataset.pagePushOriginal;
+    delete el.dataset.pageNaturalGap;
+    delete el.dataset.pageNaturalKey;
+  }
+
+  /* Se mide todo una sola vez, sin tocar nada, y se calcula en números dónde caería cada línea.
+     Solo se cambia el margen de las líneas cuyo cambio de hoja es distinto del que ya tienen.
+     Si nada cambió, no se toca la página: así deslizar hasta el final no hace parpadear ni
+     mueve la pantalla (antes se quitaban todos los márgenes para medir, el guion se acortaba un
+     instante y el iPhone se quedaba con la pantalla en negro o te subía). */
   function layout() {
     const paper = $('paper'), script = $('script');
     if (running || !canRun(paper, script)) return false;
     running = true;
-    // Para medir se quitan un momento los márgenes de cambio de hoja y el guion se acorta: si
-    // estabas al final, el navegador te subía y te dejaba arriba de la última hoja. Se guarda
-    // dónde estabas y se vuelve ahí al terminar.
     const scroller = $('workspace');
     const keepScroll = scroller ? scroller.scrollTop : 0;
     const restoreScroll = () => { if (scroller && Math.abs(scroller.scrollTop - keepScroll) > 0.5) scroller.scrollTop = keepScroll; };
     try {
       const H = pageHeight(paper);
-      const gap = cssPx(paper, '--guionero-page-gap', 0);
+      const gapPx = cssPx(paper, '--guionero-page-gap', 0);
       const top = cssPx(paper, '--guionero-page-top', 0);
       const bottom = cssPx(paper, '--guionero-page-bottom', 0);
-      clearPushes(script);
       const layer = labelLayer(paper);
+      const blocks = [...script.children].filter(el => el.classList?.contains('script-line') || el.classList?.contains('script-visual-reference'));
+      if (!(H > 300) || !blocks.length || gapPx + top + bottom >= H / 2) {
+        for (const el of script.querySelectorAll(':scope > .script-line[data-page-push]')) unpush(el);
+        if (layer.childElementCount) layer.replaceChildren();
+        restoreScroll();
+        return false;
+      }
+      const pr = paper.getBoundingClientRect();
+      const y0 = pr.top + paper.clientTop;
+      const n = blocks.length;
+      const isLine = blocks.map(el => el.classList.contains('script-line'));
+      const rects = blocks.map(el => el.getBoundingClientRect());
+      const h = rects.map(r => r.height);
+      const natural = new Array(n).fill(0);
+      let stale = false;
+      for (let k = 0; k < n; k++) {
+        const current = k ? rects[k].top - rects[k - 1].bottom : 0;
+        const el = blocks[k];
+        if (isLine[k] && el.dataset.pagePush) {
+          const saved = parseFloat(el.dataset.pageNaturalGap);
+          if (Number.isFinite(saved) && el.dataset.pageNaturalKey === gapKey(el, blocks[k - 1])) natural[k] = saved;
+          else { unpush(el); stale = true; }
+        } else natural[k] = current;
+      }
+      // Una línea cambió de tipo o de letra: se le quita el margen y se vuelve a medir enseguida.
+      if (stale) { restoreScroll(); schedule(0); return false; }
+
+      const contentBottom = band => (band + 1) * H - gapPx - bottom;
+      const contentTop = band => band * H + top;
+      const used = natural.slice();
+      const pushed = new Array(n).fill(false);
+      const tops = new Array(n), bottoms = new Array(n);
+      const place = from => {
+        for (let k = from; k < n; k++) {
+          tops[k] = k ? bottoms[k - 1] + used[k] : rects[0].top - y0;
+          bottoms[k] = tops[k] + h[k];
+        }
+      };
+      place(0);
+      const bandOf = k => Math.max(0, Math.floor(tops[k] / H));
+      const onPage = (k, band) => k >= 0 && bandOf(k) === band;
+      const atPageTop = (k, band) => band > 0 && tops[k] <= contentTop(band) + 1;
+      const type = k => (k >= 0 && isLine[k]) ? lineType(blocks[k]) : '';
       const labels = [];
-      const lines = [...script.children].filter(el => el.classList?.contains('script-line'));
-      if (!(H > 300) || !lines.length || gap + top + bottom >= H / 2) { layer.replaceChildren(); return false; }
+
+      let i = 0, guard = 0;
+      while (i < n && guard++ < 20000) {
+        if (!isLine[i] || !(h[i] > 0) || i === 0) { i++; continue; }
+        const y = tops[i], yEnd = bottoms[i];
+        const band = bandOf(i);
+        let dest;
+        if (band > 0 && y < contentTop(band) - 0.5) dest = band;
+        else if (yEnd > contentBottom(band) + 0.5) {
+          if (band > 0 && y <= contentTop(band) + 1) { i++; continue; } // más alta que una hoja entera
+          dest = band + 1;
+        } else { i++; continue; }
+        const above = dest - 1;
+        const t = type(i), pt = type(i - 1);
+        let target = i, toY = contentTop(dest), split = null;
+        if ((t === 'DIALOGUE' || t === 'PARENTHETICAL') && pt === 'DIALOGUE' && onPage(i - 1, above)) {
+          // El personaje sigue hablando en la hoja siguiente: (MORE) y NOMBRE (CONT'D).
+          let s = i - 1;
+          while (s >= 0 && (type(s) === 'DIALOGUE' || type(s) === 'PARENTHETICAL')) s--;
+          if (type(s) === 'CHARACTER') split = { speaker:s, last:i - 1, dest };
+        } else if ((t === 'DIALOGUE' || t === 'PARENTHETICAL') && (pt === 'CHARACTER' || pt === 'PARENTHETICAL')) {
+          // El nombre (y su paréntesis) bajan con el diálogo.
+          let j = i - 1;
+          while (j > 0 && type(j) === 'PARENTHETICAL') j--;
+          if (type(j) === 'CHARACTER' && onPage(j, above) && !atPageTop(j, above)) target = j;
+        } else if ((pt === 'SCENE' || pt === 'CHARACTER') && onPage(i - 1, above) && !atPageTop(i - 1, above)) {
+          // La escena (o un nombre) no se queda sola al final de la hoja.
+          target = i - 1;
+        }
+        if (!split) {
+          // Una escena justo antes de lo que baja también baja.
+          let k = target - 1;
+          while (k > 0 && type(k) === 'SCENE' && onPage(k, above) && !atPageTop(k, above)) { target = k; k--; }
+        }
+        if (target <= 0) { i++; continue; }
+        if (split) toY += parseFloat(getComputedStyle(blocks[split.speaker]).lineHeight) || h[i];
+        used[target] = Math.max(natural[target], toY - bottoms[target - 1]);
+        pushed[target] = true;
+        if (split) labels.push(split);
+        place(target);
+        i = target + 1;
+      }
+
+      // Solo se escriben los márgenes que cambian.
       const sel = window.getSelection();
       const caretLine = sel?.rangeCount ? (sel.anchorNode?.nodeType === 1 ? sel.anchorNode : sel.anchorNode?.parentElement)?.closest?.('#script > .script-line') : null;
       let caretPushed = false;
-
-      const origin = () => { const r = paper.getBoundingClientRect(); return r.top + paper.clientTop; };
-      const contentBottom = band => (band + 1) * H - gap - bottom;
-      const contentTop = band => band * H + top;
-      const onPage = (el, band, y0) => { const r = el.getBoundingClientRect(); return Math.floor((r.top - y0) / H) === band; };
-      const atPageTop = (el, band, y0) => el.getBoundingClientRect().top - y0 <= (band === 0 ? -Infinity : contentTop(band) + 1);
-
-      function push(target, toY, y0) {
-        const prev = previousBlock(target);
-        if (!prev) return false;
-        const prevBottom = prev.getBoundingClientRect().bottom - y0;
-        const margin = Math.max(0, Math.round((toY - prevBottom) * 100) / 100);
-        target.dataset.pagePushOriginal = target.style.marginTop || '';
-        target.dataset.pagePush = '1';
-        target.style.marginTop = margin + 'px';
-        if (target === caretLine) caretPushed = true;
-        return true;
-      }
-
-      let start = 0, guard = 0;
-      outer: while (start < lines.length && guard++ < 4000) {
-        const y0 = origin();
-        for (let i = start; i < lines.length; i++) {
-          const el = lines[i];
-          const r = el.getBoundingClientRect();
-          if (!(r.height > 0)) continue;
-          const y = r.top - y0, yEnd = r.bottom - y0;
-          const band = Math.max(0, Math.floor(y / H));
-          // dest: hoja donde tiene que empezar la línea. Si empieza en el margen de arriba de una
-          // hoja (por los espacios entre partes), baja al texto de esa hoja; si no cabe en lo que
-          // queda de su hoja, pasa a la siguiente.
-          let dest;
-          if (band > 0 && y < contentTop(band) - 0.5) dest = band;
-          else if (yEnd > contentBottom(band) + 0.5) {
-            if (band > 0 && y <= contentTop(band) + 1) continue; // más alta que una hoja entera
-            dest = band + 1;
-          } else continue;
-          const above = dest - 1; // hoja donde se quedaría lo anterior
-          const type = lineType(el);
-          const prev = lines[i - 1];
-          const prevType = lineType(prev);
-          let target = el, toY = contentTop(dest), split = null;
-          if ((type === 'DIALOGUE' || type === 'PARENTHETICAL') && prevType === 'DIALOGUE' && prev && onPage(prev, above, y0)) {
-            // El personaje sigue hablando en la hoja siguiente: (MORE) y NOMBRE (CONT'D).
-            const speaker = speakerBefore(lines, i);
-            if (speaker) split = { speaker, last: prev };
-          } else if ((type === 'DIALOGUE' || type === 'PARENTHETICAL') && (prevType === 'CHARACTER' || prevType === 'PARENTHETICAL')) {
-            // El nombre (y su paréntesis) bajan con el diálogo.
-            let j = i - 1;
-            while (j > 0 && lineType(lines[j]) === 'PARENTHETICAL') j--;
-            if (lineType(lines[j]) === 'CHARACTER' && onPage(lines[j], above, y0) && !atPageTop(lines[j], above, y0)) target = lines[j];
-          } else if ((prevType === 'SCENE' || prevType === 'CHARACTER') && prev && onPage(prev, above, y0) && !atPageTop(prev, above, y0)) {
-            // La escena (o un nombre) no se queda sola al final de la hoja.
-            target = prev;
-          }
-          if (!split) {
-            // Una escena justo antes de lo que baja también baja: no se queda sola al final.
-            let k = lines.indexOf(target) - 1;
-            while (k >= 0 && lineType(lines[k]) === 'SCENE' && onPage(lines[k], above, y0) && !atPageTop(lines[k], above, y0)) { target = lines[k]; k--; }
-          }
-          if (split) toY += parseFloat(getComputedStyle(split.speaker).lineHeight) || r.height;
-          if (split) {
-            const lastBox = split.last.getBoundingClientRect();
-            split.moreTop = lastBox.bottom - y0;
-            split.contTop = contentTop(dest);
-          }
-          if (!push(target, toY, y0)) continue;
-          if (split) labels.push(split);
-          start = lines.indexOf(target) + 1;
-          continue outer;
-        }
-        break;
+      for (let k = 0; k < n; k++) {
+        if (!isLine[k]) continue;
+        const el = blocks[k];
+        if (pushed[k]) {
+          const margin = Math.round(used[k] * 100) / 100;
+          if (el.dataset.pagePush && Math.abs((parseFloat(el.style.marginTop) || 0) - margin) < 0.5) continue;
+          if (!el.dataset.pagePush) el.dataset.pagePushOriginal = el.style.marginTop || '';
+          el.dataset.pagePush = '1';
+          el.dataset.pageNaturalGap = String(Math.round(natural[k] * 100) / 100);
+          el.dataset.pageNaturalKey = gapKey(el, blocks[k - 1]);
+          el.style.marginTop = margin + 'px';
+          if (el === caretLine) caretPushed = true;
+        } else if (el.dataset.pagePush) unpush(el);
       }
 
       // (MORE) y NOMBRE (CONT'D): en la columna del personaje, con su letra.
-      const pr = paper.getBoundingClientRect();
       const nodes = [];
-      for (const s of labels) {
-        const cs = getComputedStyle(s.speaker), box = s.speaker.getBoundingClientRect();
-        const left = box.left - pr.left - paper.clientLeft + (parseFloat(cs.paddingLeft) || 0);
-        const name = text(s.speaker).toLocaleUpperCase('es');
-        const make = (value, y, bold) => {
+      const keyParts = [];
+      for (const lab of labels) {
+        const speaker = blocks[lab.speaker], cs = getComputedStyle(speaker);
+        const left = rects[lab.speaker].left - pr.left - paper.clientLeft + (parseFloat(cs.paddingLeft) || 0);
+        const name = text(speaker).toLocaleUpperCase('es');
+        const items = [[MORE, bottoms[lab.last], false], [/\bCONT['’]?D\b|\bCONT\.\)/i.test(name) ? name : name + ' ' + CONTD, contentTop(lab.dest), true]];
+        for (const [value, y, bold] of items) {
+          keyParts.push(value + '@' + Math.round(left) + ',' + Math.round(y) + '|' + cs.fontSize);
           const el = document.createElement('div');
           el.className = 'script-page-label' + (bold ? ' is-name' : '');
           el.textContent = value;
@@ -196,26 +220,24 @@
           el.style.fontFamily = cs.fontFamily;
           el.style.fontSize = cs.fontSize;
           el.style.lineHeight = cs.lineHeight;
-          return el;
-        };
-        nodes.push(make(MORE, s.moreTop, false));
-        nodes.push(make(/\bCONT['’]?D\b|\bCONT\.\)/i.test(name) ? name : name + ' ' + CONTD, s.contTop, true));
+          nodes.push(el);
+        }
       }
-      layer.replaceChildren(...nodes);
+      const labelKey = keyParts.join(';');
+      if (layer.dataset.labelKey !== labelKey) { layer.replaceChildren(...nodes); layer.dataset.labelKey = labelKey; }
       restoreScroll();
 
-      // En el teléfono, guionero-mobile-crossplatform.js mantiene el cursor encima del teclado
-      // cuando llega guionero-script-paginated; en la computadora basta con que se vea la línea.
-      if (caretPushed && caretLine && document.activeElement === script && !document.body.classList.contains('guionero-mobile-device')) {
-        caretLine.scrollIntoView?.({ block:'nearest' });
+      // Solo si la línea donde escribes pasó a la hoja siguiente, la pantalla la sigue. En el
+      // teléfono lo hace guionero-mobile-crossplatform.js (encima del teclado) con este aviso.
+      if (caretPushed && caretLine && document.activeElement === script) {
+        if (document.body.classList.contains('guionero-mobile-device')) window.dispatchEvent(new CustomEvent('guionero-script-paginated'));
+        else caretLine.scrollIntoView?.({ block:'nearest' });
       }
-      window.dispatchEvent(new CustomEvent('guionero-script-paginated'));
       return true;
     } catch (error) {
       console.error('No se pudieron separar las hojas del guion', error);
       return false;
     } finally {
-      restoreScroll();
       running = false;
     }
   }
