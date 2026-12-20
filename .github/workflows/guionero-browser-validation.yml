@@ -59,6 +59,7 @@ jobs:
           node --check tests/script-comments.cjs
           node --check tests/script-dark-page.cjs
           node --check tests/script-page-layout.cjs
+          node --check guionero-script-pages.js
       - name: Run line comments data rules (no browser)
         run: node tests/comments-unit.cjs
       - name: Run teleprompter and editing list data tests (no browser)
@@ -107,7 +108,7 @@ jobs:
       - name: Run dark writing page tests (desktop, Android, iPhone)
         if: ${{ !cancelled() }}
         run: node tests/script-dark-page.cjs
-      - name: Run standard screenplay page tests (desktop page and PDF like a real script; phone unchanged)
+      - name: Run standard screenplay page tests (desktop page, phone columns, separate pages with MORE/CONT'D, PDF)
         if: ${{ !cancelled() }}
         run: node tests/script-page-layout.cjs
       - name: Run desktop and Android browser tests

@@ -6,7 +6,11 @@
 //     20 letras más adentro, sin centrar;
 //   - una línea entera en blanco entre las partes, ninguna entre nombre, paréntesis y diálogo,
 //     y dos antes de cada escena.
-// En el teléfono (Android e iPhone) la hoja sigue igual que antes: diálogo casi a lo ancho.
+// En el teléfono (Android e iPhone) la letra es más grande y las columnas son proporcionales:
+//   diálogo al 15 % y 70 % de ancho, paréntesis al 25 %, nombre al 35 %, una línea entre partes.
+// Hojas separadas: ninguna línea queda cortada por el cambio de hoja ni en sus márgenes, el
+// nombre baja con su diálogo y un diálogo que sigue en la hoja siguiente lleva (MORE) y
+// NOMBRE (CONT'D). El número de página va arriba a la derecha.
 // Corre en escritorio (Chromium y WebKit), Android (Pixel 7, Chromium) e iPhone 13 (WebKit).
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -59,7 +63,89 @@ const BLOCKS = [
   { type:'DIALOGUE', text:LONG }
 ];
 
-async function openApp(page) {
+// Un guion de varias hojas: muchas acciones y un personaje que canta muchos párrafos seguidos.
+const LONG_SCRIPT = [{ type:'SCENE', text:'INT. ESTUDIO - NOCHE' }];
+for (let i = 1; i <= 44; i++) LONG_SCRIPT.push({ type:'ACTION', text:'Acción número ' + i + ' del guion largo.' });
+LONG_SCRIPT.push({ type:'CHARACTER', text:'ENMA' });
+for (let i = 1; i <= 40; i++) LONG_SCRIPT.push({ type:'DIALOGUE', text:'Verso ' + i + ' de la canción que no termina nunca.' });
+LONG_SCRIPT.push({ type:'ACTION', text:'Paro de cantar y se para la música.' });
+for (let i = 1; i <= 12; i++) {
+  LONG_SCRIPT.push({ type:'CHARACTER', text:i % 2 ? 'RUFO' : 'DIANE' });
+  LONG_SCRIPT.push({ type:'PARENTHETICAL', text:'(serio)' });
+  LONG_SCRIPT.push({ type:'DIALOGUE', text:'Respuesta ' + i + ' que ocupa un par de líneas para probar los cambios de hoja.' });
+  LONG_SCRIPT.push({ type:'ACTION', text:'Pausa ' + i + '.' });
+  LONG_SCRIPT.push({ type:'SCENE', text:'EXT. CALLE ' + i + ' - DÍA' });
+}
+
+// Ninguna línea cortada por el cambio de hoja ni dentro de sus márgenes.
+function checkPages(m, label) {
+  const H = m.pageHeight, L = m.lines;
+  assert.ok(H > 300 && m.gap > 0 && m.pageTop > 0, label + ': la hoja tiene medidas de página ' + JSON.stringify({ H, gap:m.gap, top:m.pageTop }));
+  let pages = 0;
+  const bandOf = y => Math.floor((y - m.paperTop) / H);
+  for (const l of L) {
+    const band = bandOf(l.top), y = l.top - m.paperTop, yEnd = l.bottom - m.paperTop;
+    pages = Math.max(pages, band + 1);
+    assert.ok(yEnd <= (band + 1) * H - m.gap - m.pageBottom + 1.5, label + ': la línea «' + l.text.slice(0, 30) + '» no debe entrar en el margen de abajo ni en el cambio de hoja (' + yEnd.toFixed(1) + ' > ' + ((band + 1) * H - m.gap - m.pageBottom) + ')');
+    if (band > 0) assert.ok(y >= band * H + m.pageTop - 1.5, label + ': la línea «' + l.text.slice(0, 30) + '» no debe entrar en el margen de arriba de la hoja ' + (band + 1));
+  }
+  assert.ok(pages >= 3, label + ': el guion largo ocupa varias hojas, ocupa ' + pages);
+  // El nombre nunca se queda solo al final de una hoja.
+  for (let i = 0; i + 1 < L.length; i++) {
+    if (L[i].type === 'CHARACTER' || L[i].type === 'SCENE') assert.equal(bandOf(L[i + 1].top), bandOf(L[i].top), label + ': ' + L[i].type + ' «' + L[i].text + '» baja con lo que le sigue');
+  }
+  // (MORE) al final de una hoja y ENMA (CONT'D) arriba de la siguiente, cuando el canto sigue.
+  const more = m.labels.filter(x => x.text === '(MORE)'), cont = m.labels.filter(x => /^ENMA \(CONT'D\)$/.test(x.text));
+  assert.ok(more.length >= 1 && cont.length >= 1, label + ': el canto de ENMA sigue en otra hoja con (MORE) y ENMA (CONT\'D) ' + JSON.stringify(m.labels));
+  const mo = more[0], co = cont[0];
+  assert.equal(bandOf(co.top), bandOf(mo.top) + 1, label + ': (CONT\'D) va en la hoja siguiente a (MORE)');
+  near(co.top - m.paperTop, bandOf(co.top) * H + m.pageTop, 2, label + ': ENMA (CONT\'D) va arriba de la hoja');
+  const nextLine = L.find(l => l.top > co.top);
+  assert.equal(nextLine.type, 'DIALOGUE', label + ': debajo de ENMA (CONT\'D) sigue el diálogo');
+  near(nextLine.top, co.bottom, 3, label + ': el diálogo empieza justo debajo de ENMA (CONT\'D)');
+  const lastBefore = L.filter(l => l.bottom <= mo.top + 1).pop();
+  assert.equal(lastBefore.type, 'DIALOGUE', label + ': (MORE) va debajo del último verso de la hoja');
+  // Número de página arriba a la derecha de cada hoja, con punto.
+  for (let i = 0; i < Math.min(pages, m.numbers.length); i++) {
+    const n = m.numbers[i];
+    assert.equal(n.text, (i + 1) + '.', label + ': número de la hoja ' + (i + 1));
+    assert.ok(n.top - m.paperTop >= i * H && n.top - m.paperTop < i * H + m.pageTop, label + ': el número ' + n.text + ' va arriba de su hoja');
+  }
+  return pages;
+}
+
+async function checkLongScript(browserType, contextOptions, label) {
+  const browser = await browserType.launch({ headless:true });
+  try {
+    const context = await browser.newContext(contextOptions);
+    const page = await context.newPage();
+    const errors = await openApp(page, LONG_SCRIPT);
+    const m = await page.evaluate(measure);
+    await shot(page, label + ' hojas');
+    checkPages(m, label);
+    // Al escribir más arriba, todo se vuelve a repartir en hojas.
+    await page.evaluate(() => {
+      const first = document.querySelector('#script > .script-line[data-type="ACTION"]');
+      first.textContent = first.textContent + ' Ahora esta acción es mucho más larga y ocupa varias líneas para mover todo lo que sigue hacia abajo en la hoja.';
+      document.getElementById('script').dispatchEvent(new Event('input', { bubbles:true }));
+    });
+    await page.waitForTimeout(500);
+    checkPages(await page.evaluate(measure), label + ' (después de escribir)');
+    // Al imprimir no quedan huecos: la impresora hace sus propias hojas.
+    await page.emulateMedia({ media:'print' });
+    const pushed = await page.evaluate(() => [...document.querySelectorAll('#script > .script-line[data-page-push]')].map(el => parseFloat(getComputedStyle(el).marginTop)));
+    for (const mt of pushed) assert.ok(mt <= 40, label + ' (PDF): sin huecos de cambio de hoja al imprimir (' + mt + ')');
+    const labelsShown = await page.evaluate(() => getComputedStyle(document.getElementById('scriptPageLabels')).display);
+    assert.equal(labelsShown, 'none', label + ' (PDF): (MORE) y (CONT\'D) de la pantalla no salen al imprimir');
+    await page.emulateMedia({ media:'screen' });
+    assert.deepEqual(errors, [], label + ': sin errores de JavaScript');
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+}
+
+async function openApp(page, blocks = BLOCKS) {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(URL_ROOT, { waitUntil:'domcontentloaded' });
@@ -67,7 +153,7 @@ async function openApp(page) {
   await page.reload({ waitUntil:'domcontentloaded' });
   await page.waitForFunction(() => !!window.GuioneroStudio && window.GuioneroStudioBooting !== true, null, { timeout:20000 });
   const model = await page.evaluate(() => window.GuioneroStudio.exportState());
-  model.pages = [{ id:'model-page', created:Date.now(), enabled:true, blocks:BLOCKS }];
+  model.pages = [{ id:'model-page', created:Date.now(), enabled:true, blocks }];
   model.pageIds = ['model-page'];
   model.connections = [{ id:'model-viewer', type:'write', fromNode:'model-page', fromPort:'write-out', toNode:'viewer', toPort:'write-in' }];
   model.images = []; model.utilityNodes = []; model.backgrounds = []; model.orphanConnections = [];
@@ -75,8 +161,10 @@ async function openApp(page) {
   model.viewerManuallyDisconnected = false;
   await page.evaluate(value => window.GuioneroStudio.importState(value, { notifyCloud:false }), model);
   await page.locator('#tabScript').click();
-  await page.waitForFunction(n => document.querySelectorAll('#script .script-line').length >= n && document.getElementById('paneScript')?.classList.contains('active'), BLOCKS.length, { timeout:10000 });
+  await page.waitForFunction(n => document.querySelectorAll('#script .script-line').length >= n && document.getElementById('paneScript')?.classList.contains('active'), blocks.length, { timeout:10000 });
   await page.evaluate(() => document.fonts && document.fonts.ready);
+  await page.evaluate(() => window.GuioneroScriptPages?.layout());
+  await page.waitForTimeout(300);
   return errors;
 }
 
@@ -105,7 +193,14 @@ function measure() {
     return { type:el.dataset.type, text:el.textContent, left:r.left, right:r.right, top:r.top, bottom:r.bottom, width:r.width, textLeft, firstLine, rows,
       fontSize:parseFloat(s.fontSize), lineHeight:parseFloat(s.lineHeight) || parseFloat(s.fontSize), align:s.textAlign };
   });
-  return { contentLeft, contentRight, mobile:document.body.classList.contains('guionero-mobile-device'), lines };
+  const paper = document.getElementById('paper'), pr = paper.getBoundingClientRect(), ps = getComputedStyle(paper);
+  const sizes = (ps.backgroundSize || '').match(/[0-9]+(?:\.[0-9]+)?px/g) || [];
+  const num = name => parseFloat(ps.getPropertyValue(name)) || 0;
+  return { contentLeft, contentRight, mobile:document.body.classList.contains('guionero-mobile-device'), lines,
+    paperTop:pr.top + paper.clientTop, pageHeight:sizes.length ? parseFloat(sizes[sizes.length - 1]) : 0,
+    gap:num('--guionero-page-gap'), pageTop:num('--guionero-page-top'), pageBottom:num('--guionero-page-bottom'),
+    labels:[...document.querySelectorAll('#scriptPageLabels .script-page-label')].map(el => { const r = el.getBoundingClientRect(); return { text:el.textContent, top:r.top, bottom:r.bottom, left:r.left }; }),
+    numbers:[...document.querySelectorAll('#scriptPageNumbers .script-page-number')].filter(el => getComputedStyle(el).display !== 'none').map(el => { const r = el.getBoundingClientRect(); return { text:el.textContent.replace('×', '').trim(), top:r.top }; }) };
 }
 
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, msg + ' (' + a.toFixed(2) + ' vs ' + b.toFixed(2) + ')');
@@ -201,11 +296,26 @@ async function runPhone(browserType, device, label) {
     await shot(page, label);
     assert.equal(m.mobile, true, label + ': es teléfono');
     const content = m.contentRight - m.contentLeft;
+    const scene = m.lines.find(l => l.type === 'SCENE');
     const dialogue = m.lines.find(l => l.type === 'DIALOGUE' && l.text === LONG);
-    assert.ok(dialogue.width >= content * 0.85, label + ': en el teléfono el diálogo sigue casi a lo ancho para poder leerlo');
-    for (const l of m.lines) near(l.fontSize, 16, 0.05, label + ': letra de 16 px en el teléfono, como antes');
-    const name = m.lines.find(l => l.type === 'CHARACTER');
-    assert.equal(name.align, 'center', label + ': en el teléfono el nombre sigue centrado, como antes');
+    near(dialogue.width / content, 0.70, 0.02, label + ': en el teléfono el diálogo ocupa el 70 % del ancho');
+    near((dialogue.left - scene.left) / content, 0.15, 0.02, label + ': el diálogo empieza al 15 %');
+    for (const l of m.lines.filter(x => x.type === 'PARENTHETICAL')) near((l.left - scene.left) / content, 0.25, 0.02, label + ': el paréntesis empieza al 25 %');
+    for (const l of m.lines) near(l.fontSize, 16, 0.05, label + ': letra de 16 px en el teléfono');
+    for (const name of m.lines.filter(l => l.type === 'CHARACTER')) {
+      assert.equal(name.align, 'left', label + ': el nombre empieza en una columna fija');
+      near((name.textLeft - scene.left) / content, 0.35, 0.02, label + ': el nombre empieza al 35 %');
+    }
+    // Una línea entera (24 px) entre partes; ninguna entre nombre, paréntesis y diálogo.
+    const L = m.lines;
+    for (let i = 1; i < L.length; i++) {
+      const a = L[i - 1], b = L[i], gap = b.top - a.bottom;
+      if (Math.floor((a.top - m.paperTop) / m.pageHeight) !== Math.floor((b.top - m.paperTop) / m.pageHeight)) continue; // cambio de hoja
+      let blank = 1;
+      if (b.type === 'PARENTHETICAL' || (b.type === 'DIALOGUE' && (a.type === 'CHARACTER' || a.type === 'PARENTHETICAL'))) blank = 0;
+      if (b.type === 'SCENE') blank = 2;
+      near(gap, blank * 24, 1.5, label + ': entre ' + a.type + ' y ' + b.type + ' debe haber ' + blank + ' línea(s) en blanco');
+    }
     for (const l of m.lines) assert.ok(l.right <= m.contentRight + 1, label + ': la línea ' + l.type + ' no se sale de la pantalla');
 
     await page.setViewportSize({ width:624, height:864 });
@@ -226,13 +336,21 @@ async function runPhone(browserType, device, label) {
   try {
     await runDesktop(chromium, 'Escritorio Chromium');
     console.log('OK: escritorio Chromium (hoja estándar y PDF)');
+    await checkLongScript(chromium, { viewport:{ width:1440, height:900 } }, 'Escritorio Chromium');
+    console.log('OK: escritorio Chromium (hojas separadas, MORE y CONT\'D)');
     if (DESKTOP_ONLY) return;
+    await checkLongScript(webkit, { viewport:{ width:1440, height:900 } }, 'Escritorio WebKit');
+    console.log('OK: escritorio WebKit (hojas separadas)');
+    await checkLongScript(chromium, { ...devices['Pixel 7'] }, 'Android Pixel 7');
+    console.log('OK: Android Pixel 7 (hojas separadas)');
+    await checkLongScript(webkit, { ...devices['iPhone 13'] }, 'iPhone 13');
+    console.log('OK: iPhone 13 (hojas separadas)');
     await runDesktop(webkit, 'Escritorio WebKit (Safari)');
     console.log('OK: escritorio WebKit (hoja estándar y PDF)');
     await runPhone(chromium, devices['Pixel 7'], 'Android Pixel 7');
-    console.log('OK: Android Pixel 7 (hoja de teléfono y PDF estándar)');
+    console.log('OK: Android Pixel 7 (columnas del teléfono y PDF estándar)');
     await runPhone(webkit, devices['iPhone 13'], 'iPhone 13');
-    console.log('OK: iPhone 13 (hoja de teléfono y PDF estándar)');
+    console.log('OK: iPhone 13 (columnas del teléfono y PDF estándar)');
   } finally {
     server.close();
   }

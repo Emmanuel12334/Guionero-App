@@ -12,8 +12,12 @@
  *     personaje, su paréntesis y su diálogo; dos antes de cada escena.
  *
  * En la computadora se ve así en la hoja; al imprimir o guardar como PDF sale
- * así en cualquier dispositivo. El teléfono conserva su hoja más ancha para que
- * se pueda leer.
+ * así en cualquier dispositivo. En el teléfono la letra es más grande y las
+ * columnas son proporcionales (como un programa de guiones en el teléfono).
+ *
+ * Hojas separadas: guionero-script-pages.js reparte las líneas en hojas con
+ * margen arriba y abajo y una franja entre hojas. Las medidas están aquí, en
+ * --guionero-page-gap, --guionero-page-top y --guionero-page-bottom.
  */
 
 @media screen and (min-width: 651px) {
@@ -128,4 +132,59 @@
     margin: 1em 0 !important;
     text-align: center !important;
   }
+}
+
+/* ---------- Hojas separadas (pantalla) ---------- */
+@media screen {
+  html body #paper {
+    --guionero-page-gap: 24px;          /* franja entre una hoja y otra */
+    --guionero-page-top: 100px;         /* margen de arriba de cada hoja (1") */
+    --guionero-page-bottom: 86px;       /* margen de abajo de cada hoja */
+    --guionero-page-number-top: 48px;   /* número de página arriba a la derecha (½") */
+    background-image: linear-gradient(to bottom, transparent calc(100% - var(--guionero-page-gap)), var(--guionero-page-gap-color, var(--app)) calc(100% - var(--guionero-page-gap)));
+  }
+  html body #paper #scriptPageNumbers .script-page-number {
+    right: 11.76%;
+    font: 700 calc(14px * var(--guionero-ui-font-scale, 1))/1.1 "Courier New", Courier, monospace;
+    opacity: .85;
+  }
+  html body #paper #scriptPageNumbers .script-page-number .script-page-number-value { background: transparent; padding: 2px 0; }
+  #scriptPageLabels { position: absolute; inset: 0; z-index: 5; pointer-events: none; user-select: none; -webkit-user-select: none; overflow: visible; }
+  #scriptPageLabels .script-page-label { position: absolute; white-space: nowrap; color: var(--guionero-script-ink, var(--ink)); opacity: .9; }
+  #scriptPageLabels .script-page-label.is-name { font-weight: 700; text-transform: uppercase; }
+}
+@media print {
+  #scriptPageLabels { display: none !important; }
+}
+
+/* ---------- Teléfono: columnas proporcionales y una línea entera entre partes ---------- */
+@media screen and (max-width: 650px) {
+  html body #paper {
+    --guionero-page-gap: 14px;
+    --guionero-page-top: 40px;
+    --guionero-page-bottom: 36px;
+    --guionero-page-number-top: 12px;
+  }
+  html body #paper #scriptPageNumbers .script-page-number { right: 6%; }
+  html body #paper #script .script-line { line-height: 1.5; }
+  html body #paper #script .script-line[data-type="SCENE"] { width: auto; margin: 3em 0 1.5em; text-align: left; }
+  html body #paper #script .script-line[data-type="SCENE"]:first-child { margin-top: 0; }
+  html body #paper #script .script-line[data-type="ACTION"] { width: auto; margin: 0 0 1.5em; text-align: left; }
+  html body #paper #script .script-line[data-type="CHARACTER"] { box-sizing: border-box; width: auto; max-width: none; margin: 1.5em 0 0 35%; text-align: left; }
+  html body #paper #script .script-line[data-type="PARENTHETICAL"] { box-sizing: border-box; width: 55%; margin: 0 0 0 25%; padding: 0; text-align: left; }
+  html body #paper #script .script-line[data-type="DIALOGUE"] { box-sizing: border-box; width: 70%; margin: 0 0 1.5em 15%; text-align: left; }
+  html body #paper #script .script-line[data-type="TRANSITION"] { width: auto; margin: 1.5em 0; text-align: right; }
+  html body #paper #script .script-line[data-type="INTRO"] { width: auto; margin: 1.5em 0; text-align: center; }
+}
+/* iPad y tabletas: lo mismo que el teléfono. */
+@media screen and (min-width: 651px) {
+  html body.guionero-mobile-device #paper #script .script-line { line-height: 1.5; }
+  html body.guionero-mobile-device #paper #script .script-line[data-type="SCENE"] { width: auto; margin: 3em 0 1.5em; text-align: left; }
+  html body.guionero-mobile-device #paper #script .script-line[data-type="SCENE"]:first-child { margin-top: 0; }
+  html body.guionero-mobile-device #paper #script .script-line[data-type="ACTION"] { width: auto; margin: 0 0 1.5em; text-align: left; }
+  html body.guionero-mobile-device #paper #script .script-line[data-type="CHARACTER"] { box-sizing: border-box; width: auto; max-width: none; margin: 1.5em 0 0 35%; text-align: left; }
+  html body.guionero-mobile-device #paper #script .script-line[data-type="PARENTHETICAL"] { box-sizing: border-box; width: 55%; margin: 0 0 0 25%; padding: 0; text-align: left; }
+  html body.guionero-mobile-device #paper #script .script-line[data-type="DIALOGUE"] { box-sizing: border-box; width: 70%; margin: 0 0 1.5em 15%; text-align: left; }
+  html body.guionero-mobile-device #paper #script .script-line[data-type="TRANSITION"] { width: auto; margin: 1.5em 0; text-align: right; }
+  html body.guionero-mobile-device #paper #script .script-line[data-type="INTRO"] { width: auto; margin: 1.5em 0; text-align: center; }
 }

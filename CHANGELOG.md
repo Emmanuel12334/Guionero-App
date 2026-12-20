@@ -1,5 +1,16 @@
 # Registro de cambios
 
+## Hojas separadas en el guion, como en un programa de guiones — 2026-12-20
+
+- El guion se ve repartido en hojas: entre una hoja y otra hay una franja, y cada hoja tiene margen arriba y abajo. Antes la raya del cambio de página podía cortar una línea por la mitad; ahora ninguna línea queda cortada ni metida en los márgenes.
+- El número de página va arriba a la derecha de cada hoja, con punto («2.»), como en un guion.
+- El nombre del personaje nunca se queda solo al final de una hoja: baja con su paréntesis y su diálogo. Un encabezado de escena tampoco se queda solo.
+- Si un personaje sigue hablando en la hoja siguiente (varios párrafos de diálogo seguidos), al final de la hoja aparece (MORE) y arriba de la siguiente «NOMBRE (CONT'D)». Se dibujan aparte: no entran en el texto del guion ni en las copias.
+- En el teléfono la hoja también se ve como un guion: letra de 16 px, una línea entera en blanco entre partes, el diálogo al 15 % con 70 % de ancho, el paréntesis al 25 % y el nombre al 35 %, sin centrar. Antes el diálogo ocupaba casi todo el ancho y el nombre iba centrado.
+- Al imprimir o guardar como PDF no quedan huecos: la impresora hace sus propias hojas.
+- Archivo nuevo `guionero-script-pages.js`; las medidas de las hojas están en `guionero-script-page.css` (`--guionero-page-gap`, `--guionero-page-top`, `--guionero-page-bottom`).
+- `tests/script-page-layout.cjs` prueba un guion largo en escritorio (Chromium y WebKit), Android e iPhone: ninguna línea cortada, el nombre baja con su diálogo, (MORE) y (CONT'D) en su lugar, número arriba de cada hoja y nada de esto al imprimir.
+
 ## Hoja de guion estándar en la computadora y en el PDF — 2026-12-20
 
 - En la computadora, la hoja del guion se reparte como una página de guion de verdad (carta, Courier de 12 puntos, 10 letras por pulgada):
@@ -10,7 +21,6 @@
   - Una línea entera en blanco entre una parte y otra (antes media), ninguna entre el nombre, su paréntesis y su diálogo, y dos antes de cada escena.
   - La letra es más grande (17,2 px en la hoja de 880 px), para que quepan las mismas letras por línea que en el papel. El tamaño de letra de Configuración la sigue agrandando o achicando.
 - Imprimir o guardar como PDF sale con esas mismas medidas en pulgadas, desde la computadora y desde el teléfono.
-- En el teléfono la hoja no cambia: el diálogo sigue casi a lo ancho y el nombre centrado, para poder leerlo.
 - Si la ventana de la computadora es estrecha, el diálogo, el paréntesis y el nombre se acomodan para no salirse de la hoja.
 - Prueba nueva `tests/script-page-layout.cjs` con la página modelo (Diane y Rufo) en escritorio (Chromium, WebKit y Windows con Courier New de verdad), Android (Pixel 7) e iPhone 13, en pantalla y al imprimir.
 
