@@ -1,0 +1,196 @@
+'use strict';
+// Prueba la cuenta de Google y la sincronización en vivo con un Firebase falso:
+// el inicio de sesión y Realtime Database se simulan en Node y se comparten entre "dispositivos"
+// (contextos de navegador separados, cada uno con su propio almacenamiento).
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { chromium, webkit, devices } = require('playwright');
+
+const root = path.resolve(__dirname, '..');
+const PORT = 4181;
+const ORIGIN = 'http://127.0.0.1:' + PORT;
+const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+const server = http.createServer((req, res) => {
+  const pathname = decodeURIComponent(new URL(req.url, ORIGIN).pathname);
+  const relative = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+  const file = path.resolve(root, relative);
+  if (!file.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404).end('Not found'); return; }
+    res.writeHead(200, { 'content-type': mime[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
+    res.end(data);
+  });
+});
+
+/* ---------- Realtime Database falsa, compartida por todos los dispositivos ---------- */
+class FakeDb {
+  constructor() { this.root = {}; this.docWrites = 0; this.pages = new Set(); }
+  parts(p) { return String(p || '').split('/').filter(Boolean); }
+  get(p) { let node = this.root; for (const k of this.parts(p)) { if (!node || typeof node !== 'object' || !(k in node)) return null; node = node[k]; } return node === undefined ? null : JSON.parse(JSON.stringify(node)); }
+  set(p, value) {
+    const keys = this.parts(p); let node = this.root;
+    for (let i = 0; i < keys.length - 1; i++) { if (!node[keys[i]] || typeof node[keys[i]] !== 'object') node[keys[i]] = {}; node = node[keys[i]]; }
+    const last = keys[keys.length - 1];
+    if (value === null || value === undefined) delete node[last]; else node[last] = JSON.parse(JSON.stringify(value));
+  }
+  update(base, patch) {
+    for (const [k, v] of Object.entries(patch || {})) { if (/^docs\//.test(k)) this.docWrites++; this.set(base + '/' + k, v); }
+    for (const page of this.pages) page.evaluate(() => window.__fakeDbChanged && window.__fakeDbChanged()).catch(() => {});
+    return null;
+  }
+}
+
+const FAKE_BACKEND = `window.GuioneroAccountTestBackend={create(){
+  const listeners=[];const authCbs=[];
+  const user=()=>{try{return JSON.parse(localStorage.getItem('fake_auth_user')||'null');}catch(_){return null;}};
+  let running=false,again=false;
+  window.__fakeDbChanged=async()=>{if(running){again=true;return;}running=true;try{do{again=false;for(const l of listeners.slice()){const v=await window.__fakeDbGet(l.path);const s=JSON.stringify(v);if(s!==l.last){l.last=s;l.cb(v);}}}while(again);}finally{running=false;}};
+  return{
+    onAuth(cb){authCbs.push(cb);setTimeout(()=>cb(user()),30);return()=>{};},
+    async signIn(){window.__fakeSignInClicks=(window.__fakeSignInClicks||0)+1;await new Promise(r=>setTimeout(r,60));const u=window.__fakeNextUser||{uid:'uid-enma',email:'enma@example.com',name:'Enma'};localStorage.setItem('fake_auth_user',JSON.stringify(u));authCbs.forEach(cb=>cb(u));},
+    async signOut(){localStorage.removeItem('fake_auth_user');authCbs.forEach(cb=>cb(null));},
+    get:p=>window.__fakeDbGet(p),
+    update:(p,patch)=>window.__fakeDbUpdate(p,patch),
+    onValue(p,cb){const l={path:p,cb,last:undefined};listeners.push(l);window.__fakeDbChanged();return()=>{const i=listeners.indexOf(l);if(i>=0)listeners.splice(i,1);};},
+    onConnected(cb){setTimeout(()=>cb(true),10);return()=>{};}
+  };
+}};`;
+
+async function newDevice(browserType, db, label, options = {}) {
+  const browser = await browserType.launch();
+  const context = await browser.newContext(options);
+  await context.exposeFunction('__fakeDbGet', p => db.get(p));
+  await context.exposeFunction('__fakeDbUpdate', (p, patch) => db.update(p, patch));
+  await context.addInitScript(() => {
+    window.GUIONERO_CONFIG = { signInHosts: localStorage.getItem('test_no_gate') ? [] : ['127.0.0.1'], accountPushIdleMs: 300 };
+  });
+  await context.addInitScript(FAKE_BACKEND);
+  const page = await context.newPage();
+  page.on('pageerror', err => console.error(label + ' pageerror:', err.message));
+  db.pages.add(page);
+  await open(page);
+  return { browser, context, page, label };
+}
+async function open(page) {
+  await page.goto(ORIGIN + '/', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => !!window.GuioneroStudio && !!window.GuioneroProjectLibraryAPI && !!window.GuioneroAccount);
+  await page.evaluate(() => window.GuioneroProjectLibraryAPI.ready());
+}
+const gateVisible = page => page.evaluate(() => { const g = document.getElementById('guioneroAccountGate'); return !!g && !g.hidden && getComputedStyle(g).display !== 'none'; });
+async function waitFor(check, message, timeout = 12000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) { if (await check()) return; await new Promise(r => setTimeout(r, 120)); }
+  assert.fail(message);
+}
+const scriptText = page => page.evaluate(() => document.getElementById('script')?.innerText || '');
+async function typeInScript(page, text) {
+  await page.locator('#tabScript').click();
+  const line = page.locator('#script .script-line').last();
+  await line.click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(text, { delay: 15 });
+}
+async function signIn(device) {
+  const btn = device.page.locator('#gaccSignInBtn');
+  await btn.waitFor({ state: 'visible' });
+  await waitFor(() => btn.isEnabled(), device.label + ': el botón de Google debe activarse');
+  await btn.click();
+  await waitFor(async () => !(await gateVisible(device.page)), device.label + ': la pantalla de entrada debe cerrarse al entrar');
+  await waitFor(() => device.page.evaluate(() => window.GuioneroAccount.state() === 'synced'), device.label + ': debe terminar sincronizado', 15000);
+}
+async function checkGateFits(page, label) {
+  const box = await page.locator('#gaccSignInBtn').boundingBox();
+  const vp = page.viewportSize();
+  assert.ok(box && box.width >= 200 && box.height >= 44, label + ': el botón de Google debe ser grande y tocable');
+  assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= vp.width && box.y + box.height <= vp.height, label + ': el botón de Google debe verse entero sin desplazar');
+  const blocked = await page.evaluate(() => !!document.getElementById('mainTitle').closest('[inert]'));
+  assert.equal(blocked, true, label + ': el guion no se puede usar sin entrar');
+}
+
+async function run() {
+  await new Promise(r => server.listen(PORT, '127.0.0.1', r));
+  const db = new FakeDb();
+  const devicesOpen = [];
+  try {
+    // 1) Computadora: un guion escrito antes de que existiera la cuenta.
+    const pc = await newDevice(chromium, db, 'Computadora', { viewport: { width: 1366, height: 800 } });
+    devicesOpen.push(pc);
+    await pc.page.evaluate(() => localStorage.setItem('test_no_gate', '1'));
+    await open(pc.page);
+    assert.equal(await gateVisible(pc.page), false, 'sin signInHosts no se pide cuenta');
+    await pc.page.fill('#mainTitle', 'Mi video local');
+    await typeInScript(pc.page, 'INT. CASA - DIA');
+    await pc.page.evaluate(() => window.GuioneroSaveProject());
+    await pc.page.evaluate(() => localStorage.removeItem('test_no_gate'));
+    await open(pc.page);
+    assert.equal(await gateVisible(pc.page), true, 'Computadora: debe pedir entrar con Google');
+    await checkGateFits(pc.page, 'Computadora');
+    await signIn(pc);
+    await waitFor(() => Object.values(db.get('users/uid-enma/index') || {}).some(e => e.title === 'Mi video local'), 'el guion local debe subirse a la cuenta al entrar');
+    assert.ok(await pc.page.locator('#guioneroAccountBtn').isVisible(), 'Computadora: el botón de cuenta debe verse');
+    console.log('PASS Computadora: pide entrar, sube el guion que ya tenía y muestra la cuenta');
+
+    // 2) Teléfono Android: entra y encuentra el guion.
+    const android = await newDevice(chromium, db, 'Android (Pixel 7)', { ...devices['Pixel 7'] });
+    devicesOpen.push(android);
+    assert.equal(await gateVisible(android.page), true, 'Android: debe pedir entrar');
+    await checkGateFits(android.page, 'Android');
+    await signIn(android);
+    await waitFor(async () => (await android.page.inputValue('#mainTitle')) === 'Mi video local' && (await scriptText(android.page)).includes('INT. CASA - DIA'), 'Android: debe abrir el guion de la cuenta');
+    console.log('PASS Android: entra y abre el guion de la cuenta');
+
+    // 3) iPhone: entra en Safari (WebKit).
+    const iphone = await newDevice(webkit, db, 'iPhone 13', { ...devices['iPhone 13'] });
+    devicesOpen.push(iphone);
+    assert.equal(await gateVisible(iphone.page), true, 'iPhone: debe pedir entrar');
+    await checkGateFits(iphone.page, 'iPhone 13');
+    await signIn(iphone);
+    await waitFor(async () => (await scriptText(iphone.page)).includes('INT. CASA - DIA'), 'iPhone: debe abrir el guion de la cuenta');
+    console.log('PASS iPhone 13: entra y abre el guion de la cuenta');
+
+    // 4) Cambios en vivo entre dispositivos.
+    await typeInScript(pc.page, ' UNO');
+    await waitFor(async () => (await scriptText(android.page)).includes('UNO') && (await scriptText(iphone.page)).includes('UNO'), 'lo escrito en la computadora debe aparecer en Android y en el iPhone', 15000);
+    console.log('PASS En vivo: computadora → Android e iPhone');
+    await typeInScript(iphone.page, ' DOS');
+    await waitFor(async () => (await scriptText(pc.page)).includes('DOS') && (await scriptText(android.page)).includes('DOS'), 'lo escrito en el iPhone debe aparecer en la computadora y en Android', 15000);
+    console.log('PASS En vivo: iPhone → computadora y Android');
+    await android.page.fill('#mainTitle', 'Título desde Android');
+    await waitFor(async () => (await pc.page.inputValue('#mainTitle')) === 'Título desde Android', 'el título cambiado en Android debe llegar a la computadora', 15000);
+    console.log('PASS En vivo: título desde Android');
+
+    // 5) Sin rebotes: con todos quietos, nadie vuelve a escribir en la nube.
+    await new Promise(r => setTimeout(r, 2500));
+    const before = db.docWrites;
+    await new Promise(r => setTimeout(r, 4000));
+    assert.equal(db.docWrites, before, 'con los dispositivos quietos no debe haber escrituras de ida y vuelta');
+    assert.equal(Object.keys(db.get('users/uid-enma/index') || {}).length, 1, 'debe haber un solo guion en la cuenta, sin copias de más');
+    console.log('PASS Sin escrituras de ida y vuelta, sin copias de más');
+
+    // 6) El botón de cuenta cabe en los teléfonos.
+    for (const d of [android, iphone]) {
+      const box = await d.page.locator('#guioneroAccountBtn').boundingBox();
+      const vp = d.page.viewportSize();
+      assert.ok(box && box.x >= 0 && box.x + box.width <= vp.width + 1, d.label + ': el botón de cuenta debe caber en la pantalla');
+    }
+
+    // 7) Cerrar sesión y entrar con otra cuenta en el mismo teléfono.
+    await iphone.page.locator('#guioneroAccountBtn').click();
+    await iphone.page.locator('#gaccSignOutBtn').click();
+    await waitFor(() => gateVisible(iphone.page), 'iPhone: al cerrar sesión vuelve la pantalla de entrada');
+    await iphone.page.evaluate(() => { window.__fakeNextUser = { uid: 'uid-otra', email: 'otra@example.com', name: 'Otra' }; });
+    await iphone.page.locator('#gaccSignInBtn').click();
+    await iphone.page.locator('#gaccClearOtherBtn').waitFor({ state: 'visible' });
+    await iphone.page.getByRole('button', { name: 'Volver a entrar con la otra cuenta' }).click();
+    await waitFor(() => gateVisible(iphone.page), 'iPhone: si no se borran, vuelve a pedir entrar');
+    assert.equal(db.get('users/uid-otra'), null, 'los guiones de una cuenta no se suben a otra');
+    console.log('PASS Cerrar sesión y otra cuenta: no mezcla guiones');
+  } finally {
+    for (const d of devicesOpen) await d.browser.close().catch(() => {});
+    server.close();
+  }
+}
+
+run().then(() => console.log('Pruebas de cuenta y sincronización: todas pasan.'), err => { console.error(err); process.exitCode = 1; });

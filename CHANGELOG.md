@@ -1,5 +1,17 @@
 # Registro de cambios
 
+## Entrar con Google y guiones sincronizados en vivo — 2026-12-20
+
+- En la web publicada, Guionero pide entrar con una cuenta de Google (Firebase Authentication). La sesión se queda abierta en cada dispositivo; no hay que volver a entrar cada hora.
+- Todos los guiones se guardan en la cuenta (Firebase Realtime Database) y aparecen en cualquier teléfono, tablet o computadora donde se entre con ella. Si un dispositivo solo tenía un guion vacío, abre el más reciente de la cuenta.
+- Si el mismo guion está abierto en dos dispositivos, lo que se escribe en uno aparece en el otro en uno o dos segundos. Si se escribe en los dos exactamente a la vez, se queda el último cambio.
+- La primera vez que se entra en un dispositivo, los guiones que ya tenía se suben a la cuenta sin borrar nada. Si un guion cambió aquí sin conexión y también en otro dispositivo, la versión de aquí se guarda aparte.
+- Las imágenes y capas de Paint se suben una sola vez por contenido; el historial de deshacer de Paint no se sube.
+- Botón nuevo **Cuenta** arriba (en el lugar del antiguo SYNC), con el estado y **Cerrar sesión**. Si en un dispositivo entra otra cuenta, sus guiones no se mezclan con los que ya había.
+- Se quita el SYNC antiguo, que pedía clave de Firebase, correo y contraseña y guardaba un solo guion.
+- Mientras `firebase` esté vacío en `guionero-config.js`, Guionero funciona como antes. Pasos en `docs/CUENTA_GOOGLE.md`.
+- Prueba nueva `tests/account-sync.cjs` con un Firebase simulado: computadora, Android (Pixel 7) e iPhone 13 a la vez.
+
 ## Panel lateral que baja entero — 2026-12-19
 
 - Todo el panel de la izquierda (o el menú ☰ en el teléfono) baja con la rueda del ratón, el panel táctil o el dedo. Las escenas y los personajes se ven completos debajo de la barra de búsqueda, que se queda donde estaba.

@@ -8,5 +8,15 @@
 window.GUIONERO_CONFIG = Object.assign({
   googleClientId: '334698335204-ejghovevak7u7lkoo4tlk4005130cqrl.apps.googleusercontent.com',
   // Carpeta de tu Drive donde Guionero guarda los proyectos. Se crea sola la primera vez.
-  googleDriveFolderName: 'Guionero'
+  googleDriveFolderName: 'Guionero',
+
+  // Cuenta de Google con Firebase (inicio de sesión obligatorio y guiones sincronizados en vivo).
+  // Pega aquí el bloque firebaseConfig de tu app web de Firebase (Configuración del proyecto → General).
+  // Estos datos no son secretos: lo que protege tus guiones son las reglas de Realtime Database.
+  // Mientras esté en null, Guionero funciona como antes, solo con el guardado del navegador.
+  // Los pasos están en docs/CUENTA_GOOGLE.md.
+  firebase: null,
+  // Direcciones donde se pide entrar con Google. En otras (por ejemplo, un archivo abierto en tu equipo
+  // o las pruebas automáticas) Guionero se abre sin pedir cuenta.
+  signInHosts: ['emmanuel12334.github.io']
 }, window.GUIONERO_CONFIG || {});

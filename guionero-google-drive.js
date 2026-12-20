@@ -718,7 +718,7 @@ body.guionero-mobile-device #googleDriveBtn{min-height:44px}
   let renewing = false, renewPausedUntil = 0;
   function renewOnTap(event) {
     if (renewing || !isEnabled() || validToken()) return;
-    if (event.target?.closest?.('#googleDriveBtn, .gdrive-overlay')) return; // El botón y las ventanas de Drive se ocupan solos.
+    if (event.target?.closest?.('#googleDriveBtn, .gdrive-overlay, .gacc-gate, .gacc-overlay')) return; // El botón y las ventanas de Drive se ocupan solos.
     if (Date.now() < renewPausedUntil) return;
     if (!window.google?.accounts?.oauth2) { loadGis().catch(() => {}); return; }
     renewing = true;

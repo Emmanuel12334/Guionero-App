@@ -50,6 +50,8 @@ jobs:
           node --check tests/editor-copy-build.cjs
           node --check tests/editor-copy.cjs
           node --check tests/sidebar-scroll.cjs
+          node --check guionero-account.js
+          node --check tests/account-sync.cjs
       - name: Run teleprompter and editing list data tests (no browser)
         run: node tests/production-tools-data.cjs
       - name: Run editor copy file tests (no browser)
@@ -76,6 +78,10 @@ jobs:
       - name: Run sidebar scroll tests (desktop, Android, iPhone 13, iPhone SE)
         if: ${{ !cancelled() }}
         run: node tests/sidebar-scroll.cjs
+      - name: Run Google account sign-in and live sync tests (simulated Firebase; desktop, Android, iPhone)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 6
+        run: node tests/account-sync.cjs
       - name: Run desktop and Android browser tests
         run: node tests/guionero-browser-smoke.cjs
       - name: Run iPhone WebKit mobile tests
