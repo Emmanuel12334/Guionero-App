@@ -162,6 +162,9 @@ async function checkStayAtEnd(browserType, contextOptions, label) {
       const last = lines[lines.length - 1].getBoundingClientRect(), view = w.getBoundingClientRect();
       return { scroll:w.scrollTop, max:w.scrollHeight - w.clientHeight, lastTop:last.top - view.top, lastBottom:last.bottom - view.top, viewHeight:view.height };
     });
+    // Safari en el iPhone no siempre corrige solo el desplazamiento cuando cambia lo de arriba
+    // (overflow-anchor). Se apaga aquí para probar como en el teléfono de verdad.
+    await page.addStyleTag({ content:'#workspace, #workspace * { overflow-anchor: none !important; }' });
     await page.evaluate(() => { const w = document.getElementById('workspace'); w.style.scrollBehavior = 'auto'; w.scrollTop = w.scrollHeight; });
     await page.waitForTimeout(400);
     const before = await atEnd();
