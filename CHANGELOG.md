@@ -1,5 +1,14 @@
 # Registro de cambios
 
+## Hoja de escribir oscura con letras blancas — 2026-12-20
+
+- La hoja donde se escribe el guion ahora es azul grisáceo (#2c3b48, el color de la foto de referencia) con letras blancas, en modo claro y en modo nocturno. El formato no cambia: tipo de letra, tamaños, mayúsculas, sangrías y márgenes de escenas, acciones, personajes, paréntesis, diálogos y transiciones siguen igual.
+- La raya entre páginas, el borde de la hoja, el cursor y el texto guía de las líneas vacías siguen el color de la hoja para verse sobre el fondo oscuro. La línea donde escribes se ve un poco más clara (#31465b), como en la foto.
+- Quien tenía la hoja blanca de antes sin haberla cambiado pasa a la hoja oscura una sola vez. Un color elegido a mano en Configuración se respeta, y desde Configuración se puede volver a la hoja blanca.
+- En Configuración (Editor Script → Fondo del editor) se puede elegir el color de la hoja que uno prefiera. Antes, si el fondo elegido era claro y la letra se ajustaba sola, ese fondo no se guardaba al volver a abrir; ahora sí.
+- Imprimir o guardar como PDF sigue saliendo en papel blanco con letra negra. Los menús, el teleprompter y la copia para el editor de video no cambian.
+- Prueba nueva `tests/script-dark-page.cjs` en computadora, Android (Pixel 7) e iPhone 13.
+
 ## Nodos de imagen en Node — 2026-12-20
 
 - «Enviar a Node» desde el menú de un lienzo en la galería de Paint mandaba un cuadro en blanco. Guardaba el lienzo mientras todavía se estaba cargando. Ahora manda el dibujo, y el dibujo guardado tampoco se toca.
