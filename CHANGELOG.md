@@ -9,6 +9,10 @@
 - Imprimir o guardar como PDF sigue saliendo en papel blanco con letra negra. Los menús, el teleprompter y la copia para el editor de video no cambian.
 - Prueba nueva `tests/script-dark-page.cjs` en computadora, Android (Pixel 7) e iPhone 13.
 
+## Los teléfonos cargan la versión nueva al momento — 2026-12-20
+
+- Los archivos de Guionero (`guionero-*.js` y `.css`) se cargan con `?v=` en `index.html`. Así, al publicar un cambio, el navegador no sigue usando una copia vieja guardada de esos archivos (GitHub Pages deja que se guarden unos 10 minutos). Cambia el número de `?v=` cuando cambies esos archivos.
+
 ## Google Drive sin avisos con la cuenta de Google — 2026-12-20
 
 - Con la cuenta de Google de Guionero, los guiones ya se sincronizan entre dispositivos por la cuenta. Google Drive pasa a ser solo una copia: siempre guarda la versión de este navegador y ya no muestra «Este guion cambió en dos lugares» al abrir Guionero ni al escribir. La versión anterior queda en el historial de versiones de Drive.
