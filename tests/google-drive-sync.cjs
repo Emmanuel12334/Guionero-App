@@ -91,9 +91,25 @@ class FakeDrive {
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PATCH, OPTIONS' };
 async function newPage(browser, fake, options = {}) {
   const context = await browser.newContext(options);
-  await context.addInitScript(() => {
-    window.GUIONERO_CONFIG = { googleClientId: '1234-prueba.apps.googleusercontent.com', googleDriveIdleMs: 300, googleDriveMaxWaitMs: 1500, googleDriveCheckMs: 600000 };
-  });
+  await context.addInitScript(withAccount => {
+    window.GUIONERO_CONFIG = { googleClientId: '1234-prueba.apps.googleusercontent.com', googleDriveIdleMs: 300, googleDriveMaxWaitMs: 1500, googleDriveCheckMs: 600000, signInHosts: withAccount ? ['127.0.0.1'] : [] };
+    if (!withAccount) return;
+    // Cuenta de Google de Guionero simulada (ya entró en este dispositivo), con una base de datos en memoria.
+    const user = { uid: 'uid-drive', email: 'drive@example.com', name: 'Prueba' };
+    localStorage.setItem('guionero_account_owner_v1', JSON.stringify({ uid: user.uid, email: user.email }));
+    const db = {};
+    const at = p => String(p).split('/').filter(Boolean).reduce((n, k) => (n && typeof n === 'object' ? n[k] : undefined), db) ?? null;
+    const put = (p, v) => { const ks = String(p).split('/').filter(Boolean); let n = db; for (let i = 0; i < ks.length - 1; i++) n = n[ks[i]] = (n[ks[i]] && typeof n[ks[i]] === 'object') ? n[ks[i]] : {}; if (v === null) delete n[ks[ks.length - 1]]; else n[ks[ks.length - 1]] = JSON.parse(JSON.stringify(v)); };
+    window.GuioneroAccountTestBackend = { create: () => ({
+      onAuth(cb) { setTimeout(() => cb(user), 20); return () => {}; },
+      async signIn() {}, async signOut() {},
+      async get(p) { return JSON.parse(JSON.stringify(at(p))); },
+      async update(base, patch) { for (const [k, v] of Object.entries(patch)) put(base + '/' + k, v); },
+      onValue(p, cb) { setTimeout(() => cb(at(p)), 20); return () => {}; },
+      onConnected(cb) { cb(true); return () => {}; }
+    }) };
+  }, !!options.account);
+  delete options.account;
   await context.route('https://accounts.google.com/**', route => {
     if (new URL(route.request().url()).pathname === '/gsi/client') return route.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_GIS });
     return route.fulfill({ status: 404, body: '' });
@@ -272,6 +288,39 @@ async function allScriptsFlow(browser) {
   } finally { await context.close(); }
 }
 
+// Con la cuenta de Google de Guionero, Drive es solo una copia: nunca pregunta y guarda lo de este navegador.
+async function accountFlow(browser) {
+  const fake = new FakeDrive();
+  const { context, page } = await newPage(browser, fake, { viewport: { width: 1280, height: 900 }, account: true });
+  try {
+    await page.waitForFunction(() => window.GuioneroAccount?.enabled === true && !!window.GuioneroAccount.user());
+    await page.locator('#googleDriveBtn').click();
+    await page.locator('#gdriveConnectBtn').click();
+    await waitState(page, 'saved');
+    const file = fake.projects()[0];
+    await typeInScript(page, 'CON CUENTA');
+    await waitFor(() => (fake.files.get(file.id).content || '').includes('CON CUENTA'), 'El texto se sube a Drive');
+    await waitState(page, 'saved');
+
+    // Otro dispositivo cambió Drive y este también cambió: no pregunta, guarda lo de aquí.
+    changeRemote(fake, file.id, 'Version de otro dispositivo');
+    await typeInScript(page, ' AQUI');
+    await waitFor(() => (fake.files.get(file.id).content || '').includes('AQUI'), 'Con cuenta, Drive guarda la versión de este navegador sin preguntar');
+    await waitState(page, 'saved');
+    assert.equal(await page.locator('.gdrive-overlay').count(), 0, 'Con cuenta, no aparece la ventana de «cambió en dos lugares»');
+
+    // Al volver a abrir Guionero con Drive cambiado por otro dispositivo, tampoco pregunta.
+    changeRemote(fake, file.id, 'Otra version de otro dispositivo');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => !!window.GuioneroGoogleDrive && !!window.GuioneroProjectLibraryAPI);
+    await waitFor(() => !JSON.parse(fake.files.get(file.id).content).title.startsWith('Otra version'), 'Al abrir, Drive vuelve a tener la versión de este navegador', 15000);
+    await page.waitForTimeout(1500);
+    assert.equal(await page.locator('.gdrive-overlay').count(), 0, 'Al abrir Guionero con cuenta, no aparece ninguna ventana de Drive');
+    assert.notEqual(await page.inputValue('#mainTitle'), 'Otra version de otro dispositivo', 'No se reemplaza el guion con la copia de Drive');
+    console.log('OK: Google Drive · con cuenta de Google, copia sin preguntar (también al abrir)');
+  } finally { await context.close(); }
+}
+
 async function phoneFlow(browser) {
   const fake = new FakeDrive();
   const { context, page } = await newPage(browser, fake, { ...devices['Pixel 7'] });
@@ -303,6 +352,7 @@ async function phoneFlow(browser) {
     const { fake, fileId } = await desktopFlow(browser);
     await secondDeviceFlow(browser, fake, fileId);
     await allScriptsFlow(browser);
+    await accountFlow(browser);
     await phoneFlow(browser);
   } finally {
     await browser.close();
