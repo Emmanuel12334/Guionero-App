@@ -9,6 +9,16 @@
 - Una indicación como «a cámara» o «empapado» también pasa a acción, porque no es una emoción.
 - Solo cambia lo que se pega. Lo que escribes a mano en una parentética no se toca.
 
+## Los teléfonos cargan la versión nueva al momento — 2026-12-20
+
+- Los archivos de Guionero (`guionero-*.js` y `.css`) se cargan con `?v=` en `index.html`. Así, al publicar un cambio, el navegador no sigue usando una copia vieja guardada de esos archivos (GitHub Pages deja que se guarden unos 10 minutos). Cambia el número de `?v=` cuando cambies esos archivos.
+
+## Google Drive sin avisos con la cuenta de Google — 2026-12-20
+
+- Con la cuenta de Google de Guionero, los guiones ya se sincronizan entre dispositivos por la cuenta. Google Drive pasa a ser solo una copia: siempre guarda la versión de este navegador y ya no muestra «Este guion cambió en dos lugares» al abrir Guionero ni al escribir. La versión anterior queda en el historial de versiones de Drive.
+- Sin la cuenta (por ejemplo, en otra dirección), Drive sigue preguntando como antes.
+- Prueba nueva en `tests/google-drive-sync.cjs`: con cuenta, Drive cambiado por otro dispositivo no abre ninguna ventana, ni al escribir ni al volver a abrir.
+
 ## Final del guion en el teléfono — 2026-12-20
 
 - En el teléfono ya no se puede bajar hasta que el papel desaparece y solo queda fondo negro. Se baja hasta que la última línea queda arriba de la pantalla, sobre papel en blanco, y ahí se para.
