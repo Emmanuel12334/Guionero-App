@@ -9,6 +9,18 @@
 - Imprimir o guardar como PDF sigue saliendo en papel blanco con letra negra. Los menús, el teleprompter y la copia para el editor de video no cambian.
 - Prueba nueva `tests/script-dark-page.cjs` en computadora, Android (Pixel 7) e iPhone 13.
 
+## Nodos de imagen en Node — 2026-12-20
+
+- «Enviar a Node» desde el menú de un lienzo en la galería de Paint mandaba un cuadro en blanco. Guardaba el lienzo mientras todavía se estaba cargando. Ahora manda el dibujo, y el dibujo guardado tampoco se toca.
+- Node recibe solo la parte dibujada del lienzo, con un margen. Antes recibía el lienzo entero de 2400 × 1600, y un dibujo pequeño casi no se veía en el nodo ni en Script. Un lienzo o una capa vacíos ya no crean un nodo en blanco.
+- La imagen enviada aparece en la parte de Node que se ve, seleccionada, con un aviso de cómo unirla a una página.
+- En el teléfono las líneas salían separadas de sus puntos (los nodos son más estrechos que en la computadora). Ahora cada línea sale del centro de su punto en cualquier pantalla.
+- Dos toques sobre un nodo abren su editor también en el iPhone, donde el doble clic no llegaba.
+- El panel de un nodo de imagen ya no incrusta el Paint antiguo, que en el teléfono no tenía herramientas y no cambiaba la imagen. Ahora muestra la imagen, permite cambiar el nombre, abrir su lienzo en Paint, actualizarla con lo que tiene el lienzo, desactivarla o eliminarla.
+- En el teléfono, Ajustar vista y Ordenar páginas dejan libre el botón «Opciones de Node», que tapaba la parte de arriba de los nodos. Ordenar coloca los Merge junto a las páginas y no lejos a la derecha.
+- La vista previa de las imágenes tiene tamaño fijo y fondo de cuadros claros, así se ven las imágenes pequeñas o transparentes, también con el tema oscuro.
+- Prueba nueva `tests/node-images.cjs` en escritorio, Android 360 e iPhone SE.
+
 ## Los teléfonos cargan la versión nueva al momento — 2026-12-20
 
 - Los archivos de Guionero (`guionero-*.js` y `.css`) se cargan con `?v=` en `index.html`. Así, al publicar un cambio, el navegador no sigue usando una copia vieja guardada de esos archivos (GitHub Pages deja que se guarden unos 10 minutos). Cambia el número de `?v=` cuando cambies esos archivos.
