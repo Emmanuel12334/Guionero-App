@@ -269,7 +269,7 @@
     'cortante', 'tajante', 'amable', 'impaciente', 'cortes', 'formal', 'casual', 'neutral', 'cómplice', 'complice',
     'amenazante', 'desafiante', 'arrogante', 'condescendiente', 'indiferente', 'triunfante', 'culpable', 'optimista',
     'pesimista', 'entusiasta', 'valiente', 'emocional', 'suspicaz', 'seductor', 'seductora', 'jovial', 'afable',
-    'serio', 'neutro', 'radiante', 'sonriente', 'nervioso',
+    'serio', 'neutro', 'radiante', 'sonriente', 'nervioso', 'normal', 'impasible', 'inexpresiv@',
     // Forma de decir la línea.
     'susurrando', 'gritando', 'llorando', 'riendo', 'riendose', 'sollozando', 'tartamudeando', 'balbuceando',
     'suspirando', 'sonriendo', 'murmurando', 'titubeando', 'dudando', 'burlandose', 'bromeando', 'rogando',
@@ -291,7 +291,7 @@
     'slightly', 'so', 'too', 'kind', 'of', 'kinda', 'somewhat', 'more', 'less', 'still', 'but']);
   // Emociones que van con "con": "con miedo", "con rabia contenida".
   const FEELING_NOUNS = /^(?:con|with)\s+(?:(?:un|una|mucho|mucha|cierto|cierta|algo\s+de|un\s+poco\s+de|a\s+bit\s+of|some|a\s+hint\s+of)\s+)?(?:miedo|rabia|ira|furia|ironia|sarcasmo|tristeza|alegria|emocion|calma|cari[ñn]o|ternura|desprecio|asco|odio|amor|nostalgia|orgullo|verguenza|pena|dolor|angustia|ansiedad|nervios|duda|dudas|sorpresa|entusiasmo|ilusion|esperanza|desden|fastidio|impaciencia|resignacion|firmeza|seguridad|timidez|picardia|malicia|complicidad|solemnidad|dulzura|frialdad|burla|desconfianza|incredulidad|admiracion|alivio|cansancio|desgana|tension|enfado|enojo|panico|terror|rencor|celos|envidia|culpa|tristeza|seriedad|suavidad|anger|fear|sarcasm|irony|sadness|joy|relief|contempt|disgust|love|pride|shame|surprise|excitement|hope|resignation|concern|confidence|hesitation)\b(?:\s+\S+){0,2}$/;
-  const FEELING_PHRASES = /^(?:en\s+voz\s+(?:baja|alta|queda|ronca|temblorosa|firme|suave)|en\s+un\s+(?:susurro|grito|hilo\s+de\s+voz)|en\s+tono\s+\S+(?:\s+\S+)?|con\s+(?:voz|tono)\s+\S+(?:\s+\S+)?|de\s+(?:mala\s+gana|buen\s+humor|mal\s+humor|broma)|a\s+gritos|entre\s+(?:dientes|lagrimas|risas|sollozos)|para\s+si(?:\s+mism[oa])?|a\s+punto\s+de\s+llorar|sin\s+(?:ganas|emocion|expresion\s+en\s+la\s+voz)|medio\s+en\s+broma|under\s+(?:\S+\s+)?breath|in\s+a\s+(?:whisper|rush)|to\s+(?:himself|herself|themselves))$/;
+  const FEELING_PHRASES = /^(?:en\s+voz\s+(?:baja|alta|queda|ronca|temblorosa|firme|suave)|en\s+un\s+(?:susurro|grito|hilo\s+de\s+voz)|en\s+tono\s+\S+(?:\s+\S+)?|con\s+(?:voz|tono)\s+\S+(?:\s+\S+)?|de\s+(?:mala\s+gana|buen\s+humor|mal\s+humor|broma)|a\s+gritos|entre\s+(?:dientes|lagrimas|risas|sollozos)|para\s+si(?:\s+mism[oa])?|a\s+punto\s+de\s+llorar|como\s+si\s+(?:nada|tal\s+cosa|no\s+pasara\s+nada|nada\s+pasara)|sin\s+(?:ganas|emocion|expresion\s+en\s+la\s+voz)|medio\s+en\s+broma|under\s+(?:\S+\s+)?breath|in\s+a\s+(?:whisper|rush)|to\s+(?:himself|herself|themselves))$/;
 
   function isFeeling(part) {
     let t = fold(part).replace(/[.!¡¿?…"“”«»*_]/g, '').replace(/\s+/g, ' ').trim();

@@ -189,6 +189,8 @@ expectBlocks('Guion de YouTube con secciones en negrita y cursiva', fixture('cla
   assert.deepEqual(split('mirando a Ana, con rabia contenida'), ['Mirando a Ana.', 'con rabia contenida']);
   assert.deepEqual(split('rolls her eyes, sarcastic'), ['Rolls her eyes.', 'sarcastic']);
   assert.deepEqual(split('quietly'), ['', 'quietly']);
+  assert.deepEqual(split('normal, como si nada'), ['', 'normal, como si nada']);
+  assert.deepEqual(split('impactada'), ['', 'impactada']);
   console.log('PASS la parentética separa la emoción de la acción');
 }
 
