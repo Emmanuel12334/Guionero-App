@@ -1,5 +1,14 @@
 # Registro de cambios
 
+## Parentética solo con la emoción al pegar un guion — 2026-12-20
+
+- Al pegar un guion hecho por una IA, el paréntesis bajo el nombre del personaje se queda solo con cómo se siente o cómo dice la línea: «(serio)», «(en voz baja)», «(con miedo)», «(susurrando)».
+- Lo que el personaje hace o lo que se ve pasa a una línea de Acción justo antes de su nombre, con las mismas palabras. «(Levantas un vaso, serio)» queda como la acción «Levantas un vaso.», luego ENMA y luego «(serio)».
+- Si el gesto llega en medio de lo que dice el personaje, la acción corta el diálogo y el nombre se repite debajo.
+- Funciona en los guiones de cine (nombre en su línea o NOMBRE: diálogo) y en los guiones de YouTube con indicaciones entre corchetes.
+- Una indicación como «a cámara» o «empapado» también pasa a acción, porque no es una emoción.
+- Solo cambia lo que se pega. Lo que escribes a mano en una parentética no se toca.
+
 ## Final del guion en el teléfono — 2026-12-20
 
 - En el teléfono ya no se puede bajar hasta que el papel desaparece y solo queda fondo negro. Se baja hasta que la última línea queda arriba de la pantalla, sobre papel en blanco, y ahí se para.
