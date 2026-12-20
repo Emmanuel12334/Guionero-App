@@ -197,8 +197,14 @@ async function run(browserType, contextOptions, label, touch) {
     assert.deepEqual(anchor, { index:OUTRO + 2, text:'Outro final' }, label + ': el comentario recuerda el texto nuevo de su línea');
 
     // 11) Guardar y volver a abrir: el comentario sigue ahí.
+    // Se espera a que la biblioteca tenga guardado el comentario (no al indicador, que puede volver a «No guardado»
+    // si el teclado del teléfono termina la palabra justo después de guardar).
+    await page.waitForTimeout(400);
     await page.evaluate(() => window.GuioneroSaveProject && window.GuioneroSaveProject());
-    await page.waitForFunction(() => document.getElementById('scriptSaveIndicator')?.dataset.state === 'saved', null, { timeout:10000 });
+    await page.waitForFunction(() => {
+      const api = window.GuioneroProjectLibraryAPI, rec = api.storedProject(api.activeId());
+      return rec?.localState?.comments?.threads?.[0]?.anchor?.text === 'Outro final';
+    }, null, { timeout:10000 });
     await page.reload({ waitUntil:'domcontentloaded' });
     await boot(page, label, false);
     await page.waitForFunction(() => document.querySelector('.gcm-bubble.has-comments'), null, { timeout:10000 });
