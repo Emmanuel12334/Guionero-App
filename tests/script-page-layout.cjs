@@ -105,6 +105,8 @@ function checkPages(m, label) {
   near(nextLine.top, co.bottom, 3, label + ': el diálogo empieza justo debajo de ENMA (CONT\'D)');
   const lastBefore = L.filter(l => l.bottom <= mo.top + 1).pop();
   assert.equal(lastBefore.type, 'DIALOGUE', label + ': (MORE) va debajo del último verso de la hoja');
+  // Junto al número no hay botón × (2026-12-20): una página se borra desde Node.
+  assert.equal(m.deleteButtons, 0, label + ': no hay botón × junto a los números de página');
   // Número de página arriba a la derecha de cada hoja, con punto.
   for (let i = 0; i < Math.min(pages, m.numbers.length); i++) {
     const n = m.numbers[i];
@@ -250,6 +252,7 @@ function measure() {
     paperTop:pr.top + paper.clientTop, pageHeight:sizes.length ? parseFloat(sizes[sizes.length - 1]) : 0,
     gap:num('--guionero-page-gap'), pageTop:num('--guionero-page-top'), pageBottom:num('--guionero-page-bottom'),
     labels:[...document.querySelectorAll('#scriptPageLabels .script-page-label')].map(el => { const r = el.getBoundingClientRect(); return { text:el.textContent, top:r.top, bottom:r.bottom, left:r.left }; }),
+    deleteButtons:document.querySelectorAll('#scriptPageNumbers button, #scriptPageNumbers .script-page-delete').length,
     numbers:[...document.querySelectorAll('#scriptPageNumbers .script-page-number')].filter(el => getComputedStyle(el).display !== 'none').map(el => { const r = el.getBoundingClientRect(); return { text:el.textContent.replace('×', '').trim(), top:r.top }; }) };
 }
 

@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## Sin la × junto a los números de página — 2026-12-20
+
+- Junto al número de cada hoja del Script ya no aparece el botón × para borrar esa página: era grande y estorbaba, sobre todo en el teléfono.
+- Una página se sigue pudiendo borrar desde Node: abre la página y pulsa «Eliminar página».
+- `tests/script-page-layout.cjs` comprueba que junto a los números no hay botones.
+
 ## Al bajar al final de la última hoja, Guionero ya no te sube solo — 2026-12-20
 
 - En el teléfono, al deslizar hasta el final de la última hoja, la pantalla saltaba sola al principio de esa hoja.
