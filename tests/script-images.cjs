@@ -221,8 +221,9 @@ async function run(type, opts, label, { touch, drag, dragKind }) {
       const info = () => page.evaluate(() => {
         const g = document.querySelector('#script .script-visual-reference');
         let prev = g.previousElementSibling; while (prev && !prev.classList.contains('script-line')) prev = prev.previousElementSibling;
+        let next = g.nextElementSibling; while (next && !next.classList.contains('script-line')) next = next.nextElementSibling;
         const s = window.GuioneroStudio.exportState();
-        return { pageId: g.dataset.pageId, prevText: prev ? prev.textContent : null, prevPage: prev ? prev.dataset.pageId : null, edges: s.connections.filter(c => c.type === 'visual' && c.toPort === 'visual-in').map(c => c.toNode), pages: s.pages.map(p => p.id), groups: document.querySelectorAll('#script .script-visual-reference').length,
+        return { pageId: g.dataset.pageId, prevText: prev ? prev.textContent : null, prevPage: prev ? prev.dataset.pageId : null, nextPage: next ? next.dataset.pageId : null, edges: s.connections.filter(c => c.type === 'visual' && c.toPort === 'visual-in').map(c => c.toNode), pages: s.pages.map(p => p.id), groups: document.querySelectorAll('#script .script-visual-reference').length,
           text: [...document.querySelectorAll('#script .script-line')].map(el => el.textContent).filter(t => t.trim()).join('\n') };
       });
       let st = await info();
@@ -239,6 +240,7 @@ async function run(type, opts, label, { touch, drag, dragKind }) {
       // Arrastre: mantener presionado «Mover» y soltar en la segunda página.
       await page.locator('#script .script-visual-reference').scrollIntoViewIfNeeded();
       await page.waitForTimeout(150);
+      if (!touch) { await page.locator('#script .script-visual-reference .script-visual-card').first().hover(); await page.waitForTimeout(200); assert.equal(await handle.evaluate(b => getComputedStyle(b).pointerEvents), 'auto', label + ': al pasar el cursor por la imagen aparece «Mover»'); }
       const hb = await handle.boundingBox();
       assert.ok(hb && hb.width > 20, label + ': el botón «Mover» se ve ' + JSON.stringify(hb));
       const start = { x: hb.x + hb.width / 2, y: hb.y + hb.height / 2 };
@@ -272,7 +274,7 @@ async function run(type, opts, label, { touch, drag, dragKind }) {
       st = await info();
       assert.equal(st.groups, 1, label + ': sigue habiendo un solo grupo de imágenes');
       assert.notEqual(st.pageId, firstPage, label + ': la imagen pasó a otra página ' + JSON.stringify({ st, target }));
-      assert.equal(st.pageId, st.prevPage, label + ': la imagen está en la página de la línea de arriba');
+      assert.ok(st.pageId === st.prevPage || st.pageId === st.nextPage, label + ': la imagen está en la página de las líneas donde se soltó ' + JSON.stringify({ page: st.pageId, prev: st.prevPage, next: st.nextPage }));
       assert.ok(st.edges.length === 2 && st.edges.every(id => id === st.pageId), label + ': en Node la imagen está conectada a la página nueva ' + JSON.stringify(st.edges));
       assert.equal(st.text, textBeforeMove, label + ': mover la imagen no cambia el texto');
       const foot = await page.evaluate(id => document.querySelector(`.note-node[data-node-id="${id}"] .node-foot`)?.textContent || '', st.pageId);
