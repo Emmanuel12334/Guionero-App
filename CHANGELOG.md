@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## Paint blanco, «Mandar a Node» y una imagen directo a una página — 2026-12-20
+
+- Paint siempre fue blanco con puntitos, pero el modo nocturno de Brave (y la extensión Dark Reader) lo oscurecía y cambiaba también el color de la hoja del Script. `index.html` ahora lleva `<meta name="darkreader-lock">`: Guionero ya tiene su modo oscuro, así que esos navegadores no le cambian los colores. Paint queda blanco con puntitos y la hoja del Script con su color (#2c3b48).
+- En Paint, el botón de compartir tiene una sola opción, «Mandar a Node»: el lienzo pasa a Node como nodo de imagen, que se conecta a un Merge o directo a una página. «Actualizar la copia en Node» y «Exportar imagen PNG» pasaron al menú de «Más opciones». En la galería y en la barra de lo seleccionado también dice «Mandar a Node».
+- En Node, al arrastrar una línea ya no hay que soltarla justo encima del punto pequeño: vale soltarla cerca del punto o encima del nodo, y se usa el punto de ese nodo que acepta la conexión. Así la salida azul de una imagen se conecta directo a la entrada azul de una página. El Merge sigue para juntar varias imágenes en una página.
+- `tests/node-images.cjs` prueba soltar la línea azul de la imagen encima de la página en escritorio, Android e iPhone.
+
 ## Sin la × junto a los números de página, y sin pantalla oscura al final — 2026-12-20
 
 - Junto al número de cada hoja del Script ya no aparece el botón × para borrar esa página: era grande y estorbaba, sobre todo en el teléfono.

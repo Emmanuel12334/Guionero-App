@@ -1,6 +1,6 @@
 'use strict';
 /* Nodos de imagen en Node, en escritorio, Android 360 (Chromium) e iPhone SE (WebKit):
-   - «Enviar a Node» desde el menú de la galería de Paint manda el dibujo, no un cuadro en blanco.
+   - «Mandar a Node» desde el menú de la galería de Paint manda el dibujo, no un cuadro en blanco.
    - Node recibe solo la zona dibujada, así un dibujo pequeño se ve en el nodo; un lienzo vacío no crea nodo.
    - La imagen nueva aparece a la vista, se une a una página con dos toques y sale en Script.
    - Cada línea sale del centro de su punto (en el teléfono los nodos son más estrechos).
@@ -101,7 +101,7 @@ async function run(browserType, options, label, { touch, dragKind }) {
     await tap(page, page.locator('#pfDone'), touch);
     await page.waitForTimeout(200);
 
-    // 2. Con otro lienzo abierto, «Enviar a Node» desde el menú del lienzo dibujado en la galería.
+    // 2. Con otro lienzo abierto, «Mandar a Node» desde el menú del lienzo dibujado en la galería.
     await tap(page, page.locator('#pfBack'), touch);
     await page.locator('#pfGallery').waitFor({ state: 'visible' });
     await tap(page, page.locator('#pfGalleryNew'), touch);
@@ -110,7 +110,7 @@ async function run(browserType, options, label, { touch, dragKind }) {
     await page.locator('#pfGallery').waitFor({ state: 'visible' });
     await tap(page, page.locator(`.pf-board-card[data-board-id="${drawnId}"] .pf-board-more`), touch);
     await page.locator('#pfMenu').waitFor({ state: 'visible' });
-    await tap(page, page.locator('#pfMenu .pf-menu-item:has-text("Enviar a Node")'), touch);
+    await tap(page, page.locator('#pfMenu .pf-menu-item:has-text("Mandar a Node")'), touch);
     await page.waitForFunction(() => document.getElementById('paneNote').classList.contains('active'), null, { timeout: 8000 });
     await page.waitForTimeout(400);
     const sent = await page.evaluate(() => { const s = window.GuioneroStudio.exportState(); return s.images[s.images.length - 1]; });
@@ -157,6 +157,23 @@ async function run(browserType, options, label, { touch, dragKind }) {
     await page.waitForFunction(({ image, pg }) => window.GuioneroStudio.exportState().connections.some(c => c.fromNode === image && c.toNode === pg && c.type === 'visual'), { image: sent.id, pg: pageId }, { timeout: 4000 });
     assert.equal((await page.locator(`.note-node[data-node-id="${sent.id}"] .node-foot`).textContent()).trim(), '1 conexión visual');
     await shot('2-conectada');
+
+    // 4b. Arrastrar la línea azul de la imagen y soltarla encima de la página (no justo en el punto)
+    //     también la conecta directo, sin Merge (2026-12-20).
+    await page.evaluate(({ image, pg }) => {
+      const s = window.GuioneroStudio.exportState();
+      s.connections = s.connections.filter(c => !(c.fromNode === image && c.toNode === pg && c.type === 'visual'));
+      window.GuioneroStudio.importState(s, { notifyCloud: false });
+    }, { image: sent.id, pg: pageId });
+    await page.waitForTimeout(300);
+    assert.ok(!(await page.evaluate(({ image, pg }) => window.GuioneroStudio.exportState().connections.some(c => c.fromNode === image && c.toNode === pg), { image: sent.id, pg: pageId })), label + ': la conexión se quitó para probar el arrastre');
+    if (!(await page.evaluate(() => document.getElementById('paneNote').classList.contains('active')))) { await page.locator('#tabNote').click(); await page.waitForTimeout(300); }
+    const outBox = await page.locator(`.node-port[data-node-id="${sent.id}"][data-port="visual-out"]`).boundingBox();
+    const pageBox = await page.locator(`.note-node[data-node-id="${pageId}"] .note-node-body`).boundingBox() || await page.locator(`.note-node[data-node-id="${pageId}"]`).boundingBox();
+    await stroke(page, dragKind, { x: outBox.x + outBox.width / 2, y: outBox.y + outBox.height / 2 }, { x: pageBox.x + pageBox.width / 2, y: pageBox.y + Math.min(pageBox.height / 2, 40) });
+    await page.waitForFunction(({ image, pg }) => window.GuioneroStudio.exportState().connections.some(c => c.fromNode === image && c.toNode === pg && c.type === 'visual' && c.toPort === 'visual-in'), { image: sent.id, pg: pageId }, { timeout: 4000 })
+      .catch(() => { throw new Error(label + ': soltar la línea azul de la imagen encima de la página debe conectarla directo'); });
+    await shot('2b-arrastrada');
 
     // 5. Cada línea sale del centro de su punto.
     const offsets = await page.evaluate(() => {
