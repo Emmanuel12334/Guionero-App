@@ -2031,7 +2031,8 @@ function renderScriptFromViewer(){
     // Provide an actual editable continuation point below an image at the end of a page.
     // Once edited, it becomes a normal block and the stored anchor remains above it.
     if(group&&anchor===blocks.length){const continuation=makeScriptFlowLine(p,{type:'ACTION',text:''});continuation.dataset.visualContinuation='true';script.appendChild(continuation);}
-    const tags=createPageTagFooter(p);if(tags)script.appendChild(tags);
+    // Sin etiquetas de organización («⇉ Merge», «▰ Fondo») dentro del guion (2026-12-20): se veían como
+    // un mensaje suelto debajo de la imagen. El nombre del Merge ya va en la tarjeta de la imagen.
    }
   }
   script.dispatchEvent(new Event('input',{bubbles:true}));
