@@ -2238,8 +2238,10 @@ function openScriptVisualViewer(kind,id,name){
  let media;if(kind==='image'){const im=image(id);if(!im)return;media=document.createElement('img');media.src=im.data;media.alt=name||'Imagen';}else{media=document.createElement('canvas');media.width=1600;media.height=1200;media.setAttribute('aria-label',name||'Merge');}
  const cap=document.createElement('div');cap.className='script-visual-viewer-name';cap.textContent=name||'';
  const close=document.createElement('button');close.type='button';close.className='script-visual-viewer-close';close.textContent='×';close.setAttribute('aria-label','Cerrar imagen');close.addEventListener('click',e=>{e.preventDefault();closeScriptVisualViewer();});
- ov.addEventListener('click',e=>{if(e.target===ov||e.target===cap)closeScriptVisualViewer();});
- ov.addEventListener('dblclick',e=>{e.preventDefault();closeScriptVisualViewer();});
+ // El click del mismo toque que la abrió llega después: no la cierra.
+ const openedAt=Date.now(),settled=()=>Date.now()-openedAt>450;
+ ov.addEventListener('click',e=>{if(!settled())return;if(e.target===ov||e.target===cap)closeScriptVisualViewer();});
+ ov.addEventListener('dblclick',e=>{e.preventDefault();if(settled())closeScriptVisualViewer();});
  ov.append(media,cap,close);document.body.appendChild(ov);document.addEventListener('keydown',scriptVisualViewerKey,true);
  if(kind!=='image')drawMergeComposite(id,media);
  try{close.focus({preventScroll:true});}catch(_){}
