@@ -39,6 +39,7 @@ jobs:
           node --check tests/paint-touch-small.cjs
           node --check tests/node-add-phone.cjs
           node --check tests/node-images.cjs
+          node --check tests/script-images.cjs
           node --check guionero-script-paste.js
           node --check tests/script-paste-parse.cjs
           node --check tests/script-paste-ai.cjs
@@ -139,6 +140,16 @@ jobs:
       - name: Run Node image nodes tests (send from Paint, connect, Script; desktop, Android 360, iPhone SE)
         if: ${{ !cancelled() }}
         run: node tests/node-images.cjs
+      - name: Run Script images tests (small, 3 across, reorder from Script; desktop, Android 360, iPhone SE)
+        if: ${{ !cancelled() }}
+        run: node tests/script-images.cjs
+      - name: Upload Script images screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: script-images-screenshots
+          path: test-results/script-images
+          if-no-files-found: ignore
       - name: Upload Node screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4

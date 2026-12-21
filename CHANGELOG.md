@@ -1,5 +1,14 @@
 # Registro de cambios
 
+## Imágenes pequeñas y en fila en el Script — 2026-12-21
+
+- En el Script, las imágenes de una página ya no salen dentro de un cuadro grande oscuro con «REFERENCIAS VISUALES · PÁGINA 01». Cada imagen es un recuadro pequeño (168 px de ancho en la computadora), y con una sola imagen solo se ve ese recuadro.
+- Varias imágenes de una página van una al lado de la otra, 3 a lo ancho; las demás bajan a la fila siguiente. En el teléfono, las 3 se encogen para caber a lo ancho de la hoja.
+- Ya no salen letreros debajo de cada imagen (el nombre o «⇉ Merge»). El nombre sigue al pasar el ratón y para los lectores de pantalla.
+- La imagen deja poco espacio con el texto: el mismo de una línea en blanco, como entre dos partes del guion.
+- Las imágenes se cambian de puesto desde el Script: cada una tiene ‹ y › (en la computadora aparecen al pasar el ratón; en el teléfono se ven siempre). En la computadora también se puede arrastrar una imagen encima de otra. El orden se guarda en la conexión de cada imagen con su página, así Node y Script muestran lo mismo y sigue igual en otros dispositivos. Mover imágenes no cambia el texto.
+- `tests/script-images.cjs` lo prueba en escritorio (Chromium y WebKit), Android 360 e iPhone SE, con la hoja normal y en modo nocturno.
+
 ## Sin la etiqueta «Merge» suelta en el Script — 2026-12-20
 
 - Debajo de una imagen de Merge en el Script salía una segunda etiqueta «⇉ Merge» (y «▰» con el nombre del fondo, si la página estaba en uno), como un mensaje suelto. Eran etiquetas de organización de Node; ya no se ponen en el Script. El nombre del Merge sigue en la tarjeta de la imagen.
