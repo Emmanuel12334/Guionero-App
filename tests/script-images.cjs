@@ -6,6 +6,10 @@
    - Se cambian de puesto desde Script con ‹ y › (y arrastrando en la computadora), el orden se
      guarda en la conexión, así Node y Script muestran lo mismo, y sigue igual al volver a abrir.
    - El texto del guion no cambia al moverlas.
+   - En el teléfono no se encogen: van las que caben a lo ancho, del mismo tamaño, y las demás bajan.
+   - Con el botón «Mover» (o las flechas del teclado) se llevan a otra línea o a otra página;
+     la imagen pasa a esa página también en Node. Lo que se cambia en Node se ve en Script.
+   - Doble clic (o doble toque) abre la imagen en grande.
    Capturas en test-results/script-images. */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -43,17 +47,17 @@ const IMAGES = ['img-a', 'img-b', 'img-c', 'img-d'];
 const COLORS = ['#d33', '#3a3', '#33d', '#c90'];
 
 // Estado: una página unida al visor; las imágenes pedidas (y un Merge si withMerge) salen después de la acción.
-async function openApp(page, count, withMerge) {
+async function openApp(page, count, withMerge, blocks = BLOCKS, anchor = 4) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(URL_ROOT, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => !!window.GuioneroStudio && window.GuioneroStudioBooting !== true, null, { timeout: 20000 });
-  await page.evaluate(({ blocks, ids, colors, count, withMerge }) => {
+  await page.evaluate(({ blocks, ids, colors, count, withMerge, anchor }) => {
     const png = (color, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.fillStyle = color; x.fillRect(w * .2, h * .2, w * .6, h * .6); return c.toDataURL('image/png'); };
     const m = window.GuioneroStudio.exportState();
-    m.pages = [{ id: 'img-page', created: Date.now(), enabled: true, blocks, visualAfterBlockIndex: 4 }];
+    m.pages = [{ id: 'img-page', created: Date.now(), enabled: true, blocks, visualAfterBlockIndex: anchor }];
     m.pageIds = ['img-page'];
     m.images = ids.slice(0, Math.max(count, withMerge ? 2 : 0)).map((id, i) => ({ id, name: 'Dibujo ' + (i + 1), data: png(colors[i], i % 2 ? 900 : 640, i % 2 ? 500 : 640), enabled: true }));
     m.connections = [{ id: 'img-viewer', type: 'write', fromNode: 'img-page', fromPort: 'write-out', toNode: 'viewer', toPort: 'write-in' }];
@@ -69,7 +73,7 @@ async function openApp(page, count, withMerge) {
     m.positions = { 'img-page': { x: 80, y: 100 }, viewer: { x: 520, y: 100 } };
     m.viewerManuallyDisconnected = false;
     window.GuioneroStudio.importState(m, { notifyCloud: false });
-  }, { blocks: BLOCKS, ids: IMAGES, colors: COLORS, count, withMerge });
+  }, { blocks, ids: IMAGES, colors: COLORS, count, withMerge, anchor });
   await page.locator('#tabScript').click();
   await page.waitForFunction(n => document.querySelectorAll('#script .script-visual-card').length === n && [...document.querySelectorAll('#script .script-visual-card img')].every(im => im.complete && im.naturalWidth > 0), count + (withMerge ? 1 : 0), { timeout: 10000 });
   await page.evaluate(() => document.fonts && document.fonts.ready);
@@ -100,7 +104,7 @@ function measure() {
 
 const order = page => page.evaluate(() => [...document.querySelectorAll('#script .script-visual-card')].map(c => c.dataset.edgeId));
 
-async function run(type, opts, label, { touch, drag }) {
+async function run(type, opts, label, { touch, drag, dragKind }) {
   const browser = await type.launch({ headless: true });
   const context = await browser.newContext(opts);
   const page = await context.newPage();
@@ -133,11 +137,20 @@ async function run(type, opts, label, { touch, drag }) {
     assert.equal(c.length, 5, label + ': salen las 4 imágenes y el Merge');
     assert.deepEqual(c.map(x => x.edge), ['edge-img-a', 'edge-img-b', 'edge-img-c', 'edge-img-d', 'edge-merge-1'], label + ': orden inicial como antes (imágenes y luego Merge)');
     for (const x of c) assert.ok(x.width <= 172 && x.media.height <= 135, label + ': cada imagen es pequeña ' + JSON.stringify(x));
-    assert.ok(Math.abs(c[0].top - c[1].top) < 2 && Math.abs(c[1].top - c[2].top) < 2, label + ': las 3 primeras van una al lado de la otra');
-    assert.ok(c[0].right <= c[1].left + 1 && c[1].right <= c[2].left + 1, label + ': de izquierda a derecha');
-    assert.ok(c[3].top >= c[0].bottom - 1 && Math.abs(c[3].left - c[0].left) < 2 && Math.abs(c[3].top - c[4].top) < 2, label + ': la cuarta y la quinta bajan a la fila siguiente');
-    assert.ok(c[2].right <= m.contentRight + 1, label + ': las 3 caben a lo ancho de la hoja ' + JSON.stringify({ right: c[2].right, content: m.contentRight }));
-    assert.ok(m.group.height <= c[0].height + c[3].height + 14, label + ': el grupo no deja espacio vacío ' + JSON.stringify(m.group));
+    for (const x of c) assert.ok(x.right <= m.contentRight + 1 && x.left >= m.contentLeft - 1, label + ': cada imagen queda dentro de la hoja ' + JSON.stringify(x));
+    if (!touch) {
+      assert.ok(Math.abs(c[0].top - c[1].top) < 2 && Math.abs(c[1].top - c[2].top) < 2, label + ': las 3 primeras van una al lado de la otra');
+      assert.ok(c[0].right <= c[1].left + 1 && c[1].right <= c[2].left + 1, label + ': de izquierda a derecha');
+      assert.ok(c[3].top >= c[0].bottom - 1 && Math.abs(c[3].left - c[0].left) < 2 && Math.abs(c[3].top - c[4].top) < 2, label + ': la cuarta y la quinta bajan a la fila siguiente');
+      assert.ok(m.group.height <= c[0].height + c[3].height + 14, label + ': el grupo no deja espacio vacío ' + JSON.stringify(m.group));
+    } else {
+      // En el teléfono no se encogen: todas del mismo tamaño que una sola, y bajan las que no caben.
+      for (const x of c) assert.ok(Math.abs(x.width - one.width) < 1.5 && x.width >= 140, label + ': en el teléfono cada imagen conserva su tamaño ' + JSON.stringify({ x: x.width, one: one.width }));
+      for (let i = 0; i < c.length; i++) for (let j = i + 1; j < c.length; j++) {
+        const a = c[i], b = c[j];
+        assert.ok(a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1, label + ': las imágenes no se tapan');
+      }
+    }
     assert.deepEqual(m.visibleCaptions, [], label + ': sin letreros de Merge ni de nombre debajo de las imágenes');
     const textBefore = m.text;
 
@@ -182,7 +195,99 @@ async function run(type, opts, label, { touch, drag }) {
     await page.waitForFunction(() => document.querySelectorAll('#script .script-visual-card').length === 5, null, { timeout: 10000 });
     assert.deepEqual(await order(page), expected, label + ': al volver a abrir Guionero siguen en el mismo orden');
 
-    // 6. Con la hoja en modo nocturno también salen pequeñas.
+    // 6. Doble clic (o doble toque) abre la imagen en grande; × la cierra.
+    {
+      const card = page.locator('#script .script-visual-card[data-kind="image"]').first();
+      const small = await card.boundingBox();
+      if (touch) { await card.tap({ position: { x: 60, y: 60 } }); await page.waitForTimeout(120); await card.tap({ position: { x: 60, y: 60 } }); }
+      else await card.dblclick({ position: { x: 60, y: 60 } });
+      await page.waitForSelector('#scriptVisualViewer img', { timeout: 3000 }).catch(() => { throw new Error(label + ': doble clic o doble toque debe abrir la imagen en grande'); });
+      const big = await page.evaluate(() => { const im = document.querySelector('#scriptVisualViewer img'); const r = im.getBoundingClientRect(); return { natural: im.naturalWidth, w: r.width, h: r.height, vw: innerWidth }; });
+      assert.ok(big.natural > 0 && (big.w > small.width * 1.6 || big.w > big.vw * .8), label + ': la imagen se ve en grande ' + JSON.stringify({ big, small }));
+      await shot('5-grande');
+      const close = page.locator('#scriptVisualViewer .script-visual-viewer-close');
+      if (touch) await close.tap(); else await close.click();
+      await page.waitForTimeout(200);
+      assert.equal(await page.locator('#scriptVisualViewer').count(), 0, label + ': × cierra la imagen grande');
+    }
+
+    // 7. Mover las imágenes a otra línea y a otra página con el botón «Mover».
+    {
+      const LONG = [{ type: 'SCENE', text: 'INT. CUARTO - NOCHE' }];
+      for (let i = 1; i <= 70; i++) LONG.push({ type: 'ACTION', text: 'Acción ' + i + ' del guion para llenar varias hojas.' });
+      errors = errors.concat(await openApp(page, 2, false, LONG, 2));
+      await page.waitForFunction(() => window.GuioneroStudio.exportState().pages.length >= 2, null, { timeout: 8000 }).catch(() => {});
+      await page.waitForTimeout(500);
+      const info = () => page.evaluate(() => {
+        const g = document.querySelector('#script .script-visual-reference');
+        let prev = g.previousElementSibling; while (prev && !prev.classList.contains('script-line')) prev = prev.previousElementSibling;
+        const s = window.GuioneroStudio.exportState();
+        return { pageId: g.dataset.pageId, prevText: prev ? prev.textContent : null, prevPage: prev ? prev.dataset.pageId : null, edges: s.connections.filter(c => c.type === 'visual' && c.toPort === 'visual-in').map(c => c.toNode), pages: s.pages.map(p => p.id), groups: document.querySelectorAll('#script .script-visual-reference').length,
+          text: [...document.querySelectorAll('#script .script-line')].map(el => el.textContent).filter(t => t.trim()).join('\n') };
+      });
+      let st = await info();
+      assert.ok(st.pages.length >= 2, label + ': el guion largo tiene varias páginas ' + JSON.stringify(st.pages));
+      const firstPage = st.pageId, textBeforeMove = st.text;
+      assert.equal(st.prevText, 'Acción 1 del guion para llenar varias hojas.', label + ': la imagen empieza después de la acción 1');
+      const handle = page.locator('#script .script-visual-reference .script-visual-handle');
+      // Teclado: flecha abajo la baja una línea.
+      await handle.focus();
+      await page.keyboard.press('ArrowDown');
+      await page.waitForTimeout(500);
+      st = await info();
+      assert.equal(st.prevText, 'Acción 2 del guion para llenar varias hojas.', label + ': flecha abajo baja la imagen una línea');
+      // Arrastre: mantener presionado «Mover» y soltar en la segunda página.
+      await page.locator('#script .script-visual-reference').scrollIntoViewIfNeeded();
+      await page.waitForTimeout(150);
+      const hb = await handle.boundingBox();
+      assert.ok(hb && hb.width > 20, label + ': el botón «Mover» se ve ' + JSON.stringify(hb));
+      const start = { x: hb.x + hb.width / 2, y: hb.y + hb.height / 2 };
+      const scrollToTarget = () => page.evaluate(pg => {
+        const all = [...document.querySelectorAll('#script .script-line')];
+        const other = all.find(el => el.dataset.pageId && el.dataset.pageId !== pg).dataset.pageId;
+        const lines = all.filter(el => el.dataset.pageId === other && el.textContent.trim());
+        const t = lines[3]; const ws = document.getElementById('workspace'); const r = t.getBoundingClientRect(), wr = ws.getBoundingClientRect();
+        ws.scrollTop += r.top - wr.top - wr.height / 2;
+        const r2 = t.getBoundingClientRect(); return { y: r2.top + 2, x: r2.left + 20, text: t.textContent };
+      }, firstPage);
+      let target;
+      if (dragKind === 'cdp') {
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ id: 1, x: start.x, y: start.y }] });
+        for (let i = 1; i <= 4; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ id: 1, x: start.x, y: start.y + i * 6 }] });
+        target = await scrollToTarget();
+        for (let i = 1; i <= 6; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ id: 1, x: start.x, y: start.y + (target.y - start.y) * i / 6 }] });
+        await page.waitForTimeout(80);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await cdp.detach();
+      } else {
+        await page.mouse.move(start.x, start.y); await page.waitForTimeout(200); await page.mouse.down();
+        await page.mouse.move(start.x, start.y + 30, { steps: 4 });
+        target = await scrollToTarget();
+        await page.mouse.move(start.x, target.y, { steps: 8 });
+        await page.waitForTimeout(80);
+        await page.mouse.up();
+      }
+      await page.waitForTimeout(900);
+      st = await info();
+      assert.equal(st.groups, 1, label + ': sigue habiendo un solo grupo de imágenes');
+      assert.notEqual(st.pageId, firstPage, label + ': la imagen pasó a otra página ' + JSON.stringify({ st, target }));
+      assert.equal(st.pageId, st.prevPage, label + ': la imagen está en la página de la línea de arriba');
+      assert.ok(st.edges.length === 2 && st.edges.every(id => id === st.pageId), label + ': en Node la imagen está conectada a la página nueva ' + JSON.stringify(st.edges));
+      assert.equal(st.text, textBeforeMove, label + ': mover la imagen no cambia el texto');
+      const foot = await page.evaluate(id => document.querySelector(`.note-node[data-node-id="${id}"] .node-foot`)?.textContent || '', st.pageId);
+      assert.match(foot, /2 ref\. visual/, label + ': el nodo de la página nueva en Node cuenta las imágenes ' + foot);
+      await page.locator('#script .script-visual-reference').scrollIntoViewIfNeeded();
+      await shot('6-otra-pagina');
+      // Lo que se cambia en Node se ve en Script: conectar las imágenes a la primera página otra vez.
+      await page.evaluate(pg => { const s = window.GuioneroStudio.exportState(); s.connections.forEach(c => { if (c.type === 'visual' && c.toPort === 'visual-in') c.toNode = pg; }); window.GuioneroStudio.importState(s, { notifyCloud: false }); }, firstPage);
+      await page.locator('#tabScript').click();
+      await page.waitForTimeout(700);
+      st = await info();
+      assert.equal(st.pageId, firstPage, label + ': al conectarlas en Node a la página 1, Script las muestra en la página 1');
+    }
+
+    // 8. Con la hoja en modo nocturno también salen pequeñas.
     await page.evaluate(() => document.getElementById('themeBtn').click());
     await page.waitForFunction(() => document.body.dataset.theme === 'dark');
     await page.waitForTimeout(300);
@@ -208,10 +313,10 @@ async function run(type, opts, label, { touch, drag }) {
   let failed = false;
   try {
     for (const [type, opts, label, flags] of [
-      [chromium, { viewport: { width: 1440, height: 900 } }, 'Escritorio Chromium', { touch: false, drag: true }],
-      [webkit, { viewport: { width: 1280, height: 860 } }, 'Escritorio WebKit', { touch: false, drag: false }],
-      [chromium, { ...devices['Pixel 5'], viewport: { width: 360, height: 640 } }, 'Android 360', { touch: true, drag: false }],
-      [webkit, { ...devices['iPhone SE'] }, 'iPhone SE', { touch: true, drag: false }]
+      [chromium, { viewport: { width: 1440, height: 900 } }, 'Escritorio Chromium', { touch: false, drag: true, dragKind: 'mouse' }],
+      [webkit, { viewport: { width: 1280, height: 860 } }, 'Escritorio WebKit', { touch: false, drag: false, dragKind: 'mouse' }],
+      [chromium, { ...devices['Pixel 5'], viewport: { width: 360, height: 640 } }, 'Android 360', { touch: true, drag: false, dragKind: 'cdp' }],
+      [webkit, { ...devices['iPhone SE'] }, 'iPhone SE', { touch: true, drag: false, dragKind: 'mouse' }]
     ]) {
       try { await run(type, opts, label, flags); } catch (error) { failed = true; console.error('FAIL ' + label + ':', error.message.split('\n').slice(0, 14).join('\n')); }
     }
