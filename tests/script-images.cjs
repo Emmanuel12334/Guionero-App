@@ -290,7 +290,7 @@ async function run(type, opts, label, { touch, drag, dragKind }) {
       await page.locator('#script .script-visual-reference').scrollIntoViewIfNeeded();
       await shot('6-otra-pagina');
       // Lo que se cambia en Node se ve en Script: conectar las imágenes a la primera página otra vez.
-      await page.evaluate(pg => { const s = window.GuioneroStudio.exportState(); s.connections.forEach(c => { if (c.type === 'visual' && c.toPort === 'visual-in') c.toNode = pg; }); window.GuioneroStudio.importState(s, { notifyCloud: false }); }, firstPage);
+      await page.evaluate(pg => { const s = window.GuioneroStudio.exportState(); s.connections.forEach(c => { if (c.type === 'visual' && c.toPort === 'visual-in') c.toNode = pg; }); const p1 = s.pages.find(p => p.id === pg); if (p1) p1.visualAfterBlockIndex = 2; window.GuioneroStudio.importState(s, { notifyCloud: false }); }, firstPage);
       await page.locator('#tabScript').click();
       await page.waitForTimeout(700);
       st = await info();

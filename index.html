@@ -2164,7 +2164,7 @@ function createReferenceGroup(p){
   card.addEventListener('dblclick',e=>{if(e.target.closest('button'))return;e.preventDefault();e.stopPropagation();if(!document.getElementById('scriptVisualViewer'))openScriptVisualViewer(it.kind,it.node.id,name);});
   // Doble toque: dos toques seguidos sobre la misma imagen (el teléfono no siempre manda dblclick).
   // El mismo toque llega como pointerup y como click: se cuenta una vez.
-  const tap=e=>{if(e.target.closest('button')||document.getElementById('scriptVisualViewer'))return;const now=Date.now(),last=scriptVisualLastTap;if(last.id===it.node.id&&now-last.at<70)return;if(last.id===it.node.id&&now-last.at<500&&Math.hypot(e.clientX-last.x,e.clientY-last.y)<40){scriptVisualLastTap={id:it.node.id,at:now,x:e.clientX,y:e.clientY,opened:true};e.preventDefault();openScriptVisualViewer(it.kind,it.node.id,name);}else scriptVisualLastTap={id:it.node.id,at:now,x:e.clientX,y:e.clientY};};
+  const tap=e=>{if(e.target.closest('button')||document.getElementById('scriptVisualViewer'))return;const now=Date.now(),last=scriptVisualLastTap;if(last.id===it.node.id&&now-last.at<70)return;if(last.id&&!last.opened&&now-last.at<500&&Math.hypot(e.clientX-last.x,e.clientY-last.y)<40&&(last.id===it.node.id||last.group===group)){scriptVisualLastTap={id:it.node.id,at:now,x:e.clientX,y:e.clientY,opened:true};e.preventDefault();openScriptVisualViewer(last.kind,last.id,last.name);}else scriptVisualLastTap={id:it.node.id,kind:it.kind,name,group,at:now,x:e.clientX,y:e.clientY};};
   card.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')tap(e);});card.addEventListener('click',tap);
   row.appendChild(card);
  });
