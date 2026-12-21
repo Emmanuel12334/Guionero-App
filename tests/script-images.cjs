@@ -199,9 +199,13 @@ async function run(type, opts, label, { touch, drag, dragKind }) {
     {
       const card = page.locator('#script .script-visual-card[data-kind="image"]').first();
       const small = await card.boundingBox();
-      if (touch) { await card.tap({ position: { x: 60, y: 60 } }); await page.waitForTimeout(120); await card.tap({ position: { x: 60, y: 60 } }); }
-      else await card.dblclick({ position: { x: 60, y: 60 } });
-      await page.waitForSelector('#scriptVisualViewer img', { timeout: 3000 }).catch(() => { throw new Error(label + ': doble clic o doble toque debe abrir la imagen en grande'); });
+      await card.scrollIntoViewIfNeeded();
+      await page.evaluate(() => { window.__tapLog = []; for (const t of ['pointerdown', 'pointerup', 'click', 'touchend', 'dblclick']) document.addEventListener(t, e => window.__tapLog.push(t + ':' + (e.pointerType || '') + ':' + (e.target.className || e.target.tagName) + ':' + e.defaultPrevented), true); });
+      const cb = await card.boundingBox();
+      const px = cb.x + cb.width / 2, py = cb.y + cb.height * 0.42;
+      if (touch) { await page.touchscreen.tap(px, py); await page.waitForTimeout(110); await page.touchscreen.tap(px, py); }
+      else await page.mouse.dblclick(px, py);
+      await page.waitForSelector('#scriptVisualViewer img', { timeout: 3000 }).catch(async () => { throw new Error(label + ': doble clic o doble toque debe abrir la imagen en grande ' + JSON.stringify(await page.evaluate(() => window.__tapLog))); });
       const big = await page.evaluate(() => { const im = document.querySelector('#scriptVisualViewer img'); const r = im.getBoundingClientRect(); return { natural: im.naturalWidth, w: r.width, h: r.height, vw: innerWidth }; });
       assert.ok(big.natural > 0 && (big.w > small.width * 1.6 || big.w > big.vw * .8), label + ': la imagen se ve en grande ' + JSON.stringify({ big, small }));
       await shot('5-grande');
@@ -248,7 +252,7 @@ async function run(type, opts, label, { touch, drag, dragKind }) {
         const all = [...document.querySelectorAll('#script .script-line')];
         const other = all.find(el => el.dataset.pageId && el.dataset.pageId !== pg).dataset.pageId;
         const lines = all.filter(el => el.dataset.pageId === other && el.textContent.trim());
-        const t = lines[3]; const ws = document.getElementById('workspace'); const r = t.getBoundingClientRect(), wr = ws.getBoundingClientRect();
+        const t = lines[Math.min(10, lines.length - 1)]; const ws = document.getElementById('workspace'); const r = t.getBoundingClientRect(), wr = ws.getBoundingClientRect();
         ws.scrollTo({ top: ws.scrollTop + r.top - wr.top - wr.height / 2, behavior: 'instant' });
         const r2 = t.getBoundingClientRect(); return { y: r2.top + 2, x: r2.left + 20, text: t.textContent };
       }, firstPage);
@@ -277,7 +281,11 @@ async function run(type, opts, label, { touch, drag, dragKind }) {
       assert.ok(st.pageId === st.prevPage || st.pageId === st.nextPage, label + ': la imagen está en la página de las líneas donde se soltó ' + JSON.stringify({ page: st.pageId, prev: st.prevPage, next: st.nextPage }));
       assert.ok(st.edges.length === 2 && st.edges.every(id => id === st.pageId), label + ': en Node la imagen está conectada a la página nueva ' + JSON.stringify(st.edges));
       assert.equal(st.text, textBeforeMove, label + ': mover la imagen no cambia el texto');
+      await page.locator('#tabNote').click();
+      await page.waitForTimeout(400);
       const foot = await page.evaluate(id => document.querySelector(`.note-node[data-node-id="${id}"] .node-foot`)?.textContent || '', st.pageId);
+      await page.locator('#tabScript').click();
+      await page.waitForTimeout(600);
       assert.match(foot, /2 ref\. visual/, label + ': el nodo de la página nueva en Node cuenta las imágenes ' + foot);
       await page.locator('#script .script-visual-reference').scrollIntoViewIfNeeded();
       await shot('6-otra-pagina');
