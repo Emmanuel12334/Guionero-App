@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## Sin la etiqueta «Merge» suelta en el Script — 2026-12-20
+
+- Debajo de una imagen de Merge en el Script salía una segunda etiqueta «⇉ Merge» (y «▰» con el nombre del fondo, si la página estaba en uno), como un mensaje suelto. Eran etiquetas de organización de Node; ya no se ponen en el Script. El nombre del Merge sigue en la tarjeta de la imagen.
+- `tests/node-images.cjs` comprueba que no hay etiquetas sueltas en el Script.
+
 ## Paint blanco, «Mandar a Node» y una imagen directo a una página — 2026-12-20
 
 - Paint siempre fue blanco con puntitos, pero el modo nocturno de Brave (y la extensión Dark Reader) lo oscurecía y cambiaba también el color de la hoja del Script. `index.html` ahora lleva `<meta name="darkreader-lock">`: Guionero ya tiene su modo oscuro, así que esos navegadores no le cambian los colores. Paint queda blanco con puntitos y la hoja del Script con su color (#2c3b48).

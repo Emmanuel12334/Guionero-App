@@ -188,6 +188,7 @@ async function run(browserType, options, label, { touch, dragKind }) {
     // 6. La imagen sale en Script como referencia visual.
     await page.locator('#tabScript').click();
     await page.waitForTimeout(800);
+    assert.equal(await page.locator('#script .node-page-tags').count(), 0, label + ': en Script no hay etiquetas sueltas de Merge o de fondo debajo de la imagen');
     const ref = await page.evaluate(() => { const img = document.querySelector('#script .script-visual-reference img'); return img ? { natural: img.naturalWidth, w: img.getBoundingClientRect().width } : null; });
     assert.ok(ref && ref.natural > 0 && ref.w > 60, label + ': Script muestra la imagen unida a la página ' + JSON.stringify(ref));
     await page.locator('#script .script-visual-reference').first().scrollIntoViewIfNeeded();
