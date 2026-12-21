@@ -247,7 +247,7 @@ async function run(type, opts, label, { touch, drag, dragKind }) {
         const other = all.find(el => el.dataset.pageId && el.dataset.pageId !== pg).dataset.pageId;
         const lines = all.filter(el => el.dataset.pageId === other && el.textContent.trim());
         const t = lines[3]; const ws = document.getElementById('workspace'); const r = t.getBoundingClientRect(), wr = ws.getBoundingClientRect();
-        ws.scrollTop += r.top - wr.top - wr.height / 2;
+        ws.scrollTo({ top: ws.scrollTop + r.top - wr.top - wr.height / 2, behavior: 'instant' });
         const r2 = t.getBoundingClientRect(); return { y: r2.top + 2, x: r2.left + 20, text: t.textContent };
       }, firstPage);
       let target;

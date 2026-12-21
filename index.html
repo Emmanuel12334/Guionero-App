@@ -2125,7 +2125,7 @@ function pageVisualItems(p){
  return items.sort((a,b)=>rank(a)-rank(b)||a.natural-b.natural);
 }
 function visualReferenceSignature(p){return JSON.stringify(pageVisualItems(p).map(it=>it.kind==='image'?['i',it.edge.id,it.node.id,it.node.name||'',visualDataFingerprint(it.node.data)]:['m',it.edge.id,it.node.id,it.node.title||'',Number(it.node.opacity)||.55,mergeImageEdges(it.node.id).map(c=>{const im=image(c.fromNode);return im?[im.id,im.enabled!==false,visualDataFingerprint(im.data)].join(':'):''}).join(',')]));}
-const SCRIPT_VISUAL_DRAG_TYPE='application/x-guionero-visual';
+const SCRIPT_VISUAL_DRAG_TYPE='application/x-guionero-visual';let scriptVisualLastTap={id:'',at:0,x:0,y:0};
 // Cambia de puesto una imagen dentro de su página, desde Script.
 function reorderScriptVisual(pageId,edgeId,targetIndex){
  const p=page(pageId);if(!p)return false;const items=pageVisualItems(p),from=items.findIndex(it=>it.edge.id===edgeId);if(from<0)return false;
@@ -2162,7 +2162,7 @@ function createReferenceGroup(p){
   // Doble clic (o doble toque en el teléfono) abre la imagen en grande.
   card.addEventListener('mousedown',e=>{if(e.detail>1&&!e.target.closest('button'))e.preventDefault();});
   card.addEventListener('dblclick',e=>{if(e.target.closest('button'))return;e.preventDefault();e.stopPropagation();openScriptVisualViewer(it.kind,it.node.id,name);});
-  let lastTap=0;card.addEventListener('pointerup',e=>{if(e.pointerType==='mouse'||e.target.closest('button'))return;const now=Date.now();if(now-lastTap<380){lastTap=0;e.preventDefault();openScriptVisualViewer(it.kind,it.node.id,name);}else lastTap=now;});
+  card.addEventListener('pointerup',e=>{if(e.pointerType==='mouse'||e.target.closest('button'))return;const now=Date.now(),last=scriptVisualLastTap;if(last.id===it.node.id&&now-last.at<450&&Math.hypot(e.clientX-last.x,e.clientY-last.y)<40){scriptVisualLastTap={id:'',at:0,x:0,y:0};e.preventDefault();openScriptVisualViewer(it.kind,it.node.id,name);}else scriptVisualLastTap={id:it.node.id,at:now,x:e.clientX,y:e.clientY};});
   row.appendChild(card);
  });
  group.appendChild(row);
@@ -2218,7 +2218,7 @@ function startScriptVisualDrag(e,group,handle){
  const startY=e.clientY;
  const compute=y=>{const ls=scriptLineSiblings();if(!ls.length)return null;for(const el of ls){const r=el.getBoundingClientRect();if(y<r.top+r.height/2)return{before:el,after:null,y:r.top};}const last=ls[ls.length-1];return{before:null,after:last,y:last.getBoundingClientRect().bottom};};
  const show=()=>{target=compute(lastY);if(!target||!moved){indicator.hidden=true;return;}const sr=script.getBoundingClientRect(),ss=getComputedStyle(script),left=sr.left+parseFloat(ss.paddingLeft||'0'),right=sr.right-parseFloat(ss.paddingRight||'0');let y=target.y;if(target.before){const prev=lineBeforeGroupOfLine(target.before);if(prev)y=(prev.getBoundingClientRect().bottom+target.before.getBoundingClientRect().top)/2;}indicator.hidden=false;indicator.style.left=left+'px';indicator.style.width=Math.max(40,right-left)+'px';indicator.style.top=y+'px';};
- const tick=()=>{if(ended)return;if(moved&&scroller){const r=scroller.getBoundingClientRect(),edge=56;let d=0;if(lastY<r.top+edge)d=-Math.ceil((r.top+edge-lastY)/4);else if(lastY>r.bottom-edge)d=Math.ceil((lastY-(r.bottom-edge))/4);if(d){scroller.scrollTop+=Math.max(-24,Math.min(24,d));show();}}raf=requestAnimationFrame(tick);};
+ const tick=()=>{if(ended)return;if(moved&&scroller){const r=scroller.getBoundingClientRect(),edge=56;let d=0;if(lastY<r.top+edge)d=-Math.ceil((r.top+edge-lastY)/4);else if(lastY>r.bottom-edge)d=Math.ceil((lastY-(r.bottom-edge))/4);if(d){const step=Math.max(-24,Math.min(24,d));try{scroller.scrollBy({top:step,behavior:'instant'});}catch(_){scroller.scrollTop+=step;}show();}}raf=requestAnimationFrame(tick);};
  const onMove=ev=>{if(ev.pointerId!==e.pointerId)return;ev.preventDefault();lastY=ev.clientY;if(!moved&&Math.abs(lastY-startY)>5)moved=true;show();};
  const finish=(ev,cancel)=>{if(ev&&ev.pointerId!==e.pointerId)return;if(ended)return;ended=true;cancelAnimationFrame(raf);handle.removeEventListener('pointermove',onMove);handle.removeEventListener('pointerup',up);handle.removeEventListener('pointercancel',cancelUp);try{handle.releasePointerCapture(e.pointerId);}catch(_){}indicator.remove();group.classList.remove('script-visual-moving');if(cancel||!moved)return;const t=compute(lastY);if(t)moveScriptVisualGroup(group,t.before,t.after);};
  const up=ev=>finish(ev,false),cancelUp=ev=>finish(ev,true);
@@ -2246,7 +2246,8 @@ $('script')?.addEventListener('dragover',e=>{if([...(e.dataTransfer?.types||[])]
 $('script')?.addEventListener('drop',e=>{if([...(e.dataTransfer?.types||[])].includes(SCRIPT_VISUAL_DRAG_TYPE))e.preventDefault();});
 function drawMergeComposite(mergeId,canvas){const m=utility(mergeId);if(!m||!canvas)return;const edges=mergeImageEdges(mergeId).filter(c=>image(c.fromNode)?.enabled!==false);const sources=edges.map(c=>image(c.fromNode)).filter(Boolean);const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#f5f5f5';ctx.fillRect(0,0,canvas.width,canvas.height);if(!sources.length){ctx.fillStyle='#777';ctx.font='18px sans-serif';ctx.fillText('Conecta imágenes al Merge',25,40);return;}const load=src=>new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=src.data;});Promise.all(sources.slice(0,2).map(load)).then(imgs=>{if(!canvas.isConnected)return;ctx.clearRect(0,0,canvas.width,canvas.height);const drawCover=(im,x,y,w,h)=>{const scale=Math.max(w/im.width,h/im.height),dw=im.width*scale,dh=im.height*scale;ctx.drawImage(im,x+(w-dw)/2,y+(h-dh)/2,dw,dh);};if(imgs[0])drawCover(imgs[0],0,0,canvas.width,canvas.height);if(imgs[1]){const w=canvas.width*.54,h=canvas.height*.66,x=canvas.width-w-18,y=(canvas.height-h)/2;ctx.save();ctx.globalAlpha=Math.max(.1,Math.min(1,Number(m.opacity)||.55));drawCover(imgs[1],x,y,w,h);ctx.restore();ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.strokeRect(x,y,w,h);}if(imgs.length===1&&!imgs[0])ctx.fillText('Imagen no disponible',20,30);});}
 
-function ensureVisualContinuation(group,p){if(!group||!p)return;const after=[...$('script').children].slice([...$('script').children].indexOf(group)+1);const hasLineAfter=after.some(el=>el.classList?.contains('script-line')&&el.dataset.pageId===p.id);if(hasLineAfter)return;const line=makeScriptFlowLine(p,{type:'ACTION',text:''});line.dataset.visualContinuation='true';group.after(line);}
+function ensureVisualContinuation(group,p){if(!group||!p)return;const after=[...$('script').children].slice([...$('script').children].indexOf(group)+1);// Solo hace falta una línea para seguir escribiendo si la imagen es lo último del guion; si no, quedaban líneas vacías de más.
+const hasLineAfter=after.some(el=>el.classList?.contains('script-line'));if(hasLineAfter)return;const line=makeScriptFlowLine(p,{type:'ACTION',text:''});line.dataset.visualContinuation='true';group.after(line);}
 function repositionInlineRefsIfNeeded(){
  const script=$('script'),flow=getViewerFlow();if(!flow.valid||!flow.pages.length)return;
  captureVisualAnchorsFromDOM(flow);
