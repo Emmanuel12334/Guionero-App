@@ -1,5 +1,14 @@
 # Registro de cambios
 
+## Mover imágenes a otra línea o página, verlas en grande, y tamaño fijo en el teléfono — 2026-12-21
+
+- Al pasar el cursor sobre las imágenes del Script aparece el botón «⠿ Mover» arriba a la izquierda (en el teléfono se ve siempre). Mantenlo presionado y arrastra: una línea azul marca dónde quedarán, entre dos líneas del guion. Al soltar, las imágenes quedan ahí, también en otra página. Si llegas al borde de la pantalla, la hoja se desliza sola. Con el botón seleccionado, las flechas arriba y abajo del teclado las mueven una línea.
+- Si las llevas a otra página, en Node la imagen pasa a estar conectada a esa página. Y si en Node conectas una imagen a otra página, el Script la muestra en esa página. Si esa página ya tenía imágenes, se juntan en la misma fila.
+- La línea vacía que quedaba debajo de la imagen para seguir escribiendo no se queda sola cuando la mueves.
+- Doble clic sobre una imagen (en el teléfono, doble toque) la abre en grande encima de todo. Se cierra con ×, tocando fuera, con doble clic o con Escape.
+- En el teléfono las imágenes ya no se encogen para que quepan 3: todas tienen el mismo tamaño (150 px de ancho); van una al lado de la otra las que caben y las demás bajan. En la computadora siguen 3 a lo ancho.
+- `tests/script-images.cjs` prueba mover con el teclado y arrastrando a otra página (con mouse y con el dedo), que Node lo refleje y al revés, la imagen en grande, y el tamaño en el teléfono.
+
 ## Imágenes pequeñas y en fila en el Script — 2026-12-21
 
 - En el Script, las imágenes de una página ya no salen dentro de un cuadro grande oscuro con «REFERENCIAS VISUALES · PÁGINA 01». Cada imagen es un recuadro pequeño (168 px de ancho en la computadora), y con una sola imagen solo se ve ese recuadro.
