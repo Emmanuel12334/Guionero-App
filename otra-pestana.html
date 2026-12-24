@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; connect-src 'none'">
+<title>Guionero — abierto en otra pestaña</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f5f8;--panel:#fff;--ink:#202124;--muted:#5f6368;--line:#d8dce4;--accent:#6858d8}
+@media (prefers-color-scheme:dark){:root{--bg:#15171c;--panel:#1f2229;--ink:#f1f3f6;--muted:#b0b6c0;--line:#383d48;--accent:#7a6bea}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:18px;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{width:min(100%,420px);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:30px 26px;text-align:center}
+h1{font-size:22px;line-height:1.25;margin:0 0 10px}
+p{margin:0 0 22px;color:var(--muted)}
+button{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--accent);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+button:disabled{opacity:.7;cursor:default}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<h1 id="title">Guionero está abierto en otra pestaña</h1>
+<p id="text">Se usa en una sola pestaña a la vez para que un guion no se guarde encima de otro. Lo que escribiste aquí quedó guardado.</p>
+<button type="button" id="use">Usar Guionero aquí</button>
+</main>
+<script>
+(() => {
+  'use strict';
+  const OWNER_KEY = 'guionero_tab_owner_v1', button = document.getElementById('use');
+  const other = async () => {
+    try { if (!localStorage.getItem(OWNER_KEY)) return false; } catch (_) { return false; }
+    // Si nadie tiene el candado, la otra pestaña ya no existe.
+    try { if (navigator.locks?.query) { const s = await navigator.locks.query(); return s.held.concat(s.pending).some(l => l.name === 'guionero-tab'); } } catch (_) {}
+    return true;
+  };
+  // Pide a la otra pestaña que guarde. Si no contesta (dormida o cerrada), sigue; si está guardando, la espera.
+  const ask = () => new Promise(resolve => {
+    let channel, timer;
+    const done = () => { clearTimeout(timer); try { channel?.close(); } catch (_) {} resolve(); };
+    try {
+      channel = new BroadcastChannel('guionero-tabs');
+      channel.onmessage = e => {
+        if (e.data?.type === 'saving') { clearTimeout(timer); timer = setTimeout(done, 9000); }
+        else if (e.data?.type === 'released') done();
+      };
+      timer = setTimeout(done, 900);
+      channel.postMessage({ type: 'request' });
+    } catch (_) { done(); }
+  });
+  async function open() {
+    button.disabled = true; button.textContent = 'Abriendo…';
+    if (await other()) await ask();
+    try { localStorage.removeItem(OWNER_KEY); } catch (_) {}
+    location.replace('./');
+  }
+  button.addEventListener('click', open);
+  if (new URLSearchParams(location.search).has('abrir')) {
+    document.title = 'Guionero';
+    document.getElementById('title').textContent = 'Abriendo Guionero…';
+    document.getElementById('text').textContent = 'Guardando lo que tenías en la otra pestaña.';
+    open();
+  }
+})();
+</script>
+</body>
+</html>

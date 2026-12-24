@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## Dos pestañas no mezclan guiones, «Descartar cambios» y Ctrl+Z — 2026-12-23
+
+- Con dos pestañas en guiones distintos, lo escrito en una se guardaba encima del guion de la otra, también en la cuenta. Ahora Guionero se usa en una sola pestaña a la vez: la nueva espera a que la otra guarde, y la otra queda en pausa con el botón **Usar Guionero aquí** (`guionero-tabs.js` y `otra-pestana.html`).
+- Al cambiar de guion, **Descartar cambios** guardaba los cambios igual. Ahora el guion vuelve a su último guardado, también en la cuenta.
+- Ctrl+Z (Cmd+Z en Mac) deshace de una vez un guion pegado, el Enter, borrar todo y el cambio de tipo de línea; lo escrito se deshace por palabras. Se rehace con Ctrl+Y o Ctrl+Mayús+Z. Antes quitaba solo una línea de lo pegado. Cada guion tiene su historial, y se vacía al recargar o si llega un cambio de otro dispositivo (`guionero-undo.js`).
+- `tests/tabs-undo-discard.cjs` prueba las tres cosas en escritorio, y las pestañas también en Android y iPhone.
+
 ## Entrar una sola vez, y Configuración → Cuenta — 2026-12-23
 
 - Guionero ya no abre la ventana de Google cada vez que entras. La abría Google Drive: su permiso dura una hora y se renovaba con el primer toque en la página. Con la cuenta de Guionero, los guiones se guardan en la cuenta y la copia en Drive espera a que toques su botón.
