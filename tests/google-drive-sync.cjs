@@ -302,6 +302,24 @@ async function accountFlow(browser) {
     await waitFor(() => (fake.files.get(file.id).content || '').includes('CON CUENTA'), 'El texto se sube a Drive');
     await waitState(page, 'saved');
 
+    // El permiso de Drive caduca (cada hora, o al volver otro día): con cuenta, tocar la página o escribir
+    // no abre la ventana de Google. Solo se renueva al tocar el botón de Drive.
+    const gis = () => page.evaluate(() => window.__fakeGisRequests || 0);
+    await page.evaluate(() => { const raw = JSON.parse(localStorage.getItem('guionero_gdrive_token_v1')); raw.expires_at = Date.now() - 1000; localStorage.setItem('guionero_gdrive_token_v1', JSON.stringify(raw)); });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => !!window.GuioneroGoogleDrive && !!window.GuioneroProjectLibraryAPI && window.GuioneroAccount?.state() === 'synced');
+    await waitState(page, 'reconnect');
+    await page.waitForFunction(() => !!window.google?.accounts?.oauth2);
+    const gisBefore = await gis();
+    await typeInScript(page, ' SIN VENTANA');
+    await page.locator('#mainTitle').click();
+    await page.waitForTimeout(800);
+    assert.equal(await gis(), gisBefore, 'Con cuenta, al volver a entrar no se abre la ventana de Google');
+    await page.locator('#googleDriveBtn').click();
+    await waitFor(() => (fake.files.get(file.id).content || '').includes('SIN VENTANA'), 'Al tocar el botón de Drive se renueva y se sube lo pendiente');
+    assert.equal(await gis(), gisBefore + 1, 'El botón de Drive pide el permiso una sola vez');
+    await waitState(page, 'saved');
+
     // Otro dispositivo cambió Drive y este también cambió: no pregunta, guarda lo de aquí.
     changeRemote(fake, file.id, 'Version de otro dispositivo');
     await typeInScript(page, ' AQUI');
@@ -317,7 +335,7 @@ async function accountFlow(browser) {
     await page.waitForTimeout(1500);
     assert.equal(await page.locator('.gdrive-overlay').count(), 0, 'Al abrir Guionero con cuenta, no aparece ninguna ventana de Drive');
     assert.notEqual(await page.inputValue('#mainTitle'), 'Otra version de otro dispositivo', 'No se reemplaza el guion con la copia de Drive');
-    console.log('OK: Google Drive · con cuenta de Google, copia sin preguntar (también al abrir)');
+    console.log('OK: Google Drive · con cuenta de Google, copia sin preguntar (también al abrir) y sin ventanas de Google al volver a entrar');
   } finally { await context.close(); }
 }
 

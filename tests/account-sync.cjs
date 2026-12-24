@@ -186,10 +186,48 @@ async function run() {
       assert.ok(box && box.x >= 0 && box.x + box.width <= vp.width + 1, d.label + ': el botón de cuenta debe caber en la pantalla');
     }
 
-    // 7) Cerrar sesión y entrar con otra cuenta en el mismo teléfono.
-    await iphone.page.locator('#guioneroAccountBtn').click();
-    await iphone.page.locator('#gaccSignOutBtn').click();
+    // 6b) Se entra una sola vez: al volver a abrir Guionero la sesión sigue ahí y no se pide la cuenta.
+    for (const d of [pc, android, iphone]) {
+      const clicks = await d.page.evaluate(() => window.__fakeSignInClicks || 0);
+      await open(d.page);
+      assert.equal(await gateVisible(d.page), false, d.label + ': al volver a abrir no se pide entrar');
+      await waitFor(() => d.page.evaluate(() => window.GuioneroAccount.state() === 'synced'), d.label + ': al volver a abrir sigue sincronizado', 15000);
+      assert.equal(await gateVisible(d.page), false, d.label + ': la sesión sigue abierta');
+      assert.ok((await d.page.evaluate(() => window.__fakeSignInClicks || 0)) <= clicks, d.label + ': no se vuelve a llamar a Google');
+    }
+    console.log('PASS La sesión sigue abierta al volver a entrar');
+
+    // 6c) Configuración → Cuenta: muestra el correo, cabe en la pantalla y cambia de idioma.
+    for (const d of [pc, iphone]) {
+      await d.page.evaluate(() => document.getElementById('guioneroSettingsBtn').click());
+      const section = d.page.locator('#guioneroSettingsAccount');
+      await section.waitFor({ state: 'visible' });
+      assert.equal(await section.locator('h3').textContent(), 'Cuenta', d.label + ': el apartado se llama Cuenta');
+      assert.ok((await section.textContent()).includes('enma@example.com'), d.label + ': se ve con qué cuenta se entró');
+      const box = await d.page.locator('#guioneroSettingsSignOutBtn').boundingBox();
+      const vp = d.page.viewportSize();
+      assert.ok(box && box.height >= 40 && box.x >= 0 && box.x + box.width <= vp.width, d.label + ': «Cerrar sesión» cabe y se puede tocar');
+      await d.page.locator('#prefLanguage').selectOption('en');
+      assert.equal(await section.locator('h3').textContent(), 'Account', d.label + ': el apartado cambia a inglés');
+      await d.page.locator('#prefLanguage').selectOption('es');
+      await d.page.locator('#guioneroSettingsClose').click();
+    }
+    // Cancelar no cierra la sesión.
+    await pc.page.evaluate(() => document.getElementById('guioneroSettingsBtn').click());
+    await pc.page.locator('#guioneroSettingsSignOutBtn').click();
+    await pc.page.locator('#gaccSignOutCancelBtn').click();
+    assert.equal(await gateVisible(pc.page), false, 'Cancelar deja la sesión abierta');
+    await pc.page.locator('#guioneroSettingsClose').click();
+    console.log('PASS Configuración → Cuenta: correo, tamaño, idioma y cancelar');
+
+    // 7) Cerrar sesión desde Configuración → Cuenta y entrar con otra cuenta en el mismo teléfono.
+    await iphone.page.evaluate(() => document.getElementById('guioneroSettingsBtn').click());
+    await iphone.page.locator('#guioneroSettingsSignOutBtn').click();
+    await iphone.page.locator('#gaccSignOutConfirmBtn').click();
     await waitFor(() => gateVisible(iphone.page), 'iPhone: al cerrar sesión vuelve la pantalla de entrada');
+    await open(iphone.page);
+    assert.equal(await gateVisible(iphone.page), true, 'iPhone: después de cerrar sesión, al volver a abrir se pide entrar desde el principio');
+    await waitFor(() => iphone.page.locator('#gaccSignInBtn').isEnabled(), 'iPhone: el botón de Google debe activarse');
     await iphone.page.evaluate(() => { window.__fakeNextUser = { uid: 'uid-otra', email: 'otra@example.com', name: 'Otra' }; });
     await iphone.page.locator('#gaccSignInBtn').click();
     await iphone.page.locator('#gaccClearOtherBtn').waitFor({ state: 'visible' });

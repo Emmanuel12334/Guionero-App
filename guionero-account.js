@@ -57,6 +57,8 @@
   }
   const DEVICE = deviceId();
   const owner = () => readJson(OWNER_KEY, null);
+  // Al cerrar sesión se recuerda de quién son los guiones de este dispositivo, pero hay que volver a entrar para verlos.
+  const hasSession = () => { const o = owner(); return !!o?.uid && !o.signedOut; };
   function linksFor(uid) { const all = readJson(LINKS_KEY, {}); return all[uid] && typeof all[uid] === 'object' ? all[uid] : {}; }
   function setLink(uid, pid, link) { const all = readJson(LINKS_KEY, {}); all[uid] = { ...(all[uid] || {}), [pid]: { ...link, at: Date.now() } }; writeJson(LINKS_KEY, all); }
   const libraryApi = () => window.GuioneroProjectLibraryAPI || null;
@@ -206,6 +208,12 @@
 .gacc-actions button{font:inherit;font-size:14px;min-height:44px;cursor:pointer;border:1px solid var(--line,#d8dce4);border-radius:10px;padding:10px 14px;background:var(--panel,#fff);color:inherit}
 .gacc-actions button.primary{background:var(--accent,#315efb);color:#fff;border-color:transparent}
 .gacc-actions button.danger{color:#c34d55}
+#guioneroSettingsAccount{grid-column:1/-1}
+.gacc-settings-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.gacc-settings-info{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 180px;font-size:12px;color:var(--muted,#5f6368)}
+.gacc-settings-info strong{color:var(--ink,#202124);font-size:14px;overflow-wrap:anywhere}
+#guioneroSettingsSignOutBtn{min-height:44px;color:#c34d55}
+#guioneroSettingsAccount .setting-hint{margin-top:8px;font-size:11px;line-height:1.4;color:var(--muted,#5f6368)}
 @media (max-width:520px){.gacc-card{padding:26px 18px}.gacc-card h1{font-size:22px}.gacc-actions button{flex:1 1 100%}}
 `;
     document.head.appendChild(style);
@@ -314,6 +322,52 @@
       cancelValue: 'close'
     });
     if (choice === 'signout') await signOutFlow();
+  }
+
+  /* ---------- Configuración → Cuenta ---------- */
+  // index.html deja el hueco (#guioneroSettingsAccount) y avisa al abrir la ventana o cambiar el idioma.
+  const SETTINGS_TEXT = {
+    es: { title: 'Cuenta', signedAs: 'Entraste con', hint: 'La sesión queda abierta en este dispositivo hasta que la cierres aquí.', signOut: 'Cerrar sesión', waiting: 'Sin conexión: podrás cerrar la sesión cuando vuelva Internet.' },
+    en: { title: 'Account', signedAs: 'Signed in as', hint: 'You stay signed in on this device until you sign out here.', signOut: 'Sign out', waiting: 'Offline: you can sign out when the connection is back.' }
+  };
+  let settingsLanguage = 'es';
+  function renderSettingsAccount() {
+    const box = $('guioneroSettingsAccount');
+    if (!box) return;
+    const email = currentUser?.email || currentUser?.name || owner()?.email || '';
+    if (locked || (!currentUser && !email)) { box.hidden = true; return; }
+    const t = SETTINGS_TEXT[settingsLanguage] || SETTINGS_TEXT.es;
+    const h = document.createElement('h3'); h.textContent = t.title;
+    const row = document.createElement('div'); row.className = 'gacc-settings-row';
+    const info = document.createElement('div'); info.className = 'gacc-settings-info';
+    const label = document.createElement('span'); label.textContent = t.signedAs;
+    const who = document.createElement('strong'); who.textContent = email;
+    info.append(label, who);
+    const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'guioneroSettingsSignOutBtn'; btn.className = 'outline-button'; btn.textContent = t.signOut;
+    btn.disabled = !currentUser;
+    btn.addEventListener('click', confirmSignOut);
+    row.append(info, btn);
+    const hint = document.createElement('div'); hint.className = 'setting-hint'; hint.textContent = currentUser ? t.hint : t.waiting;
+    box.replaceChildren(h, row, hint);
+    box.hidden = false;
+  }
+  async function confirmSignOut() {
+    const choice = await ask({
+      title: '¿Cerrar sesión?',
+      message: 'Para volver a usar Guionero en este dispositivo tendrás que entrar otra vez con Google. Tus guiones se quedan en tu cuenta.',
+      buttons: [{ label: 'Cancelar', value: 'cancel', id: 'gaccSignOutCancelBtn' }, { label: 'Cerrar sesión', value: 'signout', danger: true, id: 'gaccSignOutConfirmBtn' }]
+    });
+    if (choice !== 'signout') return;
+    await signOutFlow();
+    if (locked) { const modal = $('guioneroSettingsModal'); if (modal) modal.hidden = true; }
+  }
+  window.addEventListener('guionero-settings-rendered', e => { settingsLanguage = e?.detail?.language === 'en' ? 'en' : 'es'; renderSettingsAccount(); });
+
+  // Pide al navegador que no borre los datos de Guionero (sesión y guiones) cuando le falte espacio.
+  // Solo en navegadores Chromium, donde se concede sin mostrar ninguna pregunta.
+  function keepStorage() {
+    if (!navigator.userAgentData || !navigator.storage?.persist) return;
+    navigator.storage.persisted().then(on => on || navigator.storage.persist()).catch(() => {});
   }
   accountBtn.addEventListener('click', () => { setSyncState(syncState); openPanel(); setTimeout(() => setSyncState(syncState), 0); });
 
@@ -609,7 +663,9 @@
     if (!user) {
       stopSync();
       currentUser = null;
+      if (hasSession()) writeJson(OWNER_KEY, { ...owner(), signedOut: true });
       setGateNote('');
+      { const box = $('guioneroSettingsAccount'); if (box) box.hidden = true; }
       $('gaccSignInBtn').disabled = false;
       lockApp(true);
       const footer = $('sidebarSaveFooter'); if (footer) footer.textContent = 'Se guarda automáticamente en este navegador.';
@@ -621,6 +677,8 @@
     lockApp(false);
     placeButton();
     const footer = $('sidebarSaveFooter'); if (footer) footer.textContent = 'Se guarda en tu cuenta de Google y en este navegador.';
+    renderSettingsAccount();
+    keepStorage();
     startSync();
   }
 
@@ -640,13 +698,13 @@
     setSyncState('checking');
     $('gaccSignInBtn').addEventListener('click', signIn);
     // Quien ya entró en este dispositivo puede escribir mientras se confirma la sesión (también sin Internet).
-    const known = owner();
-    if (!known?.uid) { lockApp(true); setGateNote('Conectando con Google…'); $('gaccSignInBtn').disabled = true; }
+    const known = hasSession();
+    if (!known) { lockApp(true); setGateNote('Conectando con Google…'); $('gaccSignInBtn').disabled = true; }
     try {
       backend = await loadBackend();
     } catch (err) {
       console.warn('Guionero cuenta: no se pudo cargar Firebase', err);
-      if (known?.uid) { setSyncState('offline', 'sin conexión'); window.addEventListener('online', () => location.reload(), { once: true }); return; }
+      if (known) { setSyncState('offline', 'sin conexión'); window.addEventListener('online', () => location.reload(), { once: true }); return; }
       $('gaccSignInBtn').disabled = false;
       setGateNote('');
       showGateError({ code: 'auth/network-request-failed' });
@@ -682,7 +740,7 @@
   });
 
   const start = () => (libraryApi()?.ready?.() || Promise.resolve()).then(boot, boot);
-  const early = () => { attachGate(); if (!owner()?.uid) lockApp(true); start(); };
+  const early = () => { attachGate(); if (!hasSession()) lockApp(true); start(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', early, { once: true });
   else early();
 })();

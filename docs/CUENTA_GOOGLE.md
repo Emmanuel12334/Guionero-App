@@ -43,7 +43,8 @@ Si tu app de Google Cloud está **en prueba**, solo pueden entrar los correos de
 - La primera vez que entras en un dispositivo, los guiones que ya tenía se suben a tu cuenta sin borrar nada.
 - Si escribes en el mismo guion en dos dispositivos exactamente a la vez, se queda el último cambio. Si un guion cambió en un dispositivo sin conexión y también en otro, la versión del primero se guarda aparte con «(versión de este dispositivo)» en el título.
 - Las imágenes y las capas de Paint se guardan una sola vez por contenido; el historial de deshacer de Paint se queda en cada dispositivo.
-- **Cuenta → Cerrar sesión** cierra la sesión en ese dispositivo. Si después entra otra cuenta, Guionero no mezcla los guiones: pregunta si quieres borrar los del dispositivo o volver a entrar con la otra cuenta.
+- Se entra una sola vez por dispositivo: la sesión sigue abierta aunque cierres el navegador. Se pierde si borras los datos del sitio o si el navegador está configurado para borrarlos al cerrar.
+- **Configuración → Cuenta → Cerrar sesión** (o el botón **Cuenta** de arriba) cierra la sesión en ese dispositivo. Si después entra otra cuenta, Guionero no mezcla los guiones: pregunta si quieres borrar los del dispositivo o volver a entrar con la otra cuenta.
 - Google Drive sigue disponible como copia aparte en tu Drive.
 - En otras direcciones (un archivo abierto en tu equipo, pruebas automáticas) Guionero no pide cuenta. Se cambia con `signInHosts` en `guionero-config.js`.
 
