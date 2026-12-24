@@ -6,6 +6,8 @@
  * - Cada proyecto se guarda como un archivo .guionero dentro de una carpeta de Drive (por defecto «Guionero»).
  *   Se suben todos los guiones de la biblioteca, no solo el que está abierto.
  * - Cuando el permiso caduca, el siguiente toque en la página lo renueva solo (la ventana de Google se abre y se cierra).
+ *   Con la cuenta de Guionero (guionero-account.js) no se abre ninguna ventana: los guiones ya están en la cuenta y
+ *   Drive espera a que se toque su botón.
  * - El almacenamiento local del navegador sigue siendo el guardado principal; Drive es una copia que se
  *   actualiza sola unos segundos después de cada cambio.
  * - Antes de subir, se compara la versión de Drive con la última que subió este navegador. Si otro
@@ -85,7 +87,7 @@
     let title = 'Guardar automáticamente en Google Drive';
     if (next === 'saved' && lastSavedAt) title = 'Guardado en Google Drive a las ' + new Date(lastSavedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     else if (next === 'pending') title = 'Hay cambios que se subirán a Google Drive en unos segundos';
-    else if (next === 'reconnect') title = 'Google pide renovar el permiso. Toca la página o este botón. Tus cambios siguen guardados en este navegador.';
+    else if (next === 'reconnect') title = accountSyncActive() ? 'La copia en Drive está en pausa. Toca aquí para actualizarla. Tus guiones siguen guardándose en tu cuenta.' : 'Google pide renovar el permiso. Toca la página o este botón. Tus cambios siguen guardados en este navegador.';
     else if (next === 'conflict') title = 'Google Drive tiene una versión distinta de este guion. Toca para decidir qué hacer.';
     else if (next === 'offline') title = 'Sin conexión. Se subirá a Drive cuando vuelva Internet.';
     if (detail) title += '. ' + detail;
@@ -577,7 +579,7 @@ body.guionero-mobile-device #googleDriveBtn{min-height:44px}
     console.warn('Guionero Drive:', err);
     if (err?.auth) {
       clearToken(); setState('reconnect');
-      if (!reconnectToastShown) { reconnectToastShown = true; toast('Google pide renovar el permiso de Drive. Toca la página y se renovará solo; tus cambios siguen guardados en este navegador.'); }
+      if (!reconnectToastShown && !accountSyncActive()) { reconnectToastShown = true; toast('Google pide renovar el permiso de Drive. Toca la página y se renovará solo; tus cambios siguen guardados en este navegador.'); }
       return;
     }
     if (err?.offline) { setState('offline'); return; }
@@ -715,7 +717,9 @@ body.guionero-mobile-device #googleDriveBtn{min-height:44px}
       if (lastSavedAt) box.appendChild(el('p', { className: 'gdrive-note' }, 'Último guardado en Drive: ' + new Date(lastSavedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '.'));
       if (lastError && state === 'error') box.appendChild(el('p', { className: 'gdrive-error' }, lastError));
       if (state === 'conflict') box.appendChild(el('p', { className: 'gdrive-error' }, 'Google Drive tiene una versión distinta del guion abierto. Mientras no elijas qué hacer, Guionero no la sobrescribe.'));
-      box.appendChild(el('p', { className: 'gdrive-note' }, 'Por seguridad, Google pide renovar el permiso más o menos cada hora y cada vez que abres Guionero. Se renueva solo con tu siguiente toque en la página: verás abrirse y cerrarse una ventana de Google.'));
+      box.appendChild(el('p', { className: 'gdrive-note' }, accountSyncActive()
+        ? 'Google da este permiso por una hora. Después, la copia en Drive queda en pausa hasta que toques el botón de Drive. Tus guiones siguen guardándose en tu cuenta de Guionero.'
+        : 'Por seguridad, Google pide renovar el permiso más o menos cada hora y cada vez que abres Guionero. Se renueva solo con tu siguiente toque en la página: verás abrirse y cerrarse una ventana de Google.'));
       box.appendChild(actions(close, [
         { label: 'Desconectar', value: 'disconnect', onClick: () => { close('disconnect'); disconnect(); } },
         { label: 'Abrir un guion de Drive', value: 'open', onClick: () => { close('open'); openFromDrive(); } },
@@ -730,6 +734,7 @@ body.guionero-mobile-device #googleDriveBtn{min-height:44px}
   // así que el permiso caducado se renueva con el siguiente toque en cualquier parte de la página.
   let renewing = false, renewPausedUntil = 0;
   function renewOnTap(event) {
+    if (accountSyncActive()) return; // Con cuenta, abrir Guionero no debe volver a pedir Google: solo el botón de Drive.
     if (renewing || !isEnabled() || validToken()) return;
     if (event.target?.closest?.('#googleDriveBtn, .gdrive-overlay, .gacc-gate, .gacc-overlay')) return; // El botón y las ventanas de Drive se ocupan solos.
     if (Date.now() < renewPausedUntil) return;
@@ -768,6 +773,8 @@ body.guionero-mobile-device #googleDriveBtn{min-height:44px}
   // Exposed for tests and for debugging from the browser console.
   window.GuioneroGoogleDrive = Object.freeze({ state: () => state, syncNow: () => syncNow('user'), lastError: () => lastError });
 
+  // guionero-account.js carga después: el aviso del botón se vuelve a escribir cuando ya se sabe si hay cuenta.
+  document.addEventListener('DOMContentLoaded', () => { if (state === 'reconnect') setState('reconnect'); }, { once: true });
   if (!isEnabled()) setState('off');
   else if (!validToken()) { setState('reconnect'); loadGis().catch(() => {}); }
   else {

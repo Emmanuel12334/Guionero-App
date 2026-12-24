@@ -64,6 +64,7 @@ Mientras la app de Google Cloud esté **en prueba**, solo pueden conectarse los 
 - **Varios dispositivos:** en el otro dispositivo, conecta Drive y usa **Google Drive → Abrir un guion de Drive**. Desde ahí, los dos dispositivos actualizan el mismo archivo. Si los dos cambian el mismo guion, Guionero te pregunta cuál guardar y no borra nada sin que lo elijas. Drive guarda además el historial de versiones del archivo durante unos 30 días.
 - **Todos los guiones:** al conectar se suben todos los guiones de tu biblioteca, no solo el abierto. Los que no están abiertos se revisan otra vez cada pocos minutos y al cambiar de guion. Si uno de ellos cambió en otro dispositivo, Guionero no lo toca hasta que lo abras y elijas qué hacer.
 - **Renovar el permiso:** como Guionero no tiene servidor, Google entrega un permiso que dura una hora. Al abrir Guionero de nuevo, o después de una hora escribiendo, tu siguiente toque en la página lo renueva solo: verás abrirse y cerrarse una ventanita de Google, sin volver a pedir permisos. Si esa ventana se cierra o el navegador la bloquea, el botón dirá **Reconectar Drive** y un toque en él lo arregla.
+- **Con la cuenta de Guionero** no se abre ninguna ventana al tocar la página: la copia en Drive queda en pausa cuando caduca el permiso y sigue cuando tocas **Reconectar Drive**. Tus guiones se siguen guardando en tu cuenta.
 - **Desconectar:** Google Drive → **Desconectar**. Los archivos que ya están en Drive se quedan allí.
 
 ## Si algo falla

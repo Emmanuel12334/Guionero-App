@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## Entrar una sola vez, y Configuración → Cuenta — 2026-12-23
+
+- Guionero ya no abre la ventana de Google cada vez que entras. La abría Google Drive: su permiso dura una hora y se renovaba con el primer toque en la página. Con la cuenta de Guionero, los guiones se guardan en la cuenta y la copia en Drive espera a que toques su botón.
+- La sesión sigue abierta al cerrar el navegador y volver otro día, hasta que la cierres.
+- En **Configuración** hay un apartado **Cuenta** con el correo con el que entraste y **Cerrar sesión**, que pregunta antes.
+- En Chrome, Edge y Brave, Guionero le pide al navegador que no borre sus datos cuando falte espacio.
+- `tests/google-drive-sync.cjs` prueba que al volver a entrar no se abre la ventana de Google, y `tests/account-sync.cjs` prueba la sesión y el apartado Cuenta.
+
 ## Mover imágenes a otra línea o página, verlas en grande, y tamaño fijo en el teléfono — 2026-12-21
 
 - Al pasar el cursor sobre las imágenes del Script aparece el botón «⠿ Mover» arriba a la izquierda (en el teléfono se ve siempre). Mantenlo presionado y arrastra: una línea azul marca dónde quedarán, entre dos líneas del guion. Al soltar, las imágenes quedan ahí, también en otra página. Si llegas al borde de la pantalla, la hoja se desliza sola. Con el botón seleccionado, las flechas arriba y abajo del teclado las mueven una línea.
