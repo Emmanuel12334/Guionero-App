@@ -57,6 +57,8 @@
   }
   const DEVICE = deviceId();
   const owner = () => readJson(OWNER_KEY, null);
+  // Al cerrar sesión se recuerda de quién son los guiones de este dispositivo, pero hay que volver a entrar para verlos.
+  const hasSession = () => { const o = owner(); return !!o?.uid && !o.signedOut; };
   function linksFor(uid) { const all = readJson(LINKS_KEY, {}); return all[uid] && typeof all[uid] === 'object' ? all[uid] : {}; }
   function setLink(uid, pid, link) { const all = readJson(LINKS_KEY, {}); all[uid] = { ...(all[uid] || {}), [pid]: { ...link, at: Date.now() } }; writeJson(LINKS_KEY, all); }
   const libraryApi = () => window.GuioneroProjectLibraryAPI || null;
@@ -661,6 +663,7 @@
     if (!user) {
       stopSync();
       currentUser = null;
+      if (hasSession()) writeJson(OWNER_KEY, { ...owner(), signedOut: true });
       setGateNote('');
       { const box = $('guioneroSettingsAccount'); if (box) box.hidden = true; }
       $('gaccSignInBtn').disabled = false;
@@ -695,13 +698,13 @@
     setSyncState('checking');
     $('gaccSignInBtn').addEventListener('click', signIn);
     // Quien ya entró en este dispositivo puede escribir mientras se confirma la sesión (también sin Internet).
-    const known = owner();
-    if (!known?.uid) { lockApp(true); setGateNote('Conectando con Google…'); $('gaccSignInBtn').disabled = true; }
+    const known = hasSession();
+    if (!known) { lockApp(true); setGateNote('Conectando con Google…'); $('gaccSignInBtn').disabled = true; }
     try {
       backend = await loadBackend();
     } catch (err) {
       console.warn('Guionero cuenta: no se pudo cargar Firebase', err);
-      if (known?.uid) { setSyncState('offline', 'sin conexión'); window.addEventListener('online', () => location.reload(), { once: true }); return; }
+      if (known) { setSyncState('offline', 'sin conexión'); window.addEventListener('online', () => location.reload(), { once: true }); return; }
       $('gaccSignInBtn').disabled = false;
       setGateNote('');
       showGateError({ code: 'auth/network-request-failed' });
@@ -737,7 +740,7 @@
   });
 
   const start = () => (libraryApi()?.ready?.() || Promise.resolve()).then(boot, boot);
-  const early = () => { attachGate(); if (!owner()?.uid) lockApp(true); start(); };
+  const early = () => { attachGate(); if (!hasSession()) lockApp(true); start(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', early, { once: true });
   else early();
 })();

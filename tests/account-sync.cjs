@@ -226,8 +226,8 @@ async function run() {
     await iphone.page.locator('#gaccSignOutConfirmBtn').click();
     await waitFor(() => gateVisible(iphone.page), 'iPhone: al cerrar sesión vuelve la pantalla de entrada');
     await open(iphone.page);
+    assert.equal(await gateVisible(iphone.page), true, 'iPhone: después de cerrar sesión, al volver a abrir se pide entrar desde el principio');
     await waitFor(() => iphone.page.locator('#gaccSignInBtn').isEnabled(), 'iPhone: el botón de Google debe activarse');
-    assert.equal(await gateVisible(iphone.page), true, 'iPhone: después de cerrar sesión, al volver a abrir sí se pide entrar');
     await iphone.page.evaluate(() => { window.__fakeNextUser = { uid: 'uid-otra', email: 'otra@example.com', name: 'Otra' }; });
     await iphone.page.locator('#gaccSignInBtn').click();
     await iphone.page.locator('#gaccClearOtherBtn').waitFor({ state: 'visible' });
