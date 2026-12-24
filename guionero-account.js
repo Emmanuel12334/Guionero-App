@@ -397,7 +397,7 @@
   const links = () => linksFor(currentUser.uid);
 
   function exclusive(fn) {
-    const run = chain.then(() => (currentUser && backend ? fn() : null));
+    const run = chain.then(() => (currentUser && backend && !window.__guioneroTabParked ? fn() : null)); // guionero-tabs.js
     chain = run.catch(err => { reportError(err); });
     return run;
   }
@@ -726,6 +726,12 @@
     if (e?.detail?.live || !currentUser || !mergeDone) return;
     dirty = false;
     exclusive(async () => { await handleIndex(); const api = libraryApi(); const snap = api.snapshot(); if (!isEmptyDefault(snap) && links()[snap.id]?.hash !== (await packProject(snap)).hash && !(indexMap[snap.id] && indexMap[snap.id].hash !== links()[snap.id]?.hash)) await pushRecord(snap.id, snap); });
+  });
+  // «Descartar cambios» al cambiar de guion: lo descartado ya se había subido, así que se sube la versión guardada.
+  window.addEventListener('guionero-project-discarded', e => {
+    const pid = e?.detail?.id;
+    if (!pid || !currentUser || !mergeDone) return;
+    exclusive(async () => { const api = libraryApi(); if (api.activeId() === pid) return; const rec = api.storedProject(pid); if (rec && indexMap[pid]) await pushRecord(pid, rec); });
   });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && currentUser && (dirty || pushIdleTimer)) flushActive(); });
   window.addEventListener('pagehide', () => { if (currentUser && (dirty || pushIdleTimer)) flushActive(); });
