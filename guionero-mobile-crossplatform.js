@@ -161,12 +161,22 @@
       if (!editor.contains(document.activeElement) && document.activeElement !== editor) return;
       const selection = window.getSelection?.();
       let node = selection?.anchorNode || document.activeElement;
+      // Safari puede dejar el cursor en #script mismo (al tocar una línea vacía): la línea es la
+      // de ese hijo. Antes se tomaba la línea marcada, que podía ser la última del guion, y la
+      // pantalla saltaba al final.
+      const betweenLines = node === editor && selection?.rangeCount;
+      if (betweenLines) {
+        const kids = editor.childNodes, at = selection.anchorOffset;
+        node = [kids[at], kids[at - 1]].find(n => n?.nodeType === 1 && n.classList?.contains('script-line')) || null;
+        if (!node) return;
+      }
       if (node?.nodeType === Node.TEXT_NODE) node = node.parentElement;
+      const selectionInEditor = !!selection?.rangeCount && editor.contains(selection.anchorNode);
       const line = node?.closest?.('#script .script-line') ||
-        editor.querySelector('.script-line[data-active="true"]');
+        (selectionInEditor ? null : editor.querySelector('.script-line[data-active="true"]'));
       if (!line) return;
       let rect = null;
-      if (selection?.rangeCount && editor.contains(selection.anchorNode)) {
+      if (selection?.rangeCount && editor.contains(selection.anchorNode) && !betweenLines) {
         const caret = selection.getRangeAt(0).cloneRange();
         caret.collapse(false);
         const box = caret.getClientRects?.()[0] || caret.getBoundingClientRect();
@@ -279,6 +289,7 @@
     // Tocar el papel en blanco del final lleva el cursor al final de la última línea, como en
     // el resto de la hoja.
     paper.addEventListener('click', event => {
+      if (event.guioneroTapHandled) return; // el toque empezó en una línea del guion (index.html)
       if (event.target !== paper || event.clientY <= scriptEditor.getBoundingClientRect().bottom) return;
       const lines = scriptEditor.querySelectorAll(':scope > .script-line');
       const last = lines[lines.length - 1];

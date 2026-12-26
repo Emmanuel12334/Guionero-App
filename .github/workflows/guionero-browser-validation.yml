@@ -64,6 +64,7 @@ jobs:
           node --check guionero-tabs.js
           node --check guionero-undo.js
           node --check tests/tabs-undo-discard.cjs
+          node --check tests/script-tap-empty-line.cjs
       - name: Run line comments data rules (no browser)
         run: node tests/comments-unit.cjs
       - name: Run teleprompter and editing list data tests (no browser)
@@ -81,6 +82,9 @@ jobs:
         run: node tests/script-enter-flow.cjs
       - name: Run empty lines without hint text tests (desktop, Android, iPhone)
         run: node tests/empty-line-hint.cjs
+      - name: Run tap on a deleted (empty) line stays there tests (iPhone, Android, desktop)
+        if: ${{ !cancelled() }}
+        run: node tests/script-tap-empty-line.cjs
       - name: Run Script format conversion desktop, Android and iPhone tests
         run: node tests/script-format-autonomy.cjs
       - name: Run Script paste keeps bold and shading tests
