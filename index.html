@@ -992,6 +992,7 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     sel.removeAllRanges(); sel.addRange(range);
     activeLine=line;
     restoreTapScroll(line);
+    return true;
   }
   function focusLine(el, atEnd=false) {
     if (!el || !script.contains(el)) return;
@@ -1242,7 +1243,15 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
   script.addEventListener('keyup',event=>{if(event.key==='Enter')shiftEnterPending=false;});
   script.addEventListener('input',onEditorInput);
   script.addEventListener('paste',onEditorPaste);
-  script.addEventListener('click',event=>{ placeCaretInTappedLine(event); activeLine=selectionLine(); if(activeLine) { blockElements().forEach(line=>{if(line===activeLine)line.dataset.active='true';else delete line.dataset.active;}); } });
+  const markActiveFromSelection=()=>{ activeLine=selectionLine(); if(activeLine) { blockElements().forEach(line=>{if(line===activeLine)line.dataset.active='true';else delete line.dataset.active;}); } };
+  script.addEventListener('click',event=>{ placeCaretInTappedLine(event); tapScrollMemo=null; markActiveFromSelection(); });
+  document.addEventListener('pointerdown',event=>{ if(!script.contains(event.target)) tapScrollMemo=null; },true);
+  // Si la hoja se movió entre el principio y el final del toque, el click cae fuera del guion
+  // (en el papel en blanco del final, por ejemplo). Vale la línea donde empezó el toque.
+  document.addEventListener('click',event=>{
+    if(!tapScrollMemo||script.contains(event.target)) return;
+    if(placeCaretInTappedLine(event)) { event.guioneroTapHandled=true; markActiveFromSelection(); }
+  },true);
   document.addEventListener('selectionchange',()=>{ const line=selectionLine(); if(line && script.contains(line)) activeLine=line; });
   function closeScriptContextMenu(){
     if(scriptContextMenu)scriptContextMenu.classList.remove('visible');

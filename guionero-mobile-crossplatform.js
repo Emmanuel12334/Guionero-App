@@ -289,6 +289,7 @@
     // Tocar el papel en blanco del final lleva el cursor al final de la última línea, como en
     // el resto de la hoja.
     paper.addEventListener('click', event => {
+      if (event.guioneroTapHandled) return; // el toque empezó en una línea del guion (index.html)
       if (event.target !== paper || event.clientY <= scriptEditor.getBoundingClientRect().bottom) return;
       const lines = scriptEditor.querySelectorAll(':scope > .script-line');
       const last = lines[lines.length - 1];
