@@ -908,13 +908,90 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     while(el && el!==script && el.parentElement!==script) el=el.parentElement;
     return el && el!==script && el.parentElement===script ? el : null;
   }
+  // Safari a veces deja el cursor «entre líneas» (en #script mismo, con un número de hijo) al
+  // tocar una línea vacía. Ese cursor está en la línea de ese hijo, no en ninguna otra.
+  function lineAtScriptOffset(offset) {
+    const kids=script.childNodes;
+    const pick=node=>node?.nodeType===1&&node.classList?.contains('script-line')?node:null;
+    return pick(kids[offset])||pick(kids[offset-1])||null;
+  }
   function selectionLine() {
     const sel=window.getSelection();
     if(sel?.rangeCount) {
+      if(sel.anchorNode===script) { const line=lineAtScriptOffset(sel.anchorOffset); if(line) return line; }
       const line=directBlockFromNode(sel.anchorNode);
       if(line && script.contains(line)) return line;
     }
     return activeLine && script.contains(activeLine) ? activeLine : blockElements().at(-1) || null;
+  }
+  /* Tocar una línea vacía (por ejemplo una línea borrada) deja el cursor dentro de esa línea.
+     En el iPhone el cursor quedaba en #script, fuera de toda línea: la app tomaba entonces la
+     última línea como la activa y la pantalla saltaba al final del guion. */
+  function lineNearPoint(y) {
+    let best=null,bestDistance=Infinity;
+    for(const line of blockElements()) {
+      const r=line.getBoundingClientRect();
+      if(!r.height) continue;
+      const distance=y<r.top?r.top-y:y>r.bottom?y-r.bottom:0;
+      if(distance<bestDistance){best=line;bestDistance=distance;}
+      if(!distance) break;
+    }
+    return best;
+  }
+  function caretRangeAtPoint(line,x,y) {
+    try {
+      const r=document.caretRangeFromPoint?.(x,y);
+      if(r && line.contains(r.startContainer) && r.startContainer!==script) return r;
+      const pos=document.caretPositionFromPoint?.(x,y);
+      if(pos && line.contains(pos.offsetNode) && pos.offsetNode!==script) { const range=document.createRange(); range.setStart(pos.offsetNode,pos.offset); return range; }
+    } catch(_) {}
+    return null;
+  }
+  // Dónde estaba la hoja al empezar el toque: si el navegador la movió al final mientras ponía
+  // el cursor en otro lado, se devuelve a donde tocaste.
+  let tapScrollMemo=null;
+  const rememberTapScroll=e=>{const ws=$('workspace');let line=directBlockFromNode(e.target);if(!line&&e.target===script){const y=e.touches?.[0]?.clientY??e.clientY;if(Number.isFinite(y))line=lineNearPoint(y);}tapScrollMemo=ws?{top:ws.scrollTop,winY:window.scrollY,at:Date.now(),line:line?.classList?.contains('script-line')?line:null}:null;};
+  script.addEventListener('pointerdown',rememberTapScroll,true);
+  script.addEventListener('touchstart',rememberTapScroll,{capture:true,passive:true});
+  function restoreTapScroll(line) {
+    const ws=$('workspace'),memo=tapScrollMemo;tapScrollMemo=null;
+    if(!ws||!memo||Date.now()-memo.at>2500)return;
+    const view=ws.getBoundingClientRect(),r=line.getBoundingClientRect();
+    if(r.bottom>view.top&&r.top<view.bottom)return;
+    ws.scrollTop=memo.top;
+    if(Math.abs(window.scrollY-memo.winY)>1)window.scrollTo(window.scrollX,memo.winY);
+  }
+  function placeCaretInTappedLine(event) {
+    if(script.contentEditable==='false' || !Number.isFinite(event?.clientY)) return;
+    const sel=window.getSelection();
+    if(sel?.rangeCount && !sel.isCollapsed) return;
+    // La línea es la que estaba bajo el dedo al empezar el toque (si la hoja se movió en medio,
+    // el click ya cae en otra).
+    const memoLine=tapScrollMemo&&Date.now()-tapScrollMemo.at<2500&&script.contains(tapScrollMemo.line)?tapScrollMemo.line:null;
+    let line=memoLine||directBlockFromNode(event.target);
+    if(line && !line.classList.contains('script-line')) return;
+    if(!line && event.target===script) line=lineNearPoint(event.clientY);
+    if(!line || !script.contains(line)) return;
+    const anchor=sel?.rangeCount ? sel.anchorNode : null;
+    if(anchor && anchor!==script && line.contains(anchor)) return;
+    const empty=lineIsBlank(line);
+    const anchorInLine=!!anchor && anchor!==script && !!directBlockFromNode(anchor);
+    // El navegador ya puso el cursor en una línea con texto: se respeta.
+    if(anchorInLine && !empty) return;
+    let range=empty ? null : caretRangeAtPoint(line,event.clientX,event.clientY);
+    if(!range) {
+      range=document.createRange();
+      if(empty) {
+        // Una línea sin nada no sostiene el cursor en Safari: se le pone el <br> de siempre.
+        if(!line.firstChild) line.appendChild(document.createElement('br'));
+        range.setStart(line,0); range.collapse(true);
+      }
+      else { range.selectNodeContents(line); range.collapse(false); }
+    }
+    if(document.activeElement!==script) script.focus({preventScroll:true});
+    sel.removeAllRanges(); sel.addRange(range);
+    activeLine=line;
+    restoreTapScroll(line);
   }
   function focusLine(el, atEnd=false) {
     if (!el || !script.contains(el)) return;
@@ -1165,7 +1242,7 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
   script.addEventListener('keyup',event=>{if(event.key==='Enter')shiftEnterPending=false;});
   script.addEventListener('input',onEditorInput);
   script.addEventListener('paste',onEditorPaste);
-  script.addEventListener('click',()=>{ activeLine=selectionLine(); if(activeLine) { blockElements().forEach(line=>{if(line===activeLine)line.dataset.active='true';else delete line.dataset.active;}); } });
+  script.addEventListener('click',event=>{ placeCaretInTappedLine(event); activeLine=selectionLine(); if(activeLine) { blockElements().forEach(line=>{if(line===activeLine)line.dataset.active='true';else delete line.dataset.active;}); } });
   document.addEventListener('selectionchange',()=>{ const line=selectionLine(); if(line && script.contains(line)) activeLine=line; });
   function closeScriptContextMenu(){
     if(scriptContextMenu)scriptContextMenu.classList.remove('visible');
@@ -2270,7 +2347,7 @@ function repositionInlineRefsIfNeeded(){
 }
 // El <br> de la línea donde está el cursor se deja: al borrar todo el texto el navegador lo usa para sostener
 // el cursor, y quitarlo dejaba la línea sin cursor (en iPhone, Enter ya no hacía nada).
-$('script').addEventListener('input',()=>{if(renderingScript)return;const sel=window.getSelection();const caretLine=sel?.rangeCount?directBlockFromNode(sel.anchorNode):null;for(const el of [...$('script').children].filter(e=>e.classList?.contains('script-line'))){if(el===caretLine)continue;if(!el.textContent.trim()&&(el.innerHTML==='<br>'||el.innerHTML==='<br />'))el.innerHTML='';}scheduleScriptSync();});
+$('script').addEventListener('input',()=>{if(renderingScript)return;const sel=window.getSelection();const caretLine=sel?.rangeCount?(sel.anchorNode===$('script')?($('script').childNodes[sel.anchorOffset]||$('script').childNodes[sel.anchorOffset-1]||null):directBlockFromNode(sel.anchorNode)):null;for(const el of [...$('script').children].filter(e=>e.classList?.contains('script-line'))){if(el===caretLine)continue;if(!el.textContent.trim()&&(el.innerHTML==='<br>'||el.innerHTML==='<br />'))el.innerHTML='';}scheduleScriptSync();});
 // Inline formatting belongs to Script text. The selected range is cached because toolbar controls can take focus.
 let cachedScriptRange=null,formatTypingBold=false,formatToolbarRestore=false;
 // This Studio script runs in its own closure, so it needs its own DOM-selection helpers.

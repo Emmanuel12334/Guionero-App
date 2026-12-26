@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## Tocar una línea borrada te deja en esa línea — 2026-12-26
+
+- En el iPhone, al tocar una línea que habías borrado (por ejemplo arriba del título), la pantalla saltaba al final del guion y marcaba la última línea. Safari dejaba el cursor entre líneas, fuera de toda línea, y la app tomaba la última como la activa. Ahora el cursor entra en la línea que tocaste, la pantalla se queda ahí y lo que escribes va a esa línea.
+- `tests/script-tap-empty-line.cjs` lo prueba en iPhone 13, iPhone SE, Android y escritorio.
+
 ## Dos pestañas no mezclan guiones, «Descartar cambios» y Ctrl+Z — 2026-12-23
 
 - Con dos pestañas en guiones distintos, lo escrito en una se guardaba encima del guion de la otra, también en la cuenta. Ahora Guionero se usa en una sola pestaña a la vez: la nueva espera a que la otra guarde, y la otra queda en pausa con el botón **Usar Guionero aquí** (`guionero-tabs.js` y `otra-pestana.html`).

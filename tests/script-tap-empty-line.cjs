@@ -9,7 +9,8 @@
  * La prueba arma un guion largo con una línea vacía al principio y otra en medio de la hoja 1,
  * escribe primero en la última línea (como quien venía escribiendo al final), sube hasta arriba
  * y toca la línea vacía. Comprueba que la pantalla no salta y que el cursor y la línea marcada
- * son la línea tocada.
+ * son la línea tocada. El WebKit de las pruebas pone el cursor dentro de la línea vacía, pero
+ * Safari en el iPhone no: lo deja entre líneas o en otra línea. La prueba imita también eso.
  */
 
 const assert = require('node:assert/strict');
@@ -130,47 +131,78 @@ async function run(browserType, device, label, touch) {
   try {
     await boot(page, label);
 
-    // Primero se escribe al final, como quien venía trabajando en la última línea.
     const lastIndex = (await page.evaluate(caretState)).lineCount - 1;
-    await page.evaluate(() => {
-      const workspace = document.getElementById('workspace');
-      workspace.style.scrollBehavior = 'auto';
-      workspace.scrollTop = workspace.scrollHeight;
-    });
-    await page.waitForTimeout(300);
-    await tapAt(page, await lineBox(page, lastIndex), touch);
-    await page.keyboard.press('End');
-    await page.keyboard.type(' Fin');
-    await page.waitForTimeout(300);
-    const atEnd = await page.evaluate(caretState);
-    assert.equal(atEnd.caretLine, lastIndex, label + ': el cursor debe estar en la última línea al empezar: ' + JSON.stringify(atEnd));
-
-    for (const [index, name] of [[0, 'línea borrada arriba del título'], [3, 'línea borrada en medio de la hoja 1']]) {
-      await scrollToTop(page);
-      const before = await page.evaluate(caretState);
-      const box = await lineBox(page, index);
-      assert.ok(box.height >= 10, label + ': la ' + name + ' debe ocupar espacio en la hoja: ' + JSON.stringify(box));
-      await tapAt(page, box, touch);
-      const after = await page.evaluate(caretState);
-      const info = label + ' (' + name + '): ' + JSON.stringify({ before, after, box });
-      console.log('INFO ' + info);
-      assert.ok(Math.abs(after.scrollTop - before.scrollTop) < 120, 'tocar la ' + name + ' no debe mover la pantalla al final: ' + info);
-      assert.equal(after.caretLine, index, 'el cursor debe quedar en la ' + name + ': ' + info);
-      assert.deepEqual(after.activeLines, [index], 'la línea marcada debe ser la ' + name + ': ' + info);
-
-      // Lo que se escribe va a esa línea, no al final.
-      await page.keyboard.type('Nueva');
-      await page.waitForTimeout(350);
-      const typed = await page.evaluate(i => {
-        const lines = [...document.getElementById('script').children].filter(el => el.classList.contains('script-line'));
-        return { text: lines[i].textContent, last: lines[lines.length - 1].textContent, scrollTop: Math.round(document.getElementById('workspace').scrollTop) };
-      }, index);
-      assert.equal(typed.text, 'Nueva', label + ': lo escrito debe ir a la ' + name + ': ' + JSON.stringify(typed));
-      assert.ok(!typed.last.includes('Nueva'), label + ': lo escrito no debe ir a la última línea: ' + JSON.stringify(typed));
-      assert.ok(Math.abs(typed.scrollTop - before.scrollTop) < 160, label + ': al escribir en la ' + name + ' la pantalla no debe saltar: ' + JSON.stringify(typed));
-      // Se borra otra vez para dejarla vacía, como estaba.
-      for (let k = 0; k < 5; k++) await page.keyboard.press('Backspace');
+    // Se escribe al final, como quien venía trabajando en la última línea.
+    const workAtEnd = async () => {
+      await page.evaluate(() => {
+        const workspace = document.getElementById('workspace');
+        workspace.style.scrollBehavior = 'auto';
+        workspace.scrollTop = workspace.scrollHeight;
+      });
+      await page.waitForTimeout(300);
+      await tapAt(page, await lineBox(page, lastIndex), touch);
+      await page.keyboard.press('End');
       await page.waitForTimeout(200);
+      const atEnd = await page.evaluate(caretState);
+      assert.equal(atEnd.caretLine, lastIndex, label + ': el cursor debe estar en la última línea al empezar: ' + JSON.stringify(atEnd));
+    };
+    await workAtEnd();
+    await page.keyboard.type(' Fin');
+
+    // Cómo deja Safari el cursor en el iPhone al tocar una línea vacía. El WebKit de las pruebas
+    // lo pone dentro de la línea, así que se imita lo que hace Safari:
+    //   native: lo que haga el navegador de la prueba.
+    //   between: el cursor queda en #script, entre líneas (no dentro de ninguna).
+    //   last: el cursor queda al final de la última línea y la hoja baja hasta allí.
+    const modes = ['native', 'between', 'last'];
+    for (const [index, name] of [[0, 'línea borrada arriba del título'], [3, 'línea borrada en medio de la hoja 1']]) {
+      for (const mode of modes) {
+        await workAtEnd();
+        await scrollToTop(page);
+        const before = await page.evaluate(caretState);
+        const box = await lineBox(page, index);
+        assert.ok(box.height >= 10, label + ': la ' + name + ' debe ocupar espacio en la hoja: ' + JSON.stringify(box));
+        await page.evaluate(({ mode, index }) => {
+          if (mode === 'native') return;
+          const script = document.getElementById('script');
+          const lines = [...script.children].filter(el => el.classList.contains('script-line'));
+          const put = () => {
+            const sel = getSelection(), range = document.createRange();
+            if (mode === 'between') { range.setStart(script, [...script.childNodes].indexOf(lines[index])); range.collapse(true); }
+            else { range.selectNodeContents(lines[lines.length - 1]); range.collapse(false); }
+            sel.removeAllRanges(); sel.addRange(range);
+          };
+          const onFocus = event => {
+            if (event.target !== script) return;
+            put();
+            if (mode === 'last') { const ws = document.getElementById('workspace'); ws.scrollTop = ws.scrollHeight; }
+          };
+          const onClick = () => { put(); setTimeout(() => { document.removeEventListener('focusin', onFocus, true); window.removeEventListener('click', onClick, true); }, 0); };
+          document.addEventListener('focusin', onFocus, true);
+          window.addEventListener('click', onClick, true);
+        }, { mode, index });
+        await tapAt(page, box, touch);
+        const after = await page.evaluate(caretState);
+        const info = label + ' (' + name + ', ' + mode + '): ' + JSON.stringify({ before, after, box });
+        console.log('INFO ' + info);
+        assert.ok(Math.abs(after.scrollTop - before.scrollTop) < 120, 'tocar la ' + name + ' no debe mover la pantalla al final: ' + info);
+        assert.equal(after.caretLine, index, 'el cursor debe quedar en la ' + name + ': ' + info);
+        assert.deepEqual(after.activeLines, [index], 'la línea marcada debe ser la ' + name + ': ' + info);
+
+        // Lo que se escribe va a esa línea, no al final.
+        await page.keyboard.type('Nueva');
+        await page.waitForTimeout(350);
+        const typed = await page.evaluate(i => {
+          const lines = [...document.getElementById('script').children].filter(el => el.classList.contains('script-line'));
+          return { text: lines[i].textContent, last: lines[lines.length - 1].textContent, scrollTop: Math.round(document.getElementById('workspace').scrollTop) };
+        }, index);
+        assert.equal(typed.text, 'Nueva', info + ' · lo escrito debe ir a la ' + name + ': ' + JSON.stringify(typed));
+        assert.ok(!typed.last.includes('Nueva'), info + ' · lo escrito no debe ir a la última línea: ' + JSON.stringify(typed));
+        assert.ok(Math.abs(typed.scrollTop - before.scrollTop) < 160, info + ' · al escribir la pantalla no debe saltar: ' + JSON.stringify(typed));
+        // Se borra otra vez para dejarla vacía, como estaba.
+        for (let k = 0; k < 5; k++) await page.keyboard.press('Backspace');
+        await page.waitForTimeout(200);
+      }
     }
 
     assert.deepEqual(errors, [], label + ': errores de JavaScript');
