@@ -225,6 +225,7 @@
       }
       const labelKey = keyParts.join(';');
       if (layer.dataset.labelKey !== labelKey) { layer.replaceChildren(...nodes); layer.dataset.labelKey = labelKey; }
+      trimSheetEnd();
       restoreScroll();
 
       // Solo si la línea donde escribes pasó a la hoja siguiente, la pantalla la sigue. En el
@@ -242,12 +243,38 @@
     }
   }
 
+  /* Dónde termina la hoja de la última línea, medido desde arriba del papel. Lo que quede más
+     abajo sería un trozo de una hoja que no existe. */
+  function sheetEnd() {
+    const paper = $('paper'), script = $('script');
+    if (!paper || !script) return null;
+    const blocks = [...script.children].filter(el => el.classList?.contains('script-line') || el.classList?.contains('script-visual-reference'));
+    const last = blocks[blocks.length - 1];
+    const H = pageHeight(paper), gapPx = cssPx(paper, '--guionero-page-gap', 0);
+    if (!last || !(H > 300)) return null;
+    const lastBottom = last.getBoundingClientRect().bottom - paper.getBoundingClientRect().top - paper.clientTop;
+    const band = Math.max(0, Math.floor((lastBottom - 1) / H));
+    return Math.max((band + 1) * H - gapPx, lastBottom);
+  }
+
+  /* El margen de abajo del guion puede pasar unos píxeles del final de la hoja y asomar la
+     siguiente: esos píxeles se quitan. Devuelve el final de la hoja. */
+  function trimSheetEnd() {
+    const paper = $('paper'), script = $('script'), end = sheetEnd();
+    if (end === null) return null;
+    const contentEnd = script.getBoundingClientRect().bottom - paper.getBoundingClientRect().top - paper.clientTop +
+      (parseFloat(getComputedStyle(paper).paddingBottom) || 0);
+    const trim = Math.max(0, Math.ceil(contentEnd - end)) + 'px';
+    if (paper.style.getPropertyValue('--guionero-script-end-trim') !== trim) paper.style.setProperty('--guionero-script-end-trim', trim);
+    return end;
+  }
+
   function schedule(delay = 90) {
     clearTimeout(timer);
     timer = setTimeout(() => { timer = 0; layout(); }, delay);
   }
 
-  window.GuioneroScriptPages = { layout, schedule };
+  window.GuioneroScriptPages = { layout, schedule, trimSheetEnd };
 
   function install() {
     const script = $('script');

@@ -215,7 +215,9 @@
      de la última página se colocaba a la altura de una página entera (900 px) aunque el papel
      midiera menos, y ese número estiraba la zona de desplazamiento. Ahora el número se queda
      dentro del papel y debajo de la última línea hay papel en blanco justo para poder subirla
-     hasta arriba de la pantalla, y no más. Así el teclado nunca tapa lo que se escribe. */
+     hasta arriba de la pantalla, y no más. Así el teclado nunca tapa lo que se escribe.
+     2026-12-26: ese papel tampoco pasa del final de la hoja. Antes, si la última línea quedaba
+     cerca del final, debajo se veía un trozo de otra hoja que no existe. */
   const paper = $('paper');
   const workspace = $('workspace');
   const scriptEditor = $('script');
@@ -228,7 +230,7 @@
     const raw = (getComputedStyle(paper).backgroundSize || '').match(/[0-9]+(?:\.[0-9]+)?px/g) || [];
     const size = raw.length ? parseFloat(raw[raw.length - 1]) : 0;
     const pageHeight = size > 300 ? size : (window.innerWidth <= 760 ? 900 : 1122);
-    const scriptEnd = scriptEditor ? scriptEditor.offsetTop + scriptEditor.offsetHeight : paper.clientHeight;
+    const scriptEnd = scriptEditor ? scriptEditor.offsetTop + scriptEditor.offsetHeight - (parseFloat(paper.style.getPropertyValue('--guionero-script-end-trim')) || 0) : paper.clientHeight;
     [...layer.children].forEach((item, index) => {
       item.style.display = index > 0 && index * pageHeight >= scriptEnd ? 'none' : '';
     });
@@ -250,6 +252,7 @@
       const last = lines[lines.length - 1];
       const references = $('scriptReferences');
       let room = 0;
+      const sheetEnd = window.GuioneroScriptPages?.trimSheetEnd?.() ?? null;
       // Con imágenes de referencia debajo del papel, ellas ya son el final del guion.
       if (last && !(references && references.offsetHeight > 0)) {
         room = parseFloat(root.style.getPropertyValue('--guionero-script-end-room')) || 0;
@@ -258,8 +261,9 @@
           const lastTop = last.getBoundingClientRect().top - view.top - workspace.clientTop + workspace.scrollTop;
           const maxScroll = workspace.scrollHeight - workspace.clientHeight;
           const delta = lastTop - ROOM_TOP - maxScroll;
-          if (Math.abs(delta) < 1) break;
-          const next = Math.max(0, Math.round(room + delta));
+          // Lo que falta del papel (sin contar el espacio ya puesto) hasta el final de la hoja.
+          const left = sheetEnd === null ? Infinity : Math.max(0, Math.floor(sheetEnd - (paper.clientHeight - room)));
+          const next = Math.min(left, Math.max(0, Math.round(room + delta)));
           if (next === room) break;
           room = next;
           root.style.setProperty('--guionero-script-end-room', room + 'px');

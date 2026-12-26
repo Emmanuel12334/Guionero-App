@@ -143,6 +143,8 @@
     --guionero-page-number-top: 48px;   /* número de página arriba a la derecha (½") */
     background-image: linear-gradient(to bottom, transparent calc(100% - var(--guionero-page-gap)), var(--guionero-page-gap-color, var(--app)) calc(100% - var(--guionero-page-gap)));
   }
+  /* Lo que el margen de abajo del guion se pasa del final de la última hoja (guionero-script-pages.js). */
+  html body #paper #script { margin-bottom: calc(-1 * var(--guionero-script-end-trim, 0px)); }
   html body #paper #scriptPageNumbers .script-page-number {
     right: 11.76%;
     font: 700 calc(14px * var(--guionero-ui-font-scale, 1))/1.1 "Courier New", Courier, monospace;
