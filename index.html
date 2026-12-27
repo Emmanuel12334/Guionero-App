@@ -510,10 +510,10 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
 @media(max-width:650px){.guionero-overlay{padding:8px}.guionero-dialog{max-height:calc(100dvh - 16px);border-radius:11px}.guionero-dialog-header{padding:12px 13px}.guionero-dialog-body{padding:12px}.guionero-dialog-title{font-size:16px}.guionero-structure-list,.guionero-settings-sections{grid-template-columns:1fr}.guionero-structure-card{min-height:auto;padding:12px}.guionero-dialog-footer{padding:10px 12px}.guionero-structure-detail h3{font-size:18px}}
 </style>
 
-<link rel="stylesheet" href="./guionero-mobile-crossplatform.css?v=20261220d">
+<link rel="stylesheet" href="./guionero-mobile-crossplatform.css?v=20261227a">
 <link rel="stylesheet" href="./guionero-paint-freeform.css?v=20261220d">
 <link rel="stylesheet" href="./guionero-production.css?v=20261220d" id="guioneroProductionStyles">
-<link rel="stylesheet" href="./guionero-comments.css?v=20261220d">
+<link rel="stylesheet" href="./guionero-comments.css?v=20261227a">
 </head>
 <body data-theme="light">
 <script id="guionero-android-capability-detection">
@@ -544,29 +544,46 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
 })();
 </script>
 <div class="app">
-  <aside class="sidebar" id="sidebar">
-    <div class="brand">
-      <div class="brand-mark">G</div>
-      <div><div class="brand-name">GUIONERO</div><div class="brand-sub">Tu espacio para contar historias</div></div>
+  <aside class="sidebar" id="sidebar" data-gp="proyecto">
+    <nav class="gp-rail" role="tablist" aria-orientation="vertical" aria-label="Secciones del panel">
+      <div class="brand" title="GUIONERO"><div class="brand-mark">G</div></div>
+      <button type="button" class="gp-tab" role="tab" id="gpTabProyecto" data-gp-tab="proyecto" aria-controls="gpMain" aria-selected="true"><span>Proyecto</span><i class="gp-dot" id="gpSaveDot" aria-hidden="true"></i></button>
+      <button type="button" class="gp-tab" role="tab" id="gpTabEscenas" data-gp-tab="escenas" aria-controls="gpMain" aria-selected="false"><span>Escenas</span></button>
+      <button type="button" class="gp-tab" role="tab" id="gpTabPersonajes" data-gp-tab="personajes" aria-controls="gpMain" aria-selected="false"><span>Personajes</span></button>
+      <button type="button" class="gp-tab" role="tab" id="gpTabHerramientas" data-gp-tab="herramientas" aria-controls="gpMain" aria-selected="false"><span>Herramientas</span></button>
+      <button type="button" class="gp-tab gp-tab-end" role="tab" id="gpTabCuenta" data-gp-tab="cuenta" aria-controls="gpMain" aria-selected="false"><span>Cuenta</span></button>
+    </nav>
+    <div class="gp-main" id="gpMain" role="tabpanel" aria-labelledby="gpTabProyecto">
+      <h2 class="gp-head" data-gp-in="proyecto">Proyecto</h2>
+      <h2 class="gp-head" data-gp-in="escenas"><span>Escenas</span><span class="count" id="sceneCount">0</span></h2>
+      <h2 class="gp-head" data-gp-in="personajes"><span>Personajes</span><span class="count" id="characterCount">0</span></h2>
+      <h2 class="gp-head" data-gp-in="herramientas">Herramientas</h2>
+      <h2 class="gp-head" data-gp-in="cuenta">Cuenta</h2>
+
+      <div class="sidebar-actions" hidden><button class="primary-button" id="newScriptBtn">Nuevo guion</button></div>
+      <div class="project-card" data-gp-in="proyecto">
+        <span class="mini-label">Proyecto actual</span>
+        <input class="sidebar-project-name" id="sidebarTitle" aria-label="Nombre del proyecto" value="Mi guion para YouTube">
+        <div class="project-meta"><span id="sidebarWordCount">0 palabras</span><span id="sidebarSceneCount">0 escenas</span></div>
+      </div>
+      <!-- Aquí va #projectManagementDock: nuevo, abrir y guardar. -->
+
+      <div class="nav-search" data-gp-in="escenas personajes"><div class="search-wrap"><span class="gp-search-icon" aria-hidden="true"></span><input id="navSearch" placeholder="Buscar…" aria-label="Buscar escena o personaje"></div></div>
+      <div class="nav-list gp-cards" id="sceneNav" data-gp-in="escenas"><div class="nav-empty">Tus escenas aparecerán aquí cuando escribas sus encabezados.</div></div>
+      <div class="nav-list" id="characterNav" data-gp-in="personajes"><div class="nav-empty">Los nombres aparecerán aquí cuando añadas personajes.</div></div>
+
+      <div class="gp-rows" id="gpTools" data-gp-in="herramientas"></div>
+      <p class="gp-hint" id="gpToolsHint" data-gp-in="herramientas">El teleprompter y la lista de edición se activan en Configuración.</p>
+
+      <div class="gp-rows" id="gpAccount" data-gp-in="cuenta"><button type="button" class="outline-button" id="gpAccountBtn" hidden>Mi cuenta</button></div>
+
+      <div class="gp-foot" data-gp-in="proyecto">
+        <div class="gp-cloud" id="gpCloud" role="status" hidden><i aria-hidden="true"></i><span></span></div>
+        <div class="script-save-indicator is-saved" id="scriptSaveIndicator" role="status" aria-live="polite" title="Los cambios están guardados"><span class="save-dot" aria-hidden="true"></span><span id="saveStatus">Guardado</span></div>
+        <div class="sidebar-footer" id="sidebarSaveFooter">Se guarda automáticamente en este navegador.</div>
+        <span id="projectLibraryStatus" class="project-library-status" role="status"></span>
+      </div>
     </div>
-    <div class="sidebar-actions"><button class="primary-button" id="newScriptBtn"><span>＋</span> Nuevo guion</button></div>
-    <div class="project-card">
-      <span class="mini-label">Proyecto actual</span>
-      <input class="sidebar-project-name" id="sidebarTitle" aria-label="Nombre del proyecto" value="Mi guion para YouTube">
-      <div class="project-meta"><span id="sidebarWordCount">0 palabras</span><span id="sidebarSceneCount">0 escenas</span></div>
-    </div>
-    <div class="nav-search"><div class="search-wrap"><span aria-hidden="true">⌕</span><input id="navSearch" placeholder="Buscar escena o personaje…" aria-label="Buscar escena o personaje"></div></div>
-    <div class="nav-scroll">
-      <section class="nav-section">
-        <div class="nav-heading"><span>Escenas</span><span class="count" id="sceneCount">0</span></div>
-        <div class="nav-list" id="sceneNav"><div class="nav-empty">Tus escenas aparecerán aquí cuando escribas sus encabezados.</div></div>
-      </section>
-      <section class="nav-section">
-        <div class="nav-heading"><span>Personajes</span><span class="count" id="characterCount">0</span></div>
-        <div class="nav-list" id="characterNav"><div class="nav-empty">Los nombres aparecerán aquí cuando añadas personajes.</div></div>
-      </section>
-    </div>
-    <div class="sidebar-footer" id="sidebarSaveFooter">Se guarda automáticamente en este navegador.</div>
   </aside>
   <main class="main">
     <header class="topbar">
@@ -579,14 +596,14 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
         <button class="icon-button mobile-menu" id="mobileMenuBtn" title="Abrir menú" aria-label="Abrir menú">☰</button>
         <button class="icon-button" id="themeBtn" title="Cambiar modo claro/oscuro" aria-label="Cambiar modo claro u oscuro">☾</button>
         <button class="outline-button cloud-button" id="syncBtn" title="Sincronizar entre PC y teléfono" hidden style="display:none">☁ <span class="long-label">SYNC</span></button>
-        <button class="outline-button" id="pdfBtn" title="Imprimir o guardar como PDF">⇩ <span class="long-label">PDF</span></button>
-        <button class="outline-button export-primary" id="epubBtn" title="Exportar archivo EPUB">⇩ EPUB</button>
+        <button class="outline-button" id="pdfBtn" title="Imprimir o guardar como PDF"><span class="long-label">PDF</span></button>
+        <button class="outline-button export-primary" id="epubBtn" title="Exportar archivo EPUB">EPUB</button>
       </div>
     </header>
     <nav class="studio-tabs" role="tablist" aria-label="Espacios de Guionero">
-      <button class="studio-tab" id="tabScript" role="tab" aria-selected="true" data-pane="paneScript">✎ Script</button>
-      <button class="studio-tab" id="tabNote" role="tab" aria-selected="false" data-pane="paneNote">▦ Node</button>
-      <button class="studio-tab" id="tabPaint" role="tab" aria-selected="false" data-pane="panePaint">✎ Paint</button>
+      <button class="studio-tab" id="tabScript" role="tab" aria-selected="true" data-pane="paneScript">Script</button>
+      <button class="studio-tab" id="tabNote" role="tab" aria-selected="false" data-pane="paneNote">Node</button>
+      <button class="studio-tab" id="tabPaint" role="tab" aria-selected="false" data-pane="panePaint">Paint</button>
     </nav>
     <section class="studio-pane active" id="paneScript">
     <section class="workspace" id="workspace">
@@ -596,16 +613,15 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
         <button type="button" class="outline-button export-primary" id="viewerReconnectBtn">Conectar página al Viewer</button>
       </div>
       <div class="script-project-toolbar" id="scriptProjectToolbar" aria-label="Gestión de guiones">
-        <span class="project-toolbar-label">GUIONES</span>
-        <button type="button" class="outline-button" id="savedScriptsBrowseBtn" title="Buscar y abrir un archivo de proyecto guardado en tu dispositivo">📂 Guiones guardados · Buscar archivo</button>
+        <span class="gp-label">Abrir</span>
         <select id="savedScriptSelect" aria-label="Abrir un guion de la biblioteca local" title="Abrir un proyecto guardado en la biblioteca"><option value="">Biblioteca local · elegir guion…</option></select>
+        <button type="button" class="outline-button" id="savedScriptsBrowseBtn" title="Buscar y abrir un archivo de proyecto guardado en tu dispositivo">Buscar archivo</button>
         <button type="button" class="outline-button" id="projectImportBtn">Importar proyecto</button>
-        <button type="button" class="outline-button" id="projectSaveBtn">GUARDAR</button>
-        <div class="script-save-indicator is-saved" id="scriptSaveIndicator" role="status" aria-live="polite" title="Los cambios están guardados"><span class="save-dot" aria-hidden="true"></span><span id="saveStatus">Guardado</span></div>
-        <button type="button" class="outline-button export-primary" id="projectSaveAsBtn">Guardar como</button>
+        <span class="gp-label">Guardar</span>
+        <button type="button" class="outline-button" id="projectSaveBtn">Guardar ahora</button>
+        <button type="button" class="outline-button" id="projectSaveAsBtn">Guardar como</button>
         <button type="button" class="outline-button google-drive-button" id="googleDriveBtn" data-drive-state="off" title="Guardar automáticamente en Google Drive" aria-haspopup="dialog"><span class="drive-dot" aria-hidden="true"></span><span id="googleDriveStatus">Google Drive</span></button>
         <input id="projectFileInput" type="file" accept=".guionero,.json,application/json,application/x-guionero+json" hidden>
-        <span id="projectLibraryStatus" class="project-library-status" role="status"></span>
       </div>
       <div class="script-format-toolbar" id="scriptFormatToolbar" role="toolbar" aria-label="Formato de texto">
         <button type="button" id="scriptBoldBtn" title="Negrita (Ctrl+B)" aria-label="Negrita"><strong>B</strong></button>
@@ -1437,15 +1453,20 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     const filteredScenes=scenes.filter(s=>!query || s.text.toLocaleLowerCase('es').includes(query));
     const filteredChars=characters.filter(c=>!query || c.text.toLocaleLowerCase('es').includes(query));
     if(!filteredScenes.length) $('sceneNav').innerHTML=`<div class="nav-empty">${query?'No hay escenas que coincidan.':'Tus escenas aparecerán aquí cuando escribas sus encabezados.'}</div>`;
-    filteredScenes.forEach((s,i)=>addNavItem($('sceneNav'),s.line,'▤',`${String(scenes.indexOf(s)+1).padStart(2,'0')}  ${s.text}`));
+    filteredScenes.forEach(s=>addNavItem($('sceneNav'),s.line,String(scenes.indexOf(s)+1),s.text,sceneExcerpt(lines,s.index)));
     if(!filteredChars.length) $('characterNav').innerHTML=`<div class="nav-empty">${query?'No hay personajes que coincidan.':'Los nombres aparecerán aquí cuando añadas personajes.'}</div>`;
-    filteredChars.forEach(c=>addNavItem($('characterNav'),c.line,'◉',c.text));
+    filteredChars.forEach(c=>addNavItem($('characterNav'),c.line,c.text.charAt(0),c.text));
   }
-  function addNavItem(container,line,symbol,label) {
-    const btn=document.createElement('button'); btn.className='nav-item'; btn.title=label;
+  // Lo primero que pasa en la escena, para reconocerla en su tarjeta.
+  function sceneExcerpt(lines,index) {
+    for(let i=index+1;i<lines.length&&lines[i].dataset.type!=='SCENE';i++) { const text=cleanText(lines[i]); if(text&&lines[i].dataset.type!=='CHARACTER') return text.slice(0,120); }
+    return '';
+  }
+  function addNavItem(container,line,symbol,label,excerpt='') {
+    const btn=document.createElement('button'); btn.type='button'; btn.className='nav-item'; btn.title=label; btn.dataset.translationProtect='true';
     const sym=document.createElement('span'); sym.className='nav-symbol'; sym.textContent=symbol;
     const lab=document.createElement('span'); lab.className='nav-label'; lab.textContent=label;
-    btn.append(sym,lab); btn.addEventListener('click',()=>jumpTo(line)); container.appendChild(btn);
+    btn.append(sym,lab); if(excerpt){const ex=document.createElement('span');ex.className='nav-excerpt';ex.textContent=excerpt;btn.append(ex);} btn.addEventListener('click',()=>jumpTo(line)); container.appendChild(btn);
   }
   function jumpTo(line) {
     if(!line || !script.contains(line)) return;
@@ -2881,7 +2902,7 @@ const PICKER_VALUE='__search_project_files__';
 const isAndroid=window.__guioneroAndroidTouchDevice===true;
 if(isAndroid){document.body.classList.add('android-device');}
 const toolbar=$('scriptProjectToolbar'),oldNew=$('newScriptBtn');
-if(toolbar&&oldNew){oldNew.classList.add('project-new-script-main');oldNew.textContent='＋ NUEVO GUIÓN';oldNew.title='Crear un proyecto independiente';toolbar.insertBefore(oldNew,$('projectImportBtn'));oldNew.style.display='';}
+if(toolbar&&oldNew){oldNew.classList.add('project-new-script-main');oldNew.textContent='Nuevo guion';oldNew.title='Crear un proyecto independiente';toolbar.insertBefore(oldNew,$('projectImportBtn'));oldNew.style.display='';}
 let dirty=false,saveTimer=null,dbPromise=null,libraryCache=[],capturingSnapshot=false,switchingProject=false,libraryReady=Promise.resolve(),changeVersion=0,lastSuccessfulSaveAt=Date.now();
 const PROJECT_AUTOSAVE_MAX_AGE=20*60*1000;
 const status=(msg,error=false)=>{const el=$('projectLibraryStatus');if(el){el.textContent=msg;el.classList.toggle('error',!!error);el.title=msg;}};
@@ -3063,28 +3084,16 @@ window.setInterval(async()=>{if(!dirty||switchingProject||Date.now()-lastSuccess
  const card=document.querySelector('.project-card'),scriptPane=$('paneScript'),sidebar=$('sidebar'),newBtn=$('newScriptBtn'),projectTools=$('scriptProjectToolbar');
  let dock=$('projectManagementDock');
  if(!dock){dock=document.createElement('div');dock.id='projectManagementDock';dock.className='project-management-dock';dock.setAttribute('aria-label','Gestión de guiones');}
- if(newBtn){newBtn.textContent='＋ NUEVO GUIÓN';newBtn.title='Crear un proyecto independiente';dock.appendChild(newBtn);}
+ if(newBtn){newBtn.textContent='Nuevo guion';newBtn.title='Crear un proyecto independiente';dock.appendChild(newBtn);}
  if(projectTools)dock.appendChild(projectTools);
  const mountProjectDock=()=>{
-   const mobile=window.__guioneroMobileTouchDevice===true;
-   if(mobile&&sidebar){
-     // En teléfonos se reutiliza el mismo panel dentro del menú lateral.
-     // Todos los controles conservan sus IDs, listeners y flujo original.
-     const anchor=card?.parentNode===sidebar?card:sidebar.querySelector('.brand');
-     if(anchor&&anchor.nextElementSibling!==dock)anchor.insertAdjacentElement('afterend',dock);
-     else if(!anchor&&dock.parentNode!==sidebar)sidebar.prepend(dock);
-     dock.classList.add('project-management-mobile');
-     const emptyActions=sidebar.querySelector('.sidebar-actions');
-     if(emptyActions)emptyActions.hidden=true;
-   }else if(card){
-     const emptyActions=sidebar?.querySelector('.sidebar-actions');
-     if(emptyActions)emptyActions.hidden=false;
-     const meta=card.querySelector('.project-meta');
-     if(meta)card.insertBefore(dock,meta);else card.appendChild(dock);
-     dock.classList.remove('project-management-mobile');
-   }
+   // Todos los controles conservan sus IDs, listeners y flujo original; guionero-panel.css los reparte por secciones.
+   if(!card)return;
+   if(card.nextElementSibling!==dock)card.insertAdjacentElement('afterend',dock);
+   dock.dataset.gpIn='proyecto';
+   dock.classList.toggle('project-management-mobile',window.__guioneroMobileTouchDevice===true);
  };
- const syncProjectControls=()=>document.body.classList.toggle('project-management-active',window.__guioneroMobileTouchDevice===true||!!$('paneScript')?.classList.contains('active'));
+ const syncProjectControls=()=>document.body.classList.add('project-management-active');
  mountProjectDock();
  window.addEventListener('resize',()=>{mountProjectDock();syncProjectControls();});
  document.querySelectorAll('.studio-tab').forEach(b=>b.addEventListener('click',()=>setTimeout(syncProjectControls,0)));
@@ -3152,6 +3161,7 @@ for(const k of ['primaryButton','selectedColor','accent'])if(!/^#[0-9a-f]{6}$/i.
 prefs.fontScale=Math.max(85,Math.min(140,Number(prefs.fontScale)||100));prefs.language=prefs.language==='en'?'en':'es';
 let fontScaleFactor=prefs.fontScale/100;
 const esEn={
+'Proyecto':'Project','Herramientas':'Tools','Cuenta':'Account','Mi cuenta':'My account','Buscar…':'Search…','Guardado en tu cuenta':'Saved to your account','Guardando en tu cuenta…':'Saving to your account…','Abrir':'Open','Guardar ahora':'Save now','Buscar archivo':'Browse files','Copia para el editor':'Copy for the editor','Secciones del panel':'Panel sections','El teleprompter y la lista de edición se activan en Configuración.':'Turn on the teleprompter and the editing list in Settings.',
 'Nuevo guion':'New Script','NUEVO GUIÓN':'NEW SCRIPT','Proyecto actual':'Current project','Tu espacio para contar historias':'Your space for telling stories','Escenas':'Scenes','Personajes':'Characters','Activa SYNC para continuar el mismo guion en PC y teléfono.':'Enable SYNC to continue the same script on your PC and phone.','EDITOR DE GUIONES · YOUTUBE':'SCREENPLAY EDITOR · YOUTUBE','Abrir menú':'Open menu','Cambiar modo claro/oscuro':'Toggle light/dark mode','Cambiar modo claro u oscuro':'Toggle light or dark mode','Imprimir o guardar como PDF':'Print or save as PDF','Exportar archivo EPUB':'Export EPUB file','BORRADOR · FORMATO DE GUION':'DRAFT · SCREENPLAY FORMAT','Guardado en este dispositivo':'Saved on this device','El Viewer no está conectado':'Viewer is not connected','Script permanece vacío hasta que conectes una página. El texto almacenado no se ha borrado.':'Script stays empty until you connect a page. Stored text has not been deleted.','Conectar página al Viewer':'Connect page to Viewer','GUIONES':'PROJECTS','📂 Guiones guardados · Buscar archivo':'📂 Saved projects · Browse files','Guiones guardados · Buscar archivo':'Saved projects · Browse files','Biblioteca local · elegir guion…':'Local library · choose a script…','Buscar proyecto en los archivos…':'Browse project files…','Importar proyecto':'Import project','Guardar como':'Save as','Incluir sombreado al exportar':'Include shading when exporting','Selecciona texto para sombrear · Negrita también puede quedar activa al escribir':'Select text to shade · Bold can stay active while typing','Sombrear texto seleccionado':'Shade selected text','Negrita':'Bold','Amarillo':'Yellow','Azul':'Blue','Rojo':'Red','Verde':'Green','Morado':'Purple','Color de sombreado personalizado':'Custom shading color','Enter para avanzar · Enter en vacío abre opciones · flechas para elegir':'Press Enter to continue · Enter on an empty line opens options · use arrows to choose','Los encabezados y personajes se organizan solos.':'Scene headings and character names are organized automatically.','Ajustar vista':'Fit view','Ordenar páginas':'Arrange pages','＋ Página':'＋ Page','＋ Nodo':'＋ Node','＋ Importar imagen':'＋ Import image','Desconectar nodo':'Disconnect node','Eliminar conexión…':'Delete connection…','Actualizar páginas':'Refresh pages','Exportar proyecto':'Export project','Background':'Background','Merge · unir imágenes':'Merge · combine images','Pincel normal':'Normal brush','Pincel suave':'Soft brush','Bordes duros':'Hard edge brush','Pincel fino':'Fine brush','Texturizado':'Textured brush','Marcador':'Marker','Línea':'Line','Borrador':'Eraser','Texto':'Text','Nuevo lienzo':'New canvas','Renombrar':'Rename','Duplicar lienzo':'Duplicate canvas','Eliminar lienzo':'Delete canvas','Seleccionar/transformar':'Select/transform','Dibujar':'Draw','Mover lienzo':'Pan canvas','Limpiar capa':'Clear layer','Enviar selección → Node':'Send selection → Node','Enviar capa → Node':'Send layer → Node','Enviar lienzo → Node':'Send canvas → Node','Actualizar nodo enviado':'Update sent node','＋ Texto':'＋ Text','Color':'Color','Tamaño':'Size','Fuente':'Font','Tamaño texto':'Text size','Color texto':'Text color','Opacidad de capa':'Layer opacity','Anchura':'Width','Altura':'Height','Rotación':'Rotation','Opacidad':'Opacity','Voltear H':'Flip H','Voltear V':'Flip V','Al frente':'Bring forward','Al fondo':'Send backward','Izquierda %':'Left %','Derecha %':'Right %','Arriba %':'Top %','Abajo %':'Bottom %','Capas':'Layers','Objetos / imágenes':'Objects / images','Imagen seleccionada':'Selected image','Recortar imagen':'Crop image','Páginas':'Pages','páginas':'pages','imágenes':'images','escenas':'scenes','conexión':'connection','conexiones':'connections','desactivada':'disabled','desactivadas':'disabled','activada':'enabled','activadas':'enabled','Biblioteca local':'Local library','Biblioteca lista':'Library ready','Error de biblioteca':'Library error','Error de guardado':'Save error','Solo esta sesión · exporta antes de cerrar':'This session only · export before closing','Biblioteca alternativa del navegador':'Browser fallback library','Ordenar desde el inspector':'Arrange from the inspector','Categoría de línea':'Line category','Editor Script de la página':'Script page editor','Escena':'Scene','Acción':'Action','Personaje':'Character','Diálogo':'Dialogue','Transición':'Transition','Intro':'Intro','Categoría':'Category','Sin título':'Untitled','Página vacía':'Empty page','Desactivada':'Disabled','Guardando cambios…':'Saving changes…','Conectado':'Connected','Desconectado':'Disconnected','Modo claro':'Light mode','Modo oscuro':'Dark mode','Cerrar':'Close','Guardar':'Save','Cancelar':'Cancel','Aceptar':'OK','Volver':'Back','Eliminar':'Delete','Eliminar página':'Delete page','Crear un nuevo guion':'Create a new script','Nuevo guion creado y listo para escribir':'New script created and ready to write','Proyecto exportado con los datos de Script, Node y Paint.':'Project exported with Script, Node, and Paint data.','Proyecto importado. Las conexiones del archivo se conservaron sin reconexiones automáticas.':'Project imported. File connections were preserved without automatic reconnection.','Páginas y previsualizaciones actualizadas; las conexiones manuales se conservaron.':'Pages and previews updated; manual connections were preserved.','Nodos de página organizados por secuencia. Las conexiones y el contenido no se modificaron.':'Page nodes arranged by sequence. Connections and content were not changed.','Conexión eliminada.':'Connection deleted.','Conexiones del nodo eliminadas; el contenido se conserva.':'Node connections deleted; its content is preserved.','Conexión de escritura creada.':'Writing connection created.','Referencia visual conectada.':'Visual reference connected.','Composición visual conectada a la página.':'Visual composite connected to the page.','Conexión cancelada.':'Connection cancelled.','No hay conexiones que eliminar.':'There are no connections to delete.','Número de conexión inválido.':'Invalid connection number.','Selecciona primero un nodo.':'Select a node first.','El nodo seleccionado no tiene conexiones.':'The selected node has no connections.','El Viewer es la salida del grafo y no se desactiva; desconéctalo para vaciar Script.':'The Viewer is the graph output and cannot be disabled; disconnect it to empty Script.','Este elemento no admite activación/desactivación.':'This item cannot be enabled or disabled.','Nodo desactivado; sus conexiones y contenido se conservan.':'Node disabled; its connections and content are preserved.','Nodo activado; vuelve a participar en el flujo.':'Node enabled; it participates in the flow again.','No se pudo guardar Paint ni el proyecto. Exporta el proyecto ahora.':'Could not save Paint or the project. Export the project now.','No se pudo sincronizar Script antes del cambio de pestaña.':'Could not sync Script before changing tabs.','No se pudo leer el archivo.':'Could not read the file.','El archivo está vacío.':'The file is empty.','No se pudo interpretar el archivo como un proyecto JSON de Guionero. Comprueba que el archivo no esté dañado.':'The file could not be read as a Guionero JSON project. Check whether it is damaged.','El archivo no contiene páginas y conexiones compatibles de Guionero.':'The file does not contain compatible Guionero pages and connections.','Se importará como un proyecto independiente. Los demás proyectos se conservarán. ¿Continuar?':'This will be imported as a separate project. Other projects will be kept. Continue?','¿Quieres crear un proyecto nuevo? El proyecto actual se guardará en la biblioteca antes de cambiar.':'Create a new project? The current project will be saved in the library before switching.','¿Quieres crear un nuevo guion? El proyecto actual se guardará en la biblioteca antes de cambiar.':'Create a new script? The current project will be saved in the library before switching.','El proyecto se guardó, pero la interfaz no pudo activar sus apartados. Se restaurará el proyecto anterior.':'The project was saved, but its sections could not be activated. The previous project will be restored.','El proyecto anterior sigue activo y sus datos se conservan.':'The previous project remains active and its data is preserved.','No se pudo abrir la biblioteca de guiones. Los datos actuales no se han reemplazado.':'Could not open the script library. Current data has not been replaced.','El navegador bloqueó el almacenamiento persistente. Guionero funciona en esta sesión, pero debes exportar el proyecto antes de cerrar.':'The browser blocked persistent storage. Guionero works in this session, but export your project before closing.','Tus escenas aparecerán aquí cuando escribas sus encabezados.':'Your scenes will appear here when you write their headings.','Los nombres aparecerán aquí cuando añadas personajes.':'Names will appear here when you add characters.','Tu guion está listo para escribir.':'Your script is ready to write.','Página conectada a la entrada del Viewer.':'Page connected to the Viewer input.','Viewer desconectado · texto de páginas conservado':'Viewer disconnected · page text preserved','Viewer sin contenido visible · páginas conservadas':'Viewer has no visible content · pages preserved','Conexión rechazada: los conectores no son compatibles.':'Connection rejected: the ports are not compatible.','Conexión rechazada: amarillo ↔ verde para escritura; azul para imágenes.':'Connection rejected: yellow ↔ green for writing; blue for images.','El extremo no es compatible. Se conserva la conexión anterior.':'The endpoint is not compatible. The previous connection is preserved.','Conexión actualizada manualmente.':'Connection manually updated.','Conector seleccionado. Ahora pulsa un conector compatible.':'Port selected. Now click a compatible port.','No se pudo abrir el proyecto. El actual se ha conservado siempre que el almacenamiento lo permitió.':'Could not open the project. The current one has been preserved wherever storage allowed.','No se encontró el selector de archivos del dispositivo.':'Could not find the device file picker.','Imagen importada como nodo independiente. Conéctala mediante los puertos azules.':'Image imported as an independent node. Connect it using the blue ports.','No hay contenido para enviar a Node.':'There is no content to send to Node.','No hay una copia enviada desde este lienzo para actualizar. Envía primero un dibujo a Node.':'There is no copy sent from this canvas to update. Send a drawing to Node first.','El objeto original ya no existe.':'The original object no longer exists.','La capa original ya no existe.':'The original layer no longer exists.','Copia del nodo actualizada explícitamente.':'Node copy explicitly updated.','No se pudo abrir el panel de capas.':'Could not open the layers panel.','Crear cuenta nueva':'Create new account','Conectar / iniciar sesión':'Connect / sign in','Desconectar este dispositivo':'Disconnect this device','Firebase Web API Key':'Firebase Web API Key','URL de Realtime Database':'Realtime Database URL','Correo de tu cuenta':'Your account email','Contraseña de Firebase':'Firebase password','Documento completo del guion':'Full screenplay document','Espacios de Guionero':'Guionero workspaces','Modo de Paint':'Paint mode','Tipografía del texto':'Text typography','Elegir formato de línea':'Choose line format','Lienzo Paint':'Paint canvas','Espacio de nodos Node':'Node workspace','Gestión de guiones':'Script management','Seleccionar lienzo':'Select canvas','Seleccionar página para conectar al Viewer':'Select page to connect to Viewer','Formato de texto':'Text formatting','Colores rápidos de sombreado':'Quick shading colors','Sombreado amarillo':'Yellow shading','Sombreado azul':'Blue shading','Sombreado rojo':'Red shading','Sombreado verde':'Green shading','Sombreado morado':'Purple shading','Aplicar sombreado al texto seleccionado':'Apply shading to selected text','Permitir que los colores de sombreado aparezcan al exportar':'Include shading colors when exporting','Buscar escena o personaje…':'Search scenes or characters…','Botón central presionado para navegar · Shift+A añade nodos':'Hold middle mouse to navigate · Shift+A adds nodes','Añadir nodo':'Add node','Elige el tipo y se creará cerca del cursor.':'Choose a type and it will be created near the cursor.','Lienzo 2400 × 1600 px':'Canvas 2400 × 1600 px','Dibuja con botón izquierdo · botón central para navegar · rueda para zoom · Shift+A pinceles':'Draw with left mouse · middle mouse to pan · wheel to zoom · Shift+A brushes','GUIONERO · NUBE':'GUIONERO · CLOUD','Usa el mismo guion en PC y teléfono':'Use the same script on your PC and phone','Conecta ambos dispositivos al mismo proyecto de Firebase y entra con la misma cuenta. Los cambios se actualizan automáticamente en los dos.':'Connect both devices to the same Firebase project and sign in with the same account. Changes update automatically on both devices.','Sin conexión a la nube':'Not connected to the cloud','Configuración inicial (solo una vez)':'Initial setup (one time only)','Publica este archivo como sitio web HTTPS, por ejemplo con':'Publish this file as an HTTPS website, for example with','Luego abre esa misma URL en tu PC y teléfono.':'Then open the same URL on your PC and phone.','En':'In','crea un proyecto y una aplicación web. Copia su':'create a project and a web app. Copy its','En Authentication → Sign-in method, activa':'In Authentication → Sign-in method, enable','En Realtime Database, crea la base de datos y copia su URL.':'In Realtime Database, create the database and copy its URL.','En Realtime Database → Rules, pega estas reglas y pulsa Publish:':'In Realtime Database → Rules, paste these rules and click Publish:','Después abre Guionero desde una dirección web en el PC y el teléfono. En ambos dispositivos usa la misma API Key, URL y cuenta. No publiques la contraseña ni compartas tu cuenta.':'Then open Guionero from a web address on your PC and phone. Use the same API Key, URL, and account on both devices. Do not publish your password or share your account.','Ocultar capa':'Hide layer','Mostrar capa':'Show layer','Nombre de la capa':'Layer name','Nombre del proyecto':'Project name','Título del guion':'Screenplay title','Cerrar sincronización':'Close sync','Sincronizar entre PC y teléfono':'Sync between PC and phone','Seleccionar una página':'Select a page','El texto almacenado no se ha borrado.':'Stored text has not been deleted.','No hay más trazos para deshacer en esta sesión.':'There are no more strokes to undo in this session.','Trazo deshecho.':'Stroke undone.','No hay trazos para rehacer en esta sesión.':'There are no strokes to redo in this session.','Trazo rehecho.':'Stroke redone.','No se pudo guardar el lienzo. Exporta el proyecto e intenta reducir el tamaño de las imágenes.':'Could not save the canvas. Export the project and try reducing image sizes.','No se pudo preparar el historial de Paint.':'Could not prepare Paint history.','No hay ninguna operación de Paint que deshacer en esta sesión.':'There are no Paint operations to undo in this session.','Operación de Paint deshecha.':'Paint operation undone.','No hay ninguna operación de Paint que rehacer en esta sesión.':'There are no Paint operations to redo in this session.','Operación de Paint rehecha.':'Paint operation redone.','Haz clic en el lienzo para crear texto.':'Click the canvas to create text.','Lienzo eliminado. Los nodos de imagen existentes no se han modificado.':'Canvas deleted. Existing image nodes were not changed.','Imagen importada como elemento independiente.':'Image imported as an independent object.','Arrastra aquí un archivo PNG, JPEG o una imagen compatible.':'Drop a PNG, JPEG, or compatible image file here.','No se pudo restaurar el historial de este trazo.':'Could not restore the history for this stroke.','No había copia extendida previa guardada.':'There was no previously saved extended copy.','Dibujos y capas restaurados desde almacenamiento extendido.':'Drawings and layers restored from extended storage.','No se pudo restaurar la copia extendida. Comprueba permisos de almacenamiento y recupera una exportación si existe.':'Could not restore the extended copy. Check storage permissions and recover an export if available.','No se pudo restaurar una capa.':'Could not restore a layer.','No se pudo leer':'Could not read','No se pudo abrir':'Could not open','Copia independiente enviada a Node':'Independent copy sent to Node','No se pudo conectar el Viewer:':'Could not connect the Viewer:','Primero activa esa página desde Node.':'Enable that page from Node first.','No se pudo conectar una página al Viewer.':'Could not connect a page to the Viewer.','Selecciona texto para sombrear':'Select text to shade','Página conectada a la entrada':'Page connected to input','Conecta una salida verde a una de las entradas amarillas para mostrar el guion.':'Connect a green output to one of the yellow inputs to display the script.','Script quedará vacío.':'Script will be empty.','Páginas desconectadas':'Disconnected pages','No hay una página disponible para conectar.':'No page is available to connect.','La página seleccionada no se ha eliminado.':'The selected page has not been deleted.','Crear un nuevo proyecto':'Create a new project','Guardar el proyecto actual y creando uno nuevo…':'Saving the current project and creating a new one…','Se guarda automáticamente en este navegador.':'Saved automatically in this browser.','El archivo supera el límite de importación de 150 MB.':'The file exceeds the 150 MB import limit.','No se pudo activar el proyecto; el proyecto anterior se ha conservado.':'Could not activate the project; the previous project has been preserved.','El nombre del proyecto':'Project name','Visual references':'Visual references'
 };
 const enEs=Object.fromEntries(Object.entries(esEn).map(([a,b])=>[b,a]));
@@ -3283,8 +3293,8 @@ if(contrastRatio(prefs.scriptBg,prefs.scriptText)<4.5)prefs.scriptText=bestContr
 function applyPreferences(save=true){const root=document.documentElement;root.style.setProperty('--guionero-script-bg',prefs.scriptBg);root.style.setProperty('--guionero-script-ink',prefs.scriptText);root.style.setProperty('--guionero-primary-button-bg',prefs.primaryButton);root.style.setProperty('--guionero-primary-button-ink',bestContrastText(prefs.primaryButton));root.style.setProperty('--guionero-selected-bg',prefs.selectedColor);root.style.setProperty('--accent',prefs.accent);root.style.setProperty('--accent-soft',prefs.selectedColor);root.style.setProperty('--guionero-selected-ink',bestContrastText(prefs.selectedColor));applyFontScale();const s=$('prefScriptBg');if(s)s.value=prefs.scriptBg;const t=$('prefScriptText');if(t)t.value=prefs.scriptText;const pb=$('prefPrimaryButton');if(pb)pb.value=prefs.primaryButton;const sc=$('prefSelectedColor');if(sc)sc.value=prefs.selectedColor;const ac=$('prefAccent');if(ac)ac.value=prefs.accent;const f=$('prefFontScale');if(f)f.value=prefs.fontScale;const lang=$('prefLanguage');if(lang)lang.value=prefs.language;setLocale();if(save){try{window.__guioneroSafeStorage.setItem(PREF_KEY,JSON.stringify(prefs));if(window.__guioneroStorageFallback)setSettingsStatus(prefs.language==='en'?'Saved for this session only; browser storage is restricted.':'Guardado solo durante esta sesión; el almacenamiento del navegador está restringido.','warning');else setSettingsStatus(prefs.language==='en'?'Preferences saved on this device.':'Preferencias guardadas en este dispositivo.');}catch(e){setSettingsStatus((prefs.language==='en'?'Could not save preferences: ':'No se pudieron guardar las preferencias: ')+(e?.message||e),'error');}}schedulePageNumbers();}
 function updateDialogLocale(){if($('guioneroStructureModal')){$('guioneroStructureTitle').textContent=prefs.language==='en'?'Narrative structures':'Estructuras narrativas';if(!$('guioneroStructureModal').hidden){if(activeStructure)renderStructureDetail(structures.find(s=>s.id===activeStructure)||structures[0]);else renderStructureList();}}if($('guioneroSettingsModal'))renderSettingsLabels();}
 /* Add the two libraries beside the existing project controls without touching project logic. */
-function addManagementButtons(){const dock=$('projectManagementDock')||document.querySelector('.project-management-dock');if(!dock||$('guioneroManagementActions'))return;const row=document.createElement('div');row.className='guionero-management-actions';row.id='guioneroManagementActions';const structure=document.createElement('button');structure.type='button';structure.className='outline-button';structure.id='guioneroStructureBtn';structure.textContent=prefs.language==='en'?'STRUCTURES':'ESTRUCTURA';structure.addEventListener('click',openStructures);const settings=document.createElement('button');settings.type='button';settings.className='outline-button';settings.id='guioneroSettingsBtn';settings.textContent=prefs.language==='en'?'SETTINGS':'CONFIGURACIÓN';settings.addEventListener('click',openSettings);row.append(structure,settings);dock.appendChild(row);}
-function makeLocaleText(){const a=$('guioneroStructureBtn'),b=$('guioneroSettingsBtn'),at=prefs.language==='en'?'STRUCTURES':'ESTRUCTURA',bt=prefs.language==='en'?'SETTINGS':'CONFIGURACIÓN';if(a&&a.textContent!==at)a.textContent=at;if(b&&b.textContent!==bt)b.textContent=bt;}
+function addManagementButtons(){const dock=$('projectManagementDock')||document.querySelector('.project-management-dock');if(!dock||$('guioneroManagementActions'))return;const row=document.createElement('div');row.className='guionero-management-actions';row.id='guioneroManagementActions';const structure=document.createElement('button');structure.type='button';structure.className='outline-button';structure.id='guioneroStructureBtn';structure.textContent=prefs.language==='en'?'Structures':'Estructura';structure.addEventListener('click',openStructures);const settings=document.createElement('button');settings.type='button';settings.className='outline-button';settings.id='guioneroSettingsBtn';settings.textContent=prefs.language==='en'?'Settings':'Configuración';settings.addEventListener('click',openSettings);row.append(structure);($('gpTools')||dock).appendChild(row);($('gpAccount')||row).appendChild(settings);}
+function makeLocaleText(){const a=$('guioneroStructureBtn'),b=$('guioneroSettingsBtn'),at=prefs.language==='en'?'Structures':'Estructura',bt=prefs.language==='en'?'Settings':'Configuración';if(a&&a.textContent!==at)a.textContent=at;if(b&&b.textContent!==bt)b.textContent=bt;}
 /* Track page geometry without rebuilding editable content. */
 function installPageNumbers(){const paper=$('paper'),script=$('script');if(!paper||!script)return;if(getComputedStyle(paper).position==='static')paper.style.position='relative';schedulePageNumbers();script.addEventListener('input',schedulePageNumbers);window.addEventListener('resize',schedulePageNumbers);window.addEventListener('guionero-script-rendered',schedulePageNumbers);document.querySelectorAll('.studio-tab').forEach(b=>b.addEventListener('click',()=>setTimeout(schedulePageNumbers,0)));if('ResizeObserver'in window){const ro=new ResizeObserver(schedulePageNumbers);ro.observe(paper);ro.observe(script);}const mo=new MutationObserver(()=>{schedulePageNumbers();attachPageDeleteToInspector();});mo.observe(script,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['data-page-id']});const inspector=$('inspectorContent');if(inspector){const io=new MutationObserver(()=>attachPageDeleteToInspector());io.observe(inspector,{subtree:true,childList:true});}document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('guioneroSettingsModal')&&!$('guioneroSettingsModal').hidden){closeSettings();return;}if($('guioneroStructureModal')&&!$('guioneroStructureModal').hidden){closeStructures();return;}}});}
 /* Extend the existing inspector with an explicit delete-page action. Disconnecting remains unchanged. */
@@ -4201,18 +4211,21 @@ body.android-device #paintToolbar {scrollbar-width:thin}
   #script .script-line[data-type="PARENTHETICAL"]{width:72%;margin:0 0 2px 8%;text-align:left}
 }
 </style>
+<!-- Iconos y panel lateral por secciones. -->
+<link rel="stylesheet" href="./guionero-panel.css?v=20261227a">
 <!-- ?v= evita que el navegador use una copia vieja de estos archivos: cámbialo cuando cambien. -->
 <script src="./guionero-script-pages.js?v=20261226a" defer></script>
 <script src="./guionero-script-paste.js?v=20261220d" defer></script>
-<script src="./guionero-writing-aids.js?v=20261220d" defer></script>
+<script src="./guionero-writing-aids.js?v=20261227a" defer></script>
 <script src="./guionero-undo.js?v=20261223c" defer></script>
-<script src="./guionero-mobile-crossplatform.js?v=20261226a" defer></script>
+<script src="./guionero-mobile-crossplatform.js?v=20261227a" defer></script>
 <script src="./guionero-paint-freeform.js?v=20261220i" defer></script>
 <script src="./guionero-config.js?v=20261220d" defer></script>
 <script src="./guionero-google-drive.js?v=20261223a" defer></script>
 <script src="./guionero-account.js?v=20261223c" defer></script>
-<script src="./guionero-production.js?v=20261220d" defer></script>
-<script src="./guionero-editor-copy.js?v=20261220d" defer></script>
-<script src="./guionero-comments.js?v=20261220d" defer></script>
+<script src="./guionero-production.js?v=20261227a" defer></script>
+<script src="./guionero-editor-copy.js?v=20261227a" defer></script>
+<script src="./guionero-comments.js?v=20261227a" defer></script>
+<script src="./guionero-panel.js?v=20261227a" defer></script>
 </body>
 </html>

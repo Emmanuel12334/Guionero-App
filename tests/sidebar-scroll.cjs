@@ -57,93 +57,89 @@ async function boot(page, label) {
   return errors;
 }
 
-// Mide el panel: si la lista tiene su propia caja con barra (las flechitas) y si cada fila se ve y se puede tocar.
-function measure() {
-  const sidebar = document.getElementById('sidebar');
-  const nav = sidebar.querySelector('.nav-scroll');
-  const search = document.getElementById('navSearch');
-  const sb = sidebar.getBoundingClientRect();
+// El panel tiene una tira de secciones a la izquierda y al lado la sección abierta, que baja entera.
+const SECTIONS = {
+  proyecto:['#sidebarTitle','#newScriptBtn','.guionero-project-trigger','#savedScriptsBrowseBtn','#projectImportBtn','#projectSaveBtn','#projectSaveAsBtn','#googleDriveBtn','#scriptSaveIndicator','#sidebarSaveFooter'],
+  escenas:['#navSearch','#sceneNav .nav-item'],
+  personajes:['#navSearch','#characterNav .nav-item'],
+  herramientas:['#guioneroStructureBtn','#editorCopyBtn'],
+  cuenta:['#guioneroSettingsBtn']
+};
+function measure(selectors) {
+  const main = document.getElementById('gpMain'), sidebar = document.getElementById('sidebar');
+  const box = main.getBoundingClientRect(), rail = document.querySelector('.gp-rail').getBoundingClientRect(), sb = sidebar.getBoundingClientRect();
   const visibleAndOnTop = el => {
     const r = el.getBoundingClientRect();
-    if (r.height < 10 || r.top < sb.top - 1 || r.bottom > sb.bottom + 1) return false;
-    const hit = document.elementFromPoint(r.left + Math.min(20, r.width / 2), r.top + r.height / 2);
+    if (r.height < 10 || r.width < 10 || r.top < box.top - 1 || r.bottom > box.bottom + 1 || r.left < box.left - 1 || r.right > box.right + 1) return false;
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return !!hit && (hit === el || el.contains(hit));
   };
+  const seen = {};
+  for (const sel of selectors) {
+    seen[sel] = [...document.querySelectorAll(sel)].filter(el => el.offsetParent).map(el => { el.scrollIntoView({ block:'center' }); return visibleAndOnTop(el); });
+  }
   return {
-    sidebarScrolls: sidebar.scrollHeight > sidebar.clientHeight + 2,
-    sidebarOverflowY: getComputedStyle(sidebar).overflowY,
-    navOwnScroll: nav.scrollHeight - nav.clientHeight,
-    navOverflowY: getComputedStyle(nav).overflowY,
-    navHeight: nav.getBoundingClientRect().height,
-    scrollTop: sidebar.scrollTop,
-    maxScroll: sidebar.scrollHeight - sidebar.clientHeight,
-    searchVisible: visibleAndOnTop(search),
-    searchTop: search.getBoundingClientRect().top,
-    sceneCount: document.querySelectorAll('#sceneNav .nav-item').length,
-    characterCount: document.querySelectorAll('#characterNav .nav-item').length,
-    lastSceneVisible: visibleAndOnTop([...document.querySelectorAll('#sceneNav .nav-item')].pop()),
-    lastCharacterVisible: visibleAndOnTop([...document.querySelectorAll('#characterNav .nav-item')].pop()),
-    footerVisible: visibleAndOnTop(sidebar.querySelector('.sidebar-footer')),
+    section: sidebar.dataset.gp, seen, overflowY: getComputedStyle(main).overflowY,
+    sideways: main.scrollWidth - main.clientWidth, railInside: rail.left >= sb.left - 1 && rail.bottom <= sb.bottom + 1 && box.left >= rail.right - 1,
+    tabs: [...document.querySelectorAll('[data-gp-tab]')].map(t => { const r = t.getBoundingClientRect(), s = t.querySelector('span').getBoundingClientRect(); return { name:t.dataset.gpTab, selected:t.getAttribute('aria-selected'), w:r.width, h:r.height, fits:s.width <= r.width + 1 && r.bottom <= rail.bottom + 1, icon:getComputedStyle(t, '::before').maskImage || getComputedStyle(t, '::before').webkitMaskImage }; }),
+    icons: [...main.querySelectorAll('.outline-button,.primary-button')].filter(b => b.offsetParent).map(b => ({ id:b.id, icon:getComputedStyle(b, '::before').maskImage || getComputedStyle(b, '::before').webkitMaskImage })),
     pageOverflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth
   };
 }
 
-function checkLayout(m, label) {
-  assert.equal(m.sceneCount, SCENES, label + ': deben listarse todas las escenas ' + JSON.stringify(m));
-  assert.equal(m.characterCount, CHARACTERS.length, label + ': deben listarse todos los personajes ' + JSON.stringify(m));
-  assert.equal(m.navOverflowY, 'visible', label + ': la lista de escenas y personajes no debe tener su propia caja con barra ' + JSON.stringify(m));
-  assert.ok(m.navOwnScroll <= 1, label + ': la lista no debe esconder filas dentro de su caja ' + JSON.stringify(m));
-  assert.ok(m.navHeight > 300, label + ': la lista debe tener su alto completo, no unos pocos píxeles ' + JSON.stringify(m));
-  assert.equal(m.sidebarOverflowY, 'auto', label + ': el panel entero debe poder bajar ' + JSON.stringify(m));
-  assert.ok(m.sidebarScrolls, label + ': con 14 escenas el panel debe ser más alto que la pantalla y bajar ' + JSON.stringify(m));
-  assert.ok(m.pageOverflowX <= 2, label + ': la página no debe desbordar a lo ancho ' + JSON.stringify(m));
+async function checkSections(page, label, touch) {
+  const press = locator => touch ? locator.tap() : locator.click();
+  for (const [name, selectors] of Object.entries(SECTIONS)) {
+    await press(page.locator('[data-gp-tab="' + name + '"]'));
+    const m = await page.evaluate(measure, selectors), info = label + ' · ' + name + ': ' + JSON.stringify(m);
+    assert.equal(m.section, name, info);
+    for (const sel of selectors) assert.ok(m.seen[sel].length && m.seen[sel].every(Boolean), 'debe verse ' + sel + ' ' + info);
+    for (const [other, list] of Object.entries(SECTIONS)) if (other !== name) for (const sel of list) if (!selectors.includes(sel)) assert.equal(await page.locator(sel).first().isVisible(), false, sel + ' es de la sección ' + other + ' ' + info);
+    assert.equal(m.overflowY, 'auto', 'la sección debe poder bajar ' + info);
+    assert.ok(m.sideways <= 1 && m.pageOverflowX <= 2 && m.railInside, 'nada se sale a lo ancho ' + info);
+    for (const t of m.tabs) { assert.ok(t.fits && t.h >= 44 && /svg/.test(t.icon), 'la sección ' + t.name + ' tiene icono y nombre completos ' + info); assert.equal(t.selected, String(t.name === name), info); }
+    for (const i of m.icons) assert.match(i.icon, /svg/, i.id + ' debe tener su icono ' + info);
+    if (name === 'escenas') assert.equal(m.seen['#sceneNav .nav-item'].length, SCENES, 'deben listarse todas las escenas ' + info);
+    if (name === 'personajes') assert.equal(m.seen['#characterNav .nav-item'].length, CHARACTERS.length, 'deben listarse todos los personajes ' + info);
+  }
 }
 
-async function runDesktop() {
-  const label = 'Escritorio 1366x768';
+async function runDesktop(width, height) {
+  const label = 'Escritorio ' + width + 'x' + height;
   const browser = await chromium.launch({ headless:true });
-  const page = await browser.newPage({ viewport:{ width:1366, height:768 } });
+  const page = await browser.newPage({ viewport:{ width, height } });
   try {
     const errors = await boot(page, label);
-    let m = await page.evaluate(measure);
-    checkLayout(m, label);
-    assert.ok(m.searchVisible, label + ': la búsqueda debe verse arriba antes de bajar ' + JSON.stringify(m));
+    await checkSections(page, label, false);
+    // En Node y en Paint el panel sigue teniendo lo mismo.
+    await page.locator('#tabNote').click();
+    await page.locator('[data-gp-tab="proyecto"]').click();
+    assert.ok(await page.locator('#projectSaveBtn').isVisible(), label + ': también en Node');
+    await page.locator('#tabScript').click();
 
-    // Bajar con la rueda del ratón sobre la parte de arriba del panel (como en el portátil de la foto).
-    const box = await page.locator('#sidebar').boundingBox();
-    await page.mouse.move(box.x + box.width / 2, box.y + 120);
-    for (let i = 0; i < 30; i++) await page.mouse.wheel(0, 200);
-    await page.waitForFunction(() => { const s = document.getElementById('sidebar'); return s.scrollTop >= s.scrollHeight - s.clientHeight - 2; }, null, { timeout:5000 });
-    m = await page.evaluate(measure);
-    assert.ok(m.lastSceneVisible, label + ': la última escena debe verse completa después de bajar ' + JSON.stringify(m));
-    assert.ok(m.lastCharacterVisible, label + ': el último personaje debe verse completo después de bajar ' + JSON.stringify(m));
-    assert.ok(m.footerVisible, label + ': el pie del panel queda al final ' + JSON.stringify(m));
-
+    // Las escenas bajan con la rueda del ratón.
+    await page.locator('[data-gp-tab="escenas"]').click();
+    const box = await page.locator('#gpMain').boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + 200);
+    for (let i = 0; i < 20; i++) await page.mouse.wheel(0, 200);
+    await page.waitForFunction(() => { const s = document.getElementById('gpMain'); return s.scrollTop > 0 && s.scrollTop >= s.scrollHeight - s.clientHeight - 2; }, null, { timeout:5000 });
     // Hacer clic en la última escena lleva al guion.
     await page.locator('#sceneNav .nav-item').last().click();
-    await page.waitForFunction(n => { const s = [...document.querySelectorAll('#script .script-line[data-type="SCENE"]')].pop(); const r = s.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }, SCENES, { timeout:5000 });
+    await page.waitForFunction(() => { const s = [...document.querySelectorAll('#script .script-line[data-type="SCENE"]')].pop(); const r = s.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }, null, { timeout:5000 });
 
-    // La búsqueda sigue filtrando.
-    await page.evaluate(() => { document.getElementById('sidebar').scrollTop = 0; });
+    // La búsqueda filtra, y al cambiar de sección empieza limpia.
+    await page.locator('[data-gp-tab="personajes"]').click();
     await page.locator('#navSearch').fill('pepe');
     await page.waitForFunction(() => document.querySelectorAll('#characterNav .nav-item').length === 1, null, { timeout:5000 });
-    await page.locator('#navSearch').fill('');
+    await page.locator('[data-gp-tab="escenas"]').click();
+    assert.equal(await page.locator('#sceneNav .nav-item').count(), SCENES, label + ': la búsqueda de personajes no esconde escenas');
+    // Con el teclado: flechas para pasar de una sección a otra.
+    await page.locator('[data-gp-tab="escenas"]').focus();
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await page.evaluate(() => window.GuioneroPanel.current()), 'personajes', label + ': las flechas cambian de sección');
     assert.deepEqual(errors, [], label + ': errores de JavaScript: ' + errors.join(' | '));
-    console.log('PASS ' + label + ': el panel baja entero y se ven las 14 escenas y los 6 personajes');
+    console.log('PASS ' + label + ': cada cosa en su sección, con icono, y las listas bajan enteras');
   } finally { await browser.close(); }
-
-  // Ventana más baja: las mismas comprobaciones.
-  const browser2 = await chromium.launch({ headless:true });
-  const page2 = await browser2.newPage({ viewport:{ width:1280, height:620 } });
-  try {
-    const errors = await boot(page2, 'Escritorio 1280x620');
-    checkLayout(await page2.evaluate(measure), 'Escritorio 1280x620');
-    await page2.evaluate(() => { const s = document.getElementById('sidebar'); s.scrollTop = s.scrollHeight; });
-    const m = await page2.evaluate(measure);
-    assert.ok(m.lastCharacterVisible, 'Escritorio 1280x620: el último personaje debe verse al bajar ' + JSON.stringify(m));
-    assert.deepEqual(errors, [], 'Escritorio 1280x620: errores de JavaScript: ' + errors.join(' | '));
-    console.log('PASS Escritorio 1280x620: el panel baja entero');
-  } finally { await browser2.close(); }
 }
 
 async function runPhone(browserType, device, label) {
@@ -153,33 +149,31 @@ async function runPhone(browserType, device, label) {
   try {
     const errors = await boot(page, label);
     await page.waitForFunction(() => window.__guioneroMobileTouchDevice === true, null, { timeout:10000 });
-    await page.locator('#mobileMenuBtn').tap();
-    await page.waitForFunction(() => { const r = document.getElementById('sidebar').getBoundingClientRect(); return document.getElementById('sidebar').classList.contains('open') && r.left > -2; }, null, { timeout:5000 });
-    await page.waitForTimeout(350);
-    let m = await page.evaluate(measure);
-    checkLayout(m, label);
+    const bar = await page.locator('#guioneroMobileScriptToolbar button').evaluateAll(list => list.map(b => { const i = b.querySelector('.mobile-tool-icon'), r = i.getBoundingClientRect(), l = b.querySelector('.mobile-tool-label').getBoundingClientRect(); return { type:b.dataset.scriptType, w:r.width, above:r.bottom <= l.top + 1, icon:getComputedStyle(i).maskImage || getComputedStyle(i).webkitMaskImage }; }));
+    assert.equal(new Set(bar.map(b => b.icon)).size, 7, label + ': cada tipo de línea tiene su propio icono');
+    for (const b of bar) assert.ok(b.w >= 18 && b.above && /svg/.test(b.icon), label + ': icono arriba y nombre abajo ' + JSON.stringify(b));
+    const open = async () => {
+      await page.locator('#mobileMenuBtn').tap();
+      await page.waitForFunction(() => { const s = document.getElementById('sidebar'); return s.classList.contains('open') && s.getBoundingClientRect().left > -2; }, null, { timeout:5000 });
+      await page.waitForTimeout(300);
+    };
+    await open();
+    await checkSections(page, label, true);
 
-    // Bajar todo el menú, como al arrastrar con el dedo.
-    await page.evaluate(() => { const s = document.getElementById('sidebar'); s.scrollTop = s.scrollHeight; });
-    await page.waitForTimeout(150);
-    m = await page.evaluate(measure);
-    assert.ok(m.scrollTop >= m.maxScroll - 2 && m.maxScroll > 0, label + ': el menú debe bajar hasta el final ' + JSON.stringify(m));
-    assert.ok(m.lastSceneVisible || m.lastCharacterVisible, label + ': al final del menú se ven las listas ' + JSON.stringify(m));
-    assert.ok(m.lastCharacterVisible, label + ': el último personaje debe verse completo ' + JSON.stringify(m));
+    // La lista de guiones guardados cabe dentro del menú.
+    await page.locator('[data-gp-tab="proyecto"]').tap();
+    await page.locator('.guionero-project-trigger').tap();
+    const menu = await page.evaluate(() => { const r = document.querySelector('.guionero-project-menu').getBoundingClientRect(), s = document.getElementById('sidebar').getBoundingClientRect(); return { left:r.left, right:r.right, bottom:r.bottom, side:s.right, height:innerHeight }; });
+    assert.ok(menu.left >= 0 && menu.right <= menu.side + 1 && menu.bottom <= menu.height + 1, label + ': la lista de guiones cabe en el menú ' + JSON.stringify(menu));
+    await page.locator('.guionero-project-trigger').tap();
 
     // Tocar el último personaje lleva a su línea y cierra el menú.
+    await page.locator('[data-gp-tab="personajes"]').tap();
     await page.locator('#characterNav .nav-item').last().tap();
     await page.waitForFunction(() => !document.getElementById('sidebar').classList.contains('open'), null, { timeout:5000 });
-
-    // Volver a abrir, subir y comprobar que la búsqueda sigue ahí.
-    await page.locator('#mobileMenuBtn').tap();
-    await page.waitForFunction(() => document.getElementById('sidebar').classList.contains('open'), null, { timeout:5000 });
-    await page.waitForTimeout(350);
-    await page.evaluate(() => { document.getElementById('sidebar').scrollTop = 0; document.getElementById('navSearch').scrollIntoView({ block:'center' }); });
-    m = await page.evaluate(measure);
-    assert.ok(m.searchVisible, label + ': la búsqueda debe seguir en el menú ' + JSON.stringify(m));
+    await open();
     assert.deepEqual(errors, [], label + ': errores de JavaScript: ' + errors.join(' | '));
-    console.log('PASS ' + label + ': el menú baja entero y se ven escenas y personajes');
+    console.log('PASS ' + label + ': iconos de la barra y panel por secciones');
   } finally { await browser.close(); }
 }
 
@@ -187,7 +181,8 @@ async function runPhone(browserType, device, label) {
   await new Promise(resolve => server.listen(PORT, '127.0.0.1', resolve));
   let failed = false;
   const runs = [
-    () => runDesktop(),
+    () => runDesktop(1366, 768),
+    () => runDesktop(1000, 620),
     () => runPhone(chromium, devices['Pixel 7'], 'Android Pixel 7'),
     () => runPhone(webkit, devices['iPhone 13'], 'iPhone 13'),
     () => runPhone(webkit, devices['iPhone SE'], 'iPhone SE')

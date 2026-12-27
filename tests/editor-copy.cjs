@@ -89,12 +89,14 @@ function checkCopy(text, label, { done = false } = {}) {
 async function openDialog(page, phone) {
   if (phone) {
     await page.locator('#mobileMenuBtn').tap();
+    await page.locator('[data-gp-tab="herramientas"]').tap();
     const btn = page.locator('#editorCopyBtn');
     await btn.waitFor({ state:'visible', timeout:8000 });
     const box = await btn.boundingBox();
     assert.ok(box.height >= 40, 'El botón se puede tocar en el teléfono: ' + JSON.stringify(box));
     await btn.tap();
   } else {
+    await page.locator('[data-gp-tab="herramientas"]').click();
     const btn = page.locator('#editorCopyBtn');
     await btn.waitFor({ state:'visible', timeout:8000 });
     await btn.click();

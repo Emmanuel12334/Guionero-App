@@ -235,6 +235,60 @@ async function run(browser, options, label) {
 }
 
 // Menús en líneas vacías y elegir INT./EXT. con el dedo (lo que Enma vio en su iPhone).
+// Mayúscula inicial (2026-12-27): la primera letra escrita en acción, diálogo y parentética.
+async function runCapitals(browser, options, label) {
+  const context = await browser.newContext({ ...options });
+  const page = await context.newPage();
+  const errors = await boot(page, label + ' mayusculas');
+  const last = async () => (await state(page)).lines.at(-1);
+  try {
+    await page.locator('#script .script-line').first().click();
+    await page.keyboard.press('Tab');
+    await page.locator('#picker [data-pick="ACTION"]').click();
+    await page.keyboard.type('v');
+    assert.deepEqual(await last(), ['ACTION','V'], label + ': la mayúscula sale con la primera letra');
+    assert.equal((await state(page)).caretAtEnd, true, label + ': el cursor sigue detrás de la letra');
+    await page.keyboard.type('olteo a la cámara. y Sigo');
+    assert.deepEqual(await last(), ['ACTION','Volteo a la cámara. y Sigo'], label + ': las demás letras quedan como se escriben');
+    await page.keyboard.press('Enter');
+    await chooseTypeOnEmptyLine(page, 'CHARACTER');
+    await page.keyboard.type('jeff');
+    assert.deepEqual(await last(), ['CHARACTER','jeff'], label + ': los nombres no se tocan (la hoja ya los muestra en mayúsculas)');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('¿él viene?');
+    assert.deepEqual(await last(), ['DIALOGUE','¿Él viene?'], label + ': se salta el signo de apertura y respeta la tilde');
+    await page.keyboard.press('Enter');
+    await chooseTypeOnEmptyLine(page, 'PARENTHETICAL');
+    await page.keyboard.type('nervioso');
+    assert.match((await last())[1], /^\(?Nervioso\)?$/, label + ': también en la parentética');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('3 amigos');
+    assert.match((await last())[1], /^3 amigos/, label + ': si empieza con un número no se cambia nada');
+    await page.keyboard.press('Enter');
+    // Una palabra entera de una vez (sugerencia del teclado o dictado).
+    await page.keyboard.insertText('mañana vuelvo ');
+    assert.match((await last())[1], /^Mañana vuelvo/, label + ': una palabra puesta por el teclado también');
+    // Seguir escribiendo en medio no cambia el principio de una línea que ya estaba en minúscula.
+    await page.evaluate(() => {
+      const l = [...document.querySelectorAll('#script .script-line')].at(-1); l.textContent = 'texto viejo';
+      const r = document.createRange(); r.setStart(l.firstChild, 5); r.collapse(true); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    });
+    await page.keyboard.type(' muy');
+    assert.equal((await last())[1], 'texto muy viejo', label + ': lo que ya estaba escrito no se toca');
+    if (browser.browserType().name() === 'chromium') {
+      // Teclado de Android: la palabra se forma y al terminarla lleva su mayúscula.
+      await page.keyboard.press('End'); await page.keyboard.press('Enter');
+      const cdp = await context.newCDPSession(page);
+      for (const t of ['l', 'lu', 'luz']) await cdp.send('Input.imeSetComposition', { text:t, selectionStart:t.length, selectionEnd:t.length });
+      await cdp.send('Input.insertText', { text:'luz' });
+      await page.keyboard.type(' tenue');
+      assert.equal((await last())[1], 'Luz tenue', label + ': mayúscula al terminar la palabra en Android');
+    }
+    assert.deepEqual(errors, [], label + ': errores de JavaScript');
+    console.log('PASS ' + label + ' mayúscula inicial');
+  } finally { await context.close(); }
+}
+
 async function runMenus(browser, options, label) {
   const context = await browser.newContext({ ...options });
   const page = await context.newPage();
@@ -360,6 +414,8 @@ async function runMenus(browser, options, label) {
       catch (error) { failed = true; console.error('FAIL ' + label + ':', error.message); }
       try { await runMenus(browserName === 'webkit' ? safari : chrome, options, label); }
       catch (error) { failed = true; console.error('FAIL menus ' + label + ':', error.message); }
+      try { await runCapitals(browserName === 'webkit' ? safari : chrome, options, label); }
+      catch (error) { failed = true; console.error('FAIL mayúsculas ' + label + ':', error.message); }
     }
   } finally {
     if (safari) await safari.close();

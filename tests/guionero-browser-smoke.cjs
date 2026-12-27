@@ -51,7 +51,7 @@ async function testParenthetical(page, label) {
   await page.keyboard.type('tembloroso');
   // The tool starts with (), so a manually typed closing bracket must only move the caret.
   await page.keyboard.press(')');
-  assert.equal(await parenthetical.textContent(), '(tembloroso)', label + ': no debe duplicar el paréntesis de cierre');
+  assert.equal(await parenthetical.textContent(), '(Tembloroso)', label + ': no debe duplicar el paréntesis de cierre');
   await page.keyboard.press('Enter');
   const result = await parenthetical.evaluate(el => ({
     text: el.textContent,
@@ -66,7 +66,7 @@ async function testParenthetical(page, label) {
     characterLeft: el.parentElement.querySelector('[data-type="CHARACTER"]')?.getBoundingClientRect().left ?? null,
     dialogueLeft: el.nextElementSibling?.getBoundingClientRect().left ?? null
   }));
-  assert.equal(result.text, '(tembloroso)', label + ': Enter conserva la parentética');
+  assert.equal(result.text, '(Tembloroso)', label + ': Enter conserva la parentética');
   assert.equal(result.type, 'PARENTHETICAL');
   assert.equal(result.nextType, 'DIALOGUE', label + ': crea línea vacía para diálogo, sin palabras');
   assert.equal(result.nextText, '');
@@ -83,7 +83,7 @@ async function testParenthetical(page, label) {
   await page.waitForFunction(() => !!window.GuioneroStudio);
   await page.waitForFunction(() => document.querySelector('#script .script-line[data-type="PARENTHETICAL"]'));
   const restored = await page.locator('#script .script-line[data-type="PARENTHETICAL"]').last().textContent();
-  assert.equal(restored, '(tembloroso)', label + ': parentética sobrevive Guardar y recargar');
+  assert.equal(restored, '(Tembloroso)', label + ': parentética sobrevive Guardar y recargar');
   console.log('PASS Parentética Script ' + label);
 }
 

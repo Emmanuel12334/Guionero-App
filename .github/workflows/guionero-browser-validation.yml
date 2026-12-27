@@ -63,6 +63,7 @@ jobs:
           node --check guionero-script-pages.js
           node --check guionero-tabs.js
           node --check guionero-undo.js
+          node --check guionero-panel.js
           node --check tests/tabs-undo-discard.cjs
           node --check tests/script-tap-empty-line.cjs
       - name: Run line comments data rules (no browser)

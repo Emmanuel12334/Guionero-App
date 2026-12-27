@@ -72,7 +72,11 @@ async function run(browser, options, label) {
   const mobile = !!options.hasTouch;
   const { context, page, errors } = await boot(browser, options, label);
   const act = locator => mobile ? locator.tap() : locator.click();
-  const openMenu = async () => {
+  const openMenu = async (section = 'herramientas') => {
+    await openDrawer();
+    await act(page.locator('[data-gp-tab="' + section + '"]'));
+  };
+  const openDrawer = async () => {
     if (!mobile) return;
     const open = await page.locator('#sidebar').evaluate(el => el.classList.contains('open'));
     if (!open) await page.locator('#mobileMenuBtn').tap();
@@ -87,6 +91,7 @@ async function run(browser, options, label) {
     assert.equal(await page.locator('#guioneroEditListBtn').isVisible(), false, label + ': la lista empieza apagada');
 
     // Activar las dos en Configuración.
+    await openMenu('cuenta');
     await act(page.locator('#guioneroSettingsBtn'));
     await page.locator('#guioneroSettingsModal').waitFor({ state:'visible', timeout:8000 });
     const section = page.locator('#guioneroProductionSettings');
@@ -202,6 +207,7 @@ async function run(browser, options, label) {
 
     // Apagar el teleprompter: desaparece del menú y la lista sigue.
     await openMenu();
+    await openMenu('cuenta');
     await act(page.locator('#guioneroSettingsBtn'));
     await page.locator('#guioneroSettingsModal').waitFor({ state:'visible', timeout:8000 });
     await page.locator('#prefTeleprompterEnabled').scrollIntoViewIfNeeded();

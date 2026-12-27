@@ -346,9 +346,10 @@ body.guionero-mobile-device #editorCopyBtn{min-height:44px}
     button.className = 'outline-button';
     button.title = 'Mandarle a tu editor una copia del guion y la lista de edición, solo para leer';
     button.setAttribute('aria-haspopup', 'dialog');
-    button.textContent = '🎬 Copia para el editor';
+    button.textContent = 'Copia para el editor';
     button.addEventListener('click', openDialog);
-    anchor.parentNode.insertBefore(button, anchor.nextSibling);
+    const tools = $('gpTools');
+    if (tools) tools.appendChild(button); else anchor.parentNode.insertBefore(button, anchor.nextSibling);
   }
 
   root.GuioneroEditorCopy = Object.freeze({ ...api, current: currentCopy, open: openDialog, download: () => download(currentCopy()) });

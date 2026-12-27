@@ -311,7 +311,7 @@
     p.setAttribute('d', paths[kind]);
     if (kind === 'bubble' || kind === 'reply') {
       p.setAttribute('fill', filled ? 'currentColor' : 'none');
-      p.setAttribute('stroke', 'currentColor'); p.setAttribute('stroke-width', '1.8'); p.setAttribute('stroke-linejoin', 'round');
+      p.setAttribute('stroke', 'currentColor'); p.setAttribute('stroke-width', kind === 'bubble' ? '2' : '1.8'); p.setAttribute('stroke-linejoin', 'round');
     } else p.setAttribute('fill', 'currentColor');
     svg.appendChild(p);
     return svg;
@@ -360,9 +360,10 @@
     const cs = getComputedStyle(script);
     const contentLeft = sr.left - pr.left + (parseFloat(cs.paddingLeft) || 0);
     const touch = window.matchMedia?.('(pointer: coarse)').matches;
-    // En el teléfono el margen de la hoja es angosto: el globito se pega al borde de la pantalla, como en la foto.
-    const w = touch ? 22 : 24, h = touch ? 30 : 24;
-    const x = Math.max(Math.round(1 - pr.left), Math.round(contentLeft - w - (touch ? 1 : 8)));
+    // Un botón pequeño dentro de la hoja, separado del borde y del texto. En el teléfono, el margen
+    // izquierdo del guion le deja sitio (guionero-mobile-crossplatform.css).
+    const w = 24, h = 24;
+    const x = Math.max(3, Math.round(contentLeft - w - (touch ? 6 : 8)));
     const want = new Map();
     if (activeLine && !activeLine.isConnected) activeLine = null;
     for (const el of lineEls()) {

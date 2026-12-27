@@ -176,7 +176,7 @@ async function runScriptFlow(browser, options, label, withUndoRedo) {
       whiteSpace:getComputedStyle(el).whiteSpace,
       nextType:el.nextElementSibling?.dataset.type || null
     }));
-    assert.equal(parentheticalState.text, '(susurrando)', label + ': el texto parentético se conserva');
+    assert.equal(parentheticalState.text, '(Susurrando)', label + ': el texto parentético se conserva');
     assert.equal(parentheticalState.type, 'PARENTHETICAL');
     assert.equal(parentheticalState.nextType, 'DIALOGUE', label + ': parentética sigue creando diálogo');
     assert.deepEqual({

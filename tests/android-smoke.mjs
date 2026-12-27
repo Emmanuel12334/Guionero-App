@@ -68,13 +68,15 @@ try {
   assert.equal(headerPosition.parent,'topbar','Hamburger must be a direct child of the main topbar');
   assert.equal(await page.locator('#androidProjectManagementToggle').count(),0,'The old management accordion must not be duplicated');
   const projectDock=page.locator('#projectManagementDock');
-  assert.equal(await projectDock.evaluate(el=>el.parentElement.id),'sidebar','Project management must live inside the sidebar drawer');
+  assert.equal(await projectDock.evaluate(el=>el.closest('#sidebar')?.id),'sidebar','Project management must live inside the sidebar drawer');
   assert.equal(await projectDock.evaluate(el=>!!el.closest('#paneScript')),false,'Project management must be removed from the Script writing area');
   assert.equal(await page.locator('#scriptProjectToolbar').evaluate(el=>!!el.closest('#workspace')),false,'No project toolbar may remain inside the scrolling document');
   assert.ok(await page.locator('.sidebar-actions').evaluate(el=>el.hidden),'Do not leave a duplicate New Script button in the drawer');
   await menuButton.tap();
   assert.ok(await sidebar.evaluate(el=>el.classList.contains('open')),'The hamburger button must open the sidebar drawer');
-  for (const id of ['#newScriptBtn','#savedScriptsBrowseBtn','#savedScriptSelect','#projectImportBtn','#projectSaveBtn','#projectSaveAsBtn','#guioneroStructureBtn','#guioneroSettingsBtn']) {
+  // Cada cosa está en su sección del panel (2026-12-27).
+  for (const [section,id] of [['proyecto','#newScriptBtn'],['proyecto','#savedScriptsBrowseBtn'],['proyecto','#savedScriptSelect'],['proyecto','#projectImportBtn'],['proyecto','#projectSaveBtn'],['proyecto','#projectSaveAsBtn'],['herramientas','#guioneroStructureBtn'],['cuenta','#guioneroSettingsBtn'],['escenas','#sceneNav'],['personajes','#characterNav'],['proyecto','#sidebarTitle']]) {
+    await page.locator('[data-gp-tab="'+section+'"]').tap();
     assert.ok(await page.locator(id).isVisible(), id+' must be accessible from the hamburger drawer');
   }
 
@@ -135,12 +137,14 @@ try {
 
   // Structure and configuration open their existing dialogs from the hamburger menu.
   await menuButton.tap();
+  await page.locator('[data-gp-tab="herramientas"]').tap();
   await page.locator('#guioneroStructureBtn').tap();
   await page.locator('#guioneroStructureModal').waitFor({state:'visible',timeout:8000});
   assert.ok(await page.locator('#guioneroStructureModal .guionero-structure-card').count()>0,'Structure library must open');
   await page.locator('#guioneroStructureModal [data-close-structure]').tap();
   assert.equal(await page.locator('#guioneroStructureModal').isHidden(),true);
   await menuButton.tap();
+  await page.locator('[data-gp-tab="cuenta"]').tap();
   await page.locator('#guioneroSettingsBtn').tap();
   await page.locator('#guioneroSettingsModal').waitFor({state:'visible',timeout:8000});
   assert.ok(await page.locator('#prefLanguage').isVisible(),'Settings must open');
@@ -657,11 +661,13 @@ try {
   assert.equal(desktopState.paintDock,false);
   assert.ok(desktopState.scrollWidth<=desktopState.width+2,'Desktop page has horizontal overflow');
   const desktopGeometry=await geometrySnapshot(desktopPage);
-  // Cambio intencional de escritorio (panel lateral que baja entero, 2026-12-19): solo el desbordamiento
-  // de .sidebar puede cambiar de 'visible' a 'hidden auto'; tamaño, posición y colores deben seguir iguales.
   const updatedSidebar=desktopGeometry.find(item=>item.sel==='.sidebar'),baselineSidebar=baselineGeometry.find(item=>item.sel==='.sidebar');
-  assert.equal(updatedSidebar?.overflow,'hidden auto','Desktop sidebar must scroll as a whole panel');
-  if(baselineSidebar&&baselineSidebar.overflow==='visible')baselineSidebar.overflow='hidden auto';
+  // Cambio intencional (panel por secciones, 2026-12-27): por dentro el panel es una tira de iconos y una sección
+  // que baja sola, y los botones de guiones cambian de sitio. El ancho, el alto y los colores del panel siguen iguales.
+  assert.equal(updatedSidebar?.overflow,'hidden','Desktop sidebar must not scroll itself: each section does');
+  assert.equal(await desktopPage.locator('#gpMain').evaluate(el=>getComputedStyle(el).overflowY),'auto','The open section must scroll as a whole');
+  if(baselineSidebar){baselineSidebar.overflow=updatedSidebar.overflow;baselineSidebar.flexDirection=updatedSidebar.flexDirection;}
+  for(const list of [desktopGeometry,baselineGeometry])list.splice(list.findIndex(item=>item.sel==='#scriptProjectToolbar'),1);
   // Cambio intencional de escritorio (hoja de escribir oscura, 2026-12-20): solo los colores de la hoja
   // (#paper fondo #2c3b48, #script letra blanca) pueden cambiar; tamaño y posición deben seguir iguales.
   for(const sel of ['#paper','#script']){
