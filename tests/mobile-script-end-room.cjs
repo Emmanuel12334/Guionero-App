@@ -3,6 +3,8 @@
 // pantalla, sobre papel en blanco, pero no más (antes se veía fondo negro vacío porque el número
 // de la última página estiraba la zona de desplazamiento). El teclado se simula con un
 // visualViewport controlable, como en tests/mobile-writing-comfort.cjs.
+// Ese papel en blanco nunca pasa del final de la hoja (2026-12-26): si la última línea está cerca
+// del final, el guion se para donde termina la hoja y no asoma un trozo de otra que no existe.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
@@ -55,7 +57,13 @@ function measureEnd() {
     .filter(el => getComputedStyle(el).display !== 'none')
     .map(el => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, text: el.textContent.replace('×', '').trim() }; });
   const vv = window.visualViewport;
+  const paperEl = document.getElementById('paper'), paperStyle = getComputedStyle(paperEl);
+  const H = parseFloat((paperStyle.backgroundSize.match(/[0-9.]+px/g) || ['0']).pop());
+  const y0 = paper.top + paperEl.clientTop;
+  const page = Math.floor((last.bottom - y0 - 1) / H);
   return {
+    page, sheetEnd: y0 + (page + 1) * H - parseFloat(paperStyle.getPropertyValue('--guionero-page-gap')),
+    paperEnd: y0 + paperEl.clientHeight,
     viewTop: view.top, viewBottom: view.bottom,
     lastTop: last.top - view.top, lastBottom: last.bottom,
     paperBottom: paper.bottom, emptyBelowPaper: view.bottom - paper.bottom,
@@ -67,7 +75,10 @@ function measureEnd() {
 
 function checkEnd(m, label) {
   const info = label + ': ' + JSON.stringify(m);
-  assert.ok(m.lastTop >= 0 && m.lastTop <= 40, 'la última línea debe quedar arriba y a la vista al bajar del todo: ' + info);
+  assert.ok(m.paperEnd <= m.sheetEnd + 1, 'debajo de la última hoja no debe asomar un trozo de otra: ' + info);
+  assert.equal(m.numbers.length, m.page + 1, 'solo se numeran las hojas que tienen texto: ' + info);
+  const sheetFinished = Math.abs(m.paperEnd - m.sheetEnd) <= 2;
+  assert.ok(m.lastTop >= 0 && (m.lastTop <= 40 || sheetFinished), 'la última línea debe quedar arriba al bajar del todo, o la hoja debe terminar: ' + info);
   assert.ok(m.emptyBelowPaper <= 70, 'al bajar del todo no debe verse fondo vacío debajo del papel: ' + info);
   for (const n of m.numbers) assert.ok(n.bottom <= m.paperBottom + 1, 'el número de página debe quedar dentro del papel: ' + info);
 }
@@ -78,6 +89,29 @@ async function typeLines(page, count, start) {
     await page.keyboard.press('Enter');
     await page.keyboard.press('Escape').catch(() => {});
   }
+}
+
+// Guiones que acaban a distintas alturas de la hoja, como el de Enma: un diálogo al final.
+async function sweep(page, label, check) {
+  const seen = new Set();
+  for (let count = 1; count <= 44; count++) {
+    await page.evaluate(n => {
+      const model = window.GuioneroStudio.exportState();
+      const id = 'sheet-end', blocks = [];
+      for (let i = 1; i < n; i++) blocks.push({ type: 'ACTION', text: 'Línea ' + i });
+      blocks.push({ type: 'CHARACTER', text: 'ENMA' }, { type: 'DIALOGUE', text: 'Lo encuentras viejo.' });
+      Object.assign(model, { pages: [{ id, created: 1, enabled: true, blocks }], pageIds: [id], images: [], utilityNodes: [], backgrounds: [], orphanConnections: [],
+        connections: [{ id: 'sheet-end-viewer', type: 'write', fromNode: id, fromPort: 'write-out', toNode: 'viewer', toPort: 'write-in' }],
+        positions: { [id]: { x: 80, y: 100 }, viewer: { x: 520, y: 100 } }, viewerManuallyDisconnected: false });
+      window.GuioneroStudio.importState(model, { notifyCloud: false });
+    }, count);
+    await page.waitForFunction(n => document.querySelectorAll('#script > .script-line').length === n + 1, count, { timeout: 10000 });
+    await page.waitForTimeout(160);
+    const m = await page.evaluate(measureEnd);
+    check(m, label + ' con ' + count + ' líneas');
+    seen.add(Math.abs(m.paperEnd - m.sheetEnd) <= 2 ? 'fin de hoja' : 'última línea arriba');
+  }
+  return seen;
 }
 
 async function runPhone(browserType, device, label) {
@@ -151,6 +185,9 @@ async function runPhone(browserType, device, label) {
     await page.waitForTimeout(450);
     checkEnd(await page.evaluate(measureEnd), label + ' teclado cerrado');
 
+    const seen = await sweep(page, label, checkEnd);
+    assert.equal(seen.size, 2, label + ': la prueba debe pasar por los dos finales: ' + [...seen]);
+
     assert.deepEqual(errors, [], label + ': errores de JavaScript');
     console.log('PASS ' + label);
   } finally {
@@ -174,6 +211,11 @@ async function runDesktop() {
     assert.equal(desktop.mobile, false, 'Escritorio no usa el modo teléfono');
     assert.equal(desktop.room, '', 'Escritorio no añade papel al final');
     assert.ok(desktop.after === 'auto' || desktop.after === '0px', 'Escritorio no cambia el papel: ' + JSON.stringify(desktop));
+    await sweep(page, 'Escritorio', (m, info) => {
+      // Una sola hoja mide siempre la hoja entera; de ahí en adelante, el papel no pasa de la última.
+      if (m.page) assert.ok(m.paperEnd <= m.sheetEnd + 1, 'debajo de la última hoja no debe asomar otra: ' + info + ' ' + JSON.stringify(m));
+      assert.equal(m.numbers.length, m.page + 1, 'solo se numeran las hojas que tienen texto: ' + info + ' ' + JSON.stringify(m));
+    });
     assert.deepEqual(errors, [], 'Escritorio: errores de JavaScript');
     console.log('PASS Escritorio sin cambios');
   } finally {

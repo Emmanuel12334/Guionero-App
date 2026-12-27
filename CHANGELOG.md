@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## Sin un trozo de otra hoja al final del guion — 2026-12-26
+
+- En el teléfono, si el guion acababa cerca del final de una hoja, debajo se veía un trozo de otra hoja vacía que no existía. Parecían líneas vacías por borrar, pero al tocarlo el cursor iba al final del último diálogo. Era el papel en blanco que se añade para poder subir la última línea: se pasaba del final de la hoja. Ahora la hoja termina donde le toca y ahí se para la pantalla. La hoja siguiente aparece cuando de verdad escribes en ella.
+- El margen de abajo del guion podía asomar unos píxeles de la hoja siguiente, con su número, también en la computadora. Ya no.
+- `tests/mobile-script-end-room.cjs` lo prueba con guiones de 44 largos distintos en Android, iPhone y escritorio.
+
 ## Tocar una línea borrada te deja en esa línea — 2026-12-26
 
 - En el iPhone, al tocar una línea que habías borrado (por ejemplo arriba del título), la pantalla saltaba al final del guion y marcaba la última línea. Safari dejaba el cursor entre líneas, fuera de toda línea, y la app tomaba la última como la activa. Ahora el cursor entra en la línea que tocaste, la pantalla se queda ahí y lo que escribes va a esa línea.
