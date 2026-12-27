@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## Impresión limpia y diez pinceles artísticos — 2026-12-27
+
+- **Imprimir y PDF:** en el papel sale solo el guion, en hoja blanca con letra negra y el número de cada página arriba a la derecha. Antes, desde el teléfono, salían también la barra de tipos, los botones y las pestañas, y el texto se cortaba a la derecha. Los colores elegidos para el Script no se imprimen ni cambian en la pantalla. El sombreado sale solo si está marcado **Incluir sombreado al exportar**.
+- Las hojas son tamaño carta, con las columnas de un guion. Los diálogos que siguen en otra hoja llevan (MORE) y (CONT'D). Escenas y nombres van sin negrita, como en un guion impreso; la negrita que pone el usuario se conserva.
+- En iPhone y iPad, **PDF** abre el menú de compartir con un archivo PDF: desde ahí se imprime o se guarda. En los demás se abre la ventana de impresión de siempre (`guionero-print.js`).
+- **Paint** tiene diez pinceles nuevos: carboncillo, grafito, tinta, caligrafía, acuarela, óleo, pincel seco, aerosol, crayón y salpicadura. Están en la bandeja y en un botón que los muestra juntos con una prueba de cada uno (`guionero-brushes.js`). El borrador queda siempre a la vista.
+- `tests/print-paper.cjs` y `tests/paint-brushes.cjs` lo prueban en escritorio, Android e iPhone.
+
 ## Iconos propios y panel lateral por secciones — 2026-12-27
 
 - El panel lateral tiene ahora una tira de iconos con cinco secciones, y cada cosa está en la suya: **Proyecto** (título, nuevo guion, abrir y guardar), **Escenas** (una tarjeta por escena, con lo primero que pasa en ella), **Personajes**, **Herramientas** (estructura, copia para el editor, teleprompter y lista de edición) y **Cuenta** (tu cuenta y Configuración). Es igual en el teléfono y en la computadora, y también está completo en Node y Paint.
