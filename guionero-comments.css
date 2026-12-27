@@ -8,13 +8,14 @@
   --gcm-side:color-mix(in srgb,var(--gcm-ink) 13%,var(--gcm-bg));
   --gcm-muted:color-mix(in srgb,var(--gcm-ink) 62%,var(--gcm-bg));
   --gcm-line:color-mix(in srgb,var(--gcm-ink) 20%,var(--gcm-bg))}
-.gcm-bubble{position:absolute;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:0;min-height:0;margin:0;padding:3px;border:0;border-radius:6px;background:transparent;color:var(--gcm-muted);opacity:.75;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;line-height:1}
+.gcm-bubble{position:absolute;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:0;min-height:0;margin:0;padding:3px;border:1px solid color-mix(in srgb,var(--gcm-ink) 24%,var(--gcm-bg));border-radius:7px;background:color-mix(in srgb,var(--gcm-ink) 10%,var(--gcm-bg));color:color-mix(in srgb,var(--gcm-ink) 84%,var(--gcm-bg));cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;line-height:1}
+/* En el teléfono todos los botones miden 44 px de alto: aquí eso bajaba el globito de su línea. */
+#scriptCommentLayer .gcm-bubble{min-width:0;min-height:0}
 .gcm-bubble svg{display:block;width:100%;height:100%}
-@media (hover:hover){.gcm-bubble:hover{opacity:1;color:var(--gcm-ink);background:color-mix(in srgb,var(--gcm-ink) 9%,transparent)}}
-.gcm-bubble:focus-visible{opacity:1;color:var(--gcm-ink);background:color-mix(in srgb,var(--gcm-ink) 9%,transparent)}
+@media (hover:hover){.gcm-bubble:hover{color:var(--gcm-ink);background:color-mix(in srgb,var(--gcm-ink) 18%,var(--gcm-bg))}}
 .gcm-bubble:focus-visible{outline:2px solid var(--gcm-accent);outline-offset:1px}
-.gcm-bubble.has-comments{color:var(--gcm-ink);opacity:1}
-.gcm-bubble.is-open{color:var(--gcm-accent);opacity:1}
+.gcm-bubble.has-comments{color:var(--gcm-ink)}
+.gcm-bubble.is-open{color:#fff;background:var(--gcm-accent);border-color:var(--gcm-accent)}
 .gcm-count{position:absolute;right:-5px;top:-5px;min-width:15px;height:15px;padding:0 3px;border-radius:8px;background:var(--gcm-accent);color:#fff;font:700 10px/15px system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center;box-sizing:border-box}
 .gcm-count:empty{display:none}
 
@@ -54,7 +55,8 @@
 
 @media (hover:hover){.gcm-icon:hover,.gcm-action:hover{background:color-mix(in srgb,var(--gcm-ink) 10%,transparent)}.gcm-icon:hover{color:var(--gcm-ink)}}
 @media (pointer:coarse){
-  .gcm-bubble{padding:5px 1px}
+  /* Se ve pequeño, pero el dedo tiene más sitio para tocarlo (menos hacia el texto). */
+  .gcm-bubble::after{content:"";position:absolute;inset:-9px -4px -9px -9px}
   .gcm-input{font-size:16px}
   .gcm-icon{width:40px;height:40px;min-height:40px;padding:8px}
   .gcm-action{min-height:40px;padding:6px 8px}

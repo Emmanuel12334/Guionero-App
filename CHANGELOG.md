@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## Botón de comentarios más claro y mayúscula al empezar — 2026-12-27
+
+- El globito para comentar una línea era un dibujo suelto, pegado al borde de la pantalla y más abajo que su línea en el teléfono. Ahora es un botón pequeño con fondo y borde, dentro de la hoja, a la altura de la línea y separado del texto. Se puede tocar un poco por fuera. En el teléfono, el margen izquierdo de la hoja creció 17 px para darle sitio.
+- Al empezar a escribir una acción, un diálogo o una parentética, la primera letra sale en mayúscula. Solo esa letra: el resto queda como se escribe. No cambia lo que ya estaba escrito, lo pegado, ni los nombres, escenas, transiciones e intro.
+- `tests/script-comments.cjs` y `tests/writing-aids.cjs` lo prueban en escritorio, Android e iPhone.
+
 ## Sin un trozo de otra hoja al final del guion — 2026-12-26
 
 - En el teléfono, si el guion acababa cerca del final de una hoja, debajo se veía un trozo de otra hoja vacía que no existía. Parecían líneas vacías por borrar, pero al tocarlo el cursor iba al final del último diálogo. Era el papel en blanco que se añade para poder subir la última línea: se pasaba del final de la hoja. Ahora la hoja termina donde le toca y ahí se para la pantalla. La hoja siguiente aparece cuando de verdad escribes en ella.

@@ -8,7 +8,10 @@
  * 3. Punto automático: al pulsar Enter al final de un DIÁLOGO o una ACCIÓN que no
  *    termina en puntuación, se añade el punto. Personajes, parentéticas, escenas,
  *    transiciones e intro no se tocan.
- * 4. Duración estimada: cuenta las palabras habladas (diálogos) y calcula cuánto
+ * 4. Mayúscula inicial: la primera letra que se escribe en una ACCIÓN, un DIÁLOGO o una
+ *    PARENTÉTICA pasa a mayúscula. Solo esa letra y solo al escribirla: lo pegado, lo que
+ *    ya estaba escrito y los demás tipos de línea no se tocan.
+ * 5. Duración estimada: cuenta las palabras habladas (diálogos) y calcula cuánto
  *    dura el video a un ritmo de YouTube.
  *
  * Las funciones de texto funcionan también en Node (module.exports) para probarlas
@@ -25,6 +28,7 @@
     { value: 'INT./EXT. ', label: 'INT./EXT.', hint: 'Interior y exterior' }
   ];
   const PERIOD_TYPES = new Set(['DIALOGUE', 'ACTION']);
+  const CAPITAL_TYPES = new Set(['DIALOGUE', 'ACTION', 'PARENTHETICAL']);
   const MAX_SUGGESTIONS = 8;
 
   // ---------- Texto (sin navegador) ----------
@@ -284,6 +288,66 @@
         if (!line.nextElementSibling) return; // no se creó línea nueva
         if (addPeriodToLine(line)) notifyEdit();
       }, 0);
+    }, true);
+
+    // ----- Mayúscula inicial -----
+    // El teclado del teléfono no siempre la pone (al cambiar de línea no se entera de que empieza
+    // otra). Se cambia solo la primera letra, justo al escribirla.
+    let typing = null;
+    function firstLetter(text) {
+      const m = /^[^\p{L}\p{N}]*(\p{L})/u.exec(text);
+      return m ? { index: m[0].length - m[1].length, value: m[1] } : null;
+    }
+    function capitalizeStart(line) {
+      const letter = firstLetter(lineText(line));
+      if (!letter) return false;
+      const upper = letter.value.toLocaleUpperCase('es');
+      if (upper === letter.value || upper.length !== letter.value.length) return false;
+      const info = caretInfo();
+      const walker = doc.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+      let pos = 0, node;
+      while ((node = walker.nextNode())) {
+        const at = letter.index - pos;
+        if (at < node.nodeValue.length) {
+          node.replaceData(at, upper.length, upper);
+          if (info && info.line === line && info.collapsed) {
+            const r = rangeForOffsets(line, info.offset, info.offset); r.collapse(true);
+            info.sel.removeAllRanges(); info.sel.addRange(r);
+          }
+          return true;
+        }
+        pos += node.nodeValue.length;
+      }
+      return false;
+    }
+    script.addEventListener('beforeinput', event => {
+      if (event.isComposing && typing) return; // una palabra que se está formando cuenta entera
+      const info = caretInfo(), letter = info && firstLetter(lineText(info.line));
+      typing = info ? { line: info.line, started: !!letter, upper: !!letter && letter.value !== letter.value.toLocaleLowerCase('es') } : null;
+    }, true);
+    function capitalizeTyped(event, data) {
+      const before = typing; typing = null;
+      const info = caretInfo();
+      if (!info || !info.collapsed || !CAPITAL_TYPES.has(info.line.dataset.type)) return false;
+      const letter = firstLetter(lineText(info.line));
+      if (!letter || letter.index >= info.offset) return false;
+      const sameLine = !!before && before.line === info.line;
+      // La letra es la que se acaba de escribir, o el corrector cambió la palabra y le quitó la mayúscula.
+      const justTyped = data ? letter.index >= info.offset - data.length : sameLine && !before.started;
+      const corrected = event.inputType === 'insertReplacementText' && sameLine && before.upper;
+      return (justTyped || corrected) && capitalizeStart(info.line);
+    }
+    // En captura: guardar, deshacer y las hojas ya reciben la línea con su mayúscula.
+    script.addEventListener('input', event => {
+      if (event.__guioneroWritingAids || applying || event.isComposing) return;
+      if (!/^insert(Text|ReplacementText|DictationResult)$/.test(event.inputType || '')) { typing = null; return; }
+      capitalizeTyped(event, event.data);
+    }, true);
+    // Android forma la palabra antes de darla por escrita: tocarla en medio la rompería.
+    script.addEventListener('compositionend', event => {
+      const data = event.data;
+      if (data && capitalizeTyped(event, data)) notifyEdit();
+      typing = null;
     }, true);
 
     // ----- Sugerencias -----

@@ -109,7 +109,12 @@ async function run(browserType, contextOptions, label, touch) {
     assert.equal(g.bubble.filled, false, label + ': sin comentarios el globito está vacío');
     assert.ok(g.bubble.right <= g.line.left + 1, label + ': el globito no debe tapar el texto ' + JSON.stringify(g));
     assert.ok(g.bubble.left >= -1 && (touch || g.bubble.left >= g.paper.left - 1), label + ': el globito debe verse entero ' + JSON.stringify(g));
-    if (touch) assert.ok(g.bubble.width >= 20 && g.bubble.height >= 28, label + ': el globito debe poder tocarse con el dedo ' + JSON.stringify(g));
+    assert.ok(g.bubble.left >= g.paper.left + 3 && g.line.left - g.bubble.right >= 4, label + ': el globito tiene espacio con el borde de la hoja y con el texto ' + JSON.stringify(g));
+    if (touch) {
+      // Se ve pequeño, pero se puede tocar un poco por fuera.
+      const reach = await page.evaluate(b => [[b.left + 12, b.top - 7], [b.left + 12, b.bottom + 7], [b.left - 5, b.top + 12]].every(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.gcm-bubble')), g.bubble);
+      assert.ok(g.bubble.width >= 24 && g.bubble.height >= 24 && reach, label + ': el globito debe poder tocarse con el dedo ' + JSON.stringify(g));
+    }
     assert.ok(Math.abs((g.bubble.top + g.bubble.bottom) / 2 - (g.line.top + 12)) <= 8, label + ': el globito está a la altura de la línea ' + JSON.stringify(g));
 
     // 2) Tocar el globito abre el panel con el cuadro para escribir.
