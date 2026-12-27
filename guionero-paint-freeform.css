@@ -152,7 +152,7 @@ body.android-device.android-keyboard-visible #panePaint.pf-enabled { --pf-under:
   -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
 }
 #panePaint.pf-enabled .pf-pen-tray[hidden] { display: none !important; }
-.pf-pen-scroller { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; gap: clamp(6px, 3vw, 18px); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.pf-pen-scroller { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; justify-content: safe center; gap: clamp(6px, 1.6vw, 12px); overflow-x: auto; position: relative; touch-action: pan-x; overflow-y: hidden; scrollbar-width: none; }
 .pf-pen-scroller::-webkit-scrollbar { display: none; }
 #panePaint.pf-enabled .pf-pen {
   position: relative; flex: 0 0 auto; width: 44px; height: 100%; padding: 0; border: 0; background: transparent; cursor: pointer;
@@ -172,6 +172,24 @@ body.android-device.android-keyboard-visible #panePaint.pf-enabled { --pf-under:
 .pf-color-dot { display: block; width: 34px; height: 34px; border-radius: 50%; border: 3px solid #4e4e52; background: #202124; box-sizing: border-box; }
 .pf-small-dot { width: 24px; height: 24px; border: 2px solid rgba(0, 0, 0, .15); }
 .pf-square-dot { border-radius: 6px; }
+
+.pf-pen .pf-tip-line { fill: none; stroke: var(--pf-current-color); stroke-width: 2.4; stroke-linecap: round; }
+#panePaint.pf-enabled .pf-pen-scroller .pf-pen { touch-action: pan-x; }
+/* Pinceles artísticos con su muestra. */
+#panePaint.pf-enabled .pf-brushes-button {
+  flex: 0 0 auto; align-self: center; width: 44px; height: 44px; min-width: 44px; padding: 0; display: grid; place-items: center;
+  border: 0; border-radius: 50%; background: rgba(255, 255, 255, .16); color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+#panePaint.pf-enabled .pf-brushes-button:active { background: rgba(255, 255, 255, .3); }
+#panePaint.pf-enabled .pf-pop.pf-brush-pop { width: min(350px, calc(100% - 16px)); overflow: auto; }
+.pf-brush-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#panePaint.pf-enabled .pf-brush-card {
+  display: flex; flex-direction: column; align-items: stretch; gap: 0; min-width: 0; padding: 0; overflow: hidden; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); font: 600 13px/1.2 system-ui, sans-serif; text-align: center; touch-action: manipulation;
+}
+#panePaint.pf-enabled .pf-brush-card canvas { display: block; width: 100%; height: auto; background: #fff; }
+#panePaint.pf-enabled .pf-brush-card span { padding: 7px 6px 8px; }
+#panePaint.pf-enabled .pf-brush-card.is-active { border-color: var(--pf-blue); box-shadow: 0 0 0 1px var(--pf-blue); }
 
 /* ---------- color y grosor ---------- */
 #panePaint.pf-enabled .pf-pop {

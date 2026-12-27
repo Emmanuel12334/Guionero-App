@@ -427,6 +427,7 @@
     { tool: 'marker', label: 'Marcador', size: 18, shape: 'marker' },
     { tool: 'soft', label: 'Pincel suave', size: 14, shape: 'brush' },
     { tool: 'texture', label: 'Pincel texturizado', size: 10, shape: 'crayon' },
+    ...(window.GuioneroBrushes?.list || []).map(b => ({ tool: b.tool, label: b.label, size: b.size, shape: b.tip, art: true })),
     { tool: 'eraser', label: 'Borrador', size: 24, shape: 'eraser' }
   ].filter(p => [...($('paintTool')?.options || [])].some(o => o.value === p.tool));
   const penSizes = (() => { try { return JSON.parse(read(PREF + 'sizes', '{}')) || {}; } catch (_) { return {}; } })();
@@ -441,6 +442,13 @@
       marker: '<path d="M11 46 L13 26 L27 26 L29 46 Z" fill="#2b2d31"/><path d="M14 26 L14 14 L26 8 L26 26 Z" class="pf-tip"/><rect x="9" y="64" width="22" height="9" class="pf-tip"/>',
       brush: '<path d="M12 46 L14 30 L26 30 L28 46 Z" fill="#2b2d31"/><path d="M15 31 C15 18 18 10 20 6 C22 10 25 18 25 31 Z" class="pf-tip"/>',
       crayon: '<path d="M11 46 L13 22 L27 22 L29 46 Z" class="pf-tip"/><path d="M13 22 L20 6 L27 22 Z" class="pf-tip" opacity=".8"/>',
+      stick: '<path d="M12 46 L13 12 L18 8 L27 13 L28 46 Z" fill="#17181a"/><path d="M13 12 L18 8 L27 13 L26 19 L14 17 Z" class="pf-tip"/>',
+      nib: '<path d="M13 46 L15 30 L25 30 L27 46 Z" fill="#8d9299"/><path d="M14 31 L18 8 L25 5 L26 31 Z" class="pf-tip"/><path d="M20.5 30 L21 14" stroke="#fff" stroke-opacity=".7" stroke-width="1"/>',
+      mop: '<path d="M14 46 L15 34 L25 34 L26 46 Z" fill="#8d9299"/><path d="M15 35 C9 26 12 16 20 5 C28 16 31 26 25 35 Z" class="pf-tip"/>',
+      flat: '<path d="M11 46 L11 28 L29 28 L29 46 Z" fill="#8d9299"/><path d="M11 29 L12 9 L16 11 L20 8 L24 11 L28 9 L29 29 Z" class="pf-tip"/>',
+      fan: '<path d="M16 46 L16 32 L24 32 L24 46 Z" fill="#8d9299"/><path d="M16 33 L5 13 M17.5 32 L11 8 M20 32 L20 6 M22.5 32 L29 8 M24 33 L35 13" class="pf-tip-line"/>',
+      can: '<rect x="10" y="26" width="20" height="20" rx="3" fill="#8d9299"/><rect x="16" y="18" width="8" height="9" rx="2" fill="#2b2d31"/><g class="pf-tip"><circle cx="14" cy="11" r="2"/><circle cx="20" cy="7" r="2.4"/><circle cx="26" cy="11" r="2"/><circle cx="9" cy="5" r="1.3"/><circle cx="31" cy="5" r="1.3"/></g>',
+      drops: '<path d="M14 46 L15 34 L25 34 L26 46 Z" fill="#8d9299"/><path d="M15 35 C14 27 17 21 20 16 C23 21 26 27 25 35 Z" class="pf-tip"/><g class="pf-tip"><circle cx="11" cy="14" r="2.6"/><circle cx="29" cy="17" r="2"/><circle cx="25" cy="7" r="2.8"/><circle cx="16" cy="6" r="1.5"/></g>',
       eraser: '<rect x="9" y="22" width="22" height="26" rx="5" fill="#e8a3a0"/>'
     };
     return '<svg viewBox="0 0 40 100" aria-hidden="true">' + (tips[shape] || tips.pencil) + body + '</svg>';
@@ -452,15 +460,50 @@
       if ($('paintTool')?.value === pen.tool && drawing) { openColorPop(button); return; }
       selectPen(pen.tool);
     });
-    penScroller.append(button);
+    // El borrador queda fijo a la derecha: con más pinceles, la fila se desliza y se perdía de vista.
+    if (pen.tool === 'eraser') penTray.insertBefore(button, colorBtn); else penScroller.append(button);
     penButtons.set(pen.tool, button);
   }
+
+  /* Los pinceles artísticos juntos, cada uno con una muestra hecha con el propio pincel y el color elegido. */
+  const ART = PENS.filter(p => p.art);
+  const brushesBtn = el('button', { type: 'button', id: 'pfBrushes', class: 'pf-brushes-button', 'aria-label': 'Pinceles artísticos', title: 'Pinceles artísticos', 'aria-haspopup': 'true' }, svg('<path d="M9.5 14.5 19 4.500a1.8 1.8 0 0 1 2.5 2.500l-10 9.5"/><path d="M9.5 14.500c-3 0-3.5 2.500-3.7 4-.2 1.200-1 1.700-2.3 2 4 1.5 8.500.5 8.500-3.5"/>', 22));
+  if (ART.length) penTray.prepend(brushesBtn);
+  function openBrushPop() {
+    closeMenu();
+    const title = el('strong', { class: 'pf-pop-title' });
+    title.textContent = 'Pinceles artísticos';
+    const grid = el('div', { class: 'pf-brush-grid' }), jobs = [];
+    const chosen = $('paintColor')?.value || '#202124', light = parseInt(chosen.slice(1, 3), 16) + parseInt(chosen.slice(3, 5), 16) + parseInt(chosen.slice(5, 7), 16) > 690;
+    for (const pen of ART) {
+      const active = $('paintTool')?.value === pen.tool;
+      const card = el('button', { type: 'button', class: 'pf-brush-card' + (active ? ' is-active' : ''), 'data-brush': pen.tool, 'aria-pressed': String(active) });
+      const shown = el('canvas', { width: '264', height: '104', 'aria-hidden': 'true' }), name = el('span');
+      name.textContent = pen.label;
+      card.append(shown, name);
+      card.addEventListener('click', () => { selectPen(pen.tool); closeColorPop(); });
+      grid.append(card);
+      jobs.push(() => window.GuioneroBrushes.sample(shown.getContext('2d'), pen.tool, light ? '#202124' : chosen, 34, 14, 196, 76, Math.max(9, Math.min(30, pen.size * .8))));
+    }
+    colorPop.replaceChildren(title, grid);
+    colorPop.classList.add('pf-brush-pop');
+    colorPop.hidden = false;
+    colorPopAnchor = brushesBtn;
+    placeFloating(colorPop, brushesBtn);
+    // Una muestra por cuadro: el menú abre al instante.
+    const next = () => { const job = jobs.shift(); if (!job || !grid.isConnected) return; if (!window.GuioneroBrushes.active()) job(); requestAnimationFrame(next); };
+    requestAnimationFrame(next);
+  }
+  brushesBtn.addEventListener('click', () => (!colorPop.hidden && colorPop.classList.contains('pf-brush-pop') ? closeColorPop() : openBrushPop()));
 
   function selectPen(tool) {
     write(PREF + 'pen', ['line', 'rect', 'ellipse'].includes(tool) ? read(PREF + 'pen', 'pen') : tool);
     setControl('paintTool', tool);
     setControl('paintSize', sizeFor(tool));
     syncTray();
+    const button = penButtons.get(tool);
+    if (button?.parentNode === penScroller) penScroller.scrollTo?.({ left: button.offsetLeft - (penScroller.clientWidth - button.offsetWidth) / 2, behavior: 'smooth' });
+    setTimeout(() => window.GuioneroBrushes?.warm(tool), 60);
   }
 
   function syncTray() {
@@ -507,6 +550,7 @@
   function openColorPop(anchor, { mode = 'pen' } = {}) {
     closeMenu();
     colorPop.replaceChildren();
+    colorPop.classList.remove('pf-brush-pop');
     const isText = mode === 'text' || mode === 'note' || mode === 'shape';
     const selected = isText ? studio().getSelectedPaintObject?.() : null;
     const current = mode === 'note' ? (selected?.fill || '#fde68a') : isText ? (selected?.color || '#202124') : ($('paintColor')?.value || '#202124');

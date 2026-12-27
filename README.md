@@ -15,6 +15,8 @@ El comportamiento del almacenamiento puede variar con el navegador, el modo priv
 - `index.html`: documento principal, interfaz, estilos generales y la mayor parte de la lógica de la aplicación.
 - `guionero-mobile-crossplatform.css` y `guionero-mobile-crossplatform.js`: estilos y adaptación de interacción para navegadores móviles táctiles. Ambos archivos se cargan desde `index.html`.
 - `guionero-tabs.js` y `otra-pestana.html`: Guionero se usa en una sola pestaña a la vez, para no mezclar guiones.
+- `guionero-print.js`: hojas de papel y PDF del guion.
+- `guionero-brushes.js`: pinceles artísticos de Paint.
 - `guionero-panel.css` y `guionero-panel.js`: iconos y panel lateral por secciones.
 - `guionero-undo.js`: deshacer y rehacer en el guion.
 - `guionero-google-drive.js`: guardado automático opcional en Google Drive.
