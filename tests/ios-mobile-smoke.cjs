@@ -119,21 +119,24 @@ const server = http.createServer((req, res) => {
     await menuButton.tap();
     const sidebar = page.locator('#sidebar');
     assert.ok(await sidebar.evaluate(el => el.classList.contains('open')), 'iPhone hamburger must open the drawer');
-    assert.equal(await page.locator('#projectManagementDock').evaluate(el => el.parentElement.id), 'sidebar');
+    assert.equal(await page.locator('#projectManagementDock').evaluate(el => el.closest('#sidebar')?.id), 'sidebar');
     assert.equal(await page.locator('#projectManagementDock').evaluate(el => !!el.closest('#paneScript')), false);
     assert.equal(await page.locator('#androidProjectManagementToggle').count(), 0, 'Old accordion must not be recreated');
-    for (const id of ['#newScriptBtn','#savedScriptsBrowseBtn','#savedScriptSelect','#projectImportBtn','#projectSaveBtn','#projectSaveAsBtn','#guioneroStructureBtn','#guioneroSettingsBtn']) {
+    for (const [section, id] of [['proyecto','#newScriptBtn'],['proyecto','#savedScriptsBrowseBtn'],['proyecto','#savedScriptSelect'],['proyecto','#projectImportBtn'],['proyecto','#projectSaveBtn'],['proyecto','#projectSaveAsBtn'],['herramientas','#guioneroStructureBtn'],['cuenta','#guioneroSettingsBtn'],['proyecto','#sidebarTitle']]) {
+      await page.locator('[data-gp-tab="' + section + '"]').tap();
       assert.ok(await page.locator(id).isVisible(), id + ' must be accessible from the iPhone drawer');
     }
     await page.locator('#projectSaveBtn').tap();
     assert.equal(await sidebar.evaluate(el => el.classList.contains('open')), false, 'Save should close the drawer');
 
     await menuButton.tap();
+    await page.locator('[data-gp-tab="herramientas"]').tap();
     await page.locator('#guioneroStructureBtn').tap();
     await page.locator('#guioneroStructureModal').waitFor({ state: 'visible', timeout: 8000 });
     assert.ok(await page.locator('#guioneroStructureModal .guionero-structure-card').count() > 0, 'iPhone structure library must open');
     await page.locator('#guioneroStructureModal [data-close-structure]').tap();
     await menuButton.tap();
+    await page.locator('[data-gp-tab="cuenta"]').tap();
     await page.locator('#guioneroSettingsBtn').tap();
     await page.locator('#guioneroSettingsModal').waitFor({ state: 'visible', timeout: 8000 });
     assert.ok(await page.locator('#prefLanguage').isVisible(), 'iPhone settings must open');

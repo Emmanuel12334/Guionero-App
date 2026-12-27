@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## Iconos propios y panel lateral por secciones — 2026-12-27
+
+- El panel lateral tiene ahora una tira de iconos con cinco secciones, y cada cosa está en la suya: **Proyecto** (título, nuevo guion, abrir y guardar), **Escenas** (una tarjeta por escena, con lo primero que pasa en ella), **Personajes**, **Herramientas** (estructura, copia para el editor, teleprompter y lista de edición) y **Cuenta** (tu cuenta y Configuración). Es igual en el teléfono y en la computadora, y también está completo en Node y Paint.
+- Cada tipo de línea (escena, personaje, diálogo, intro, acción, parentética y transición) tiene su propio icono en la barra del teléfono, también con el teclado abierto, y en «¿Qué vas a escribir?». También los botones de arriba, las pestañas y cada opción del panel. Son dibujos SVG propios que toman los colores del tema.
+- Con la cuenta abierta, el panel dice **Guardado en tu cuenta**. Antes salía «No guardado» en rojo aunque la cuenta ya lo tuviera: hablaba de la biblioteca del navegador, que se guarda cada 20 minutos o al pulsar **Guardar ahora**.
+- Archivos nuevos: `guionero-panel.css` y `guionero-panel.js`. Los botones son los de siempre, con los mismos IDs. `tests/sidebar-scroll.cjs` prueba cada sección en escritorio, Android e iPhone.
+
 ## Botón de comentarios más claro y mayúscula al empezar — 2026-12-27
 
 - El globito para comentar una línea era un dibujo suelto, pegado al borde de la pantalla y más abajo que su línea en el teléfono. Ahora es un botón pequeño con fondo y borde, dentro de la hoja, a la altura de la línea y separado del texto. Se puede tocar un poco por fuera. En el teléfono, el margen izquierdo de la hoja creció 17 px para darle sitio.

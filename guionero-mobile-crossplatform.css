@@ -466,9 +466,6 @@ html body.guionero-mobile-device.guionero-keyboard-script #guioneroMobileScriptT
   padding: 4px 12px;
   font-size: 12px;
 }
-html body.guionero-mobile-device.guionero-keyboard-script #guioneroMobileScriptToolbar .mobile-tool-icon {
-  display: none;
-}
 
 /* Menús flotantes del editor por encima de la barra de formato; el menú lateral, encima de todo. */
 html body.guionero-mobile-device #picker,

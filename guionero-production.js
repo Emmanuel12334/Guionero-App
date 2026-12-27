@@ -306,8 +306,8 @@
         anchor.insertAdjacentElement('afterend', row);
       }
       const tp = $('guioneroTeleprompterBtn'), el = $('guioneroEditListBtn');
-      tp.textContent = T('▶ TELEPROMPTER', '▶ TELEPROMPTER');
-      el.textContent = T('☰ LISTA DE EDICIÓN', '☰ EDITING LIST');
+      tp.textContent = T('Teleprompter', 'Teleprompter');
+      el.textContent = T('Lista de edición', 'Editing list');
       tp.hidden = !settings.teleprompter;
       el.hidden = !settings.editList;
       row.hidden = !settings.teleprompter && !settings.editList;

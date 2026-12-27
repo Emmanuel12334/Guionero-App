@@ -340,13 +340,13 @@
     bar.setAttribute('role', 'toolbar');
     bar.setAttribute('aria-label', 'Herramientas de formato del guion');
     const entries = [
-      ['SCENE', '▣', 'Escena'],
-      ['CHARACTER', '♙', 'Personaje'],
-      ['DIALOGUE', '☷', 'Diálogo'],
-      ['INTRO', '☆', 'Intro'],
-      ['ACTION', '✎', 'Acción'],
-      ['PARENTHETICAL', '(', 'Parentética'],
-      ['TRANSITION', '⇢', 'Transición']
+      ['SCENE', 'Escena'],
+      ['CHARACTER', 'Personaje'],
+      ['DIALOGUE', 'Diálogo'],
+      ['INTRO', 'Intro'],
+      ['ACTION', 'Acción'],
+      ['PARENTHETICAL', 'Parentética'],
+      ['TRANSITION', 'Transición']
     ];
     function applyType(type) {
       const apply = window.GuioneroApplyScriptElementType;
@@ -354,7 +354,7 @@
         mobileToast('Coloca el cursor en la línea que quieres cambiar.');
       }
     }
-    entries.forEach(([type, glyph, label]) => {
+    entries.forEach(([type, label]) => {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'guionero-mobile-script-tool';
@@ -364,7 +364,7 @@
       const icon = document.createElement('span');
       icon.className = 'mobile-tool-icon';
       icon.setAttribute('aria-hidden', 'true');
-      icon.textContent = glyph;
+      // El dibujo lo pone guionero-panel.css según data-script-type.
       const caption = document.createElement('span');
       caption.className = 'mobile-tool-label';
       caption.textContent = label;
