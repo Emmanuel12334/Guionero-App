@@ -220,6 +220,83 @@ async function run() {
     await pc.page.locator('#guioneroSettingsClose').click();
     console.log('PASS Configuración → Cuenta: correo, tamaño, idioma y cancelar');
 
+    // 6d) Borrar guiones: se van de la cuenta y de los otros dispositivos, y no vuelven.
+    const index = () => db.get('users/uid-enma/index') || {};
+    const local = page => page.evaluate(() => window.GuioneroProjectLibraryAPI.projectIds().sort());
+    const activeOf = page => page.evaluate(() => window.GuioneroProjectLibraryAPI.activeId());
+    const mainId = Object.keys(index())[0];
+    const addScript = (page, id, title) => page.evaluate(async ([id, title]) => {
+      const api = window.GuioneroProjectLibraryAPI, snap = api.snapshot();
+      await api.saveCloudRecord({ ...snap, id, title, updatedAt:Date.now(), localState:{ ...snap.localState, title } });
+    }, [id, title]);
+    for (const id of ['viejo-a', 'viejo-b', 'viejo-c', 'viejo-d']) await addScript(pc.page, id, 'Prueba ' + id);
+    await open(pc.page); // Al entrar se suben los que faltan en la cuenta.
+    await waitFor(async () => (await local(android.page)).length === 5 && (await local(iphone.page)).length === 5, 'los guiones nuevos deben llegar a los otros dispositivos', 20000);
+    const remove = async (page, picks) => {
+      await page.evaluate(() => { document.querySelector('[data-gp-tab="proyecto"]').click(); if (document.querySelector('.guionero-project-menu').hidden) document.querySelector('.guionero-project-trigger').click(); });
+      for (const id of picks) await page.evaluate(id => document.querySelector('.guionero-project-row[data-value="' + id + '"] .guionero-project-check').click(), id);
+      await page.evaluate(() => document.querySelector('.guionero-project-delete-marked').click());
+      const dialog = page.locator('.guionero-project-dialog');
+      assert.match(await dialog.textContent(), /de tu cuenta y de tus otros dispositivos/, 'la pregunta dice que también se borra de la cuenta');
+      await dialog.getByRole('button', { name:'Sí, eliminar' }).click();
+    };
+    // El iPhone está apagado mientras se borran dos en la computadora.
+    db.pages.delete(iphone.page);
+    await iphone.page.goto(ORIGIN + '/guionero-config.js');
+    await remove(pc.page, ['viejo-a', 'viejo-b']);
+    await waitFor(() => index()['viejo-a']?.deleted && index()['viejo-b']?.deleted && !db.get('users/uid-enma/docs/viejo-a') && !db.get('users/uid-enma/media/viejo-a'), 'se borran de la cuenta');
+    await waitFor(async () => (await local(android.page)).join() === [mainId, 'viejo-c', 'viejo-d'].sort().join(), 'se borran también en Android');
+    db.pages.add(iphone.page);
+    await open(iphone.page);
+    await waitFor(async () => (await local(iphone.page)).join() === [mainId, 'viejo-c', 'viejo-d'].sort().join(), 'el iPhone, que estaba apagado, los borra al volver', 15000);
+    await open(pc.page);
+    await waitFor(() => pc.page.evaluate(() => window.GuioneroAccount.state() === 'synced'), 'Computadora: sincronizada', 15000);
+    await new Promise(r => setTimeout(r, 2000));
+    assert.ok(index()['viejo-a'].deleted && index()['viejo-b'].deleted, 'nadie los vuelve a subir');
+    assert.deepEqual(await local(pc.page), [mainId, 'viejo-c', 'viejo-d'].sort(), 'no vuelven a la computadora');
+    console.log('PASS Borrar varios: se van de la cuenta y de todos los dispositivos, y no vuelven');
+
+    // Borrado en un dispositivo mientras está abierto en otro: allí se abre otro guion.
+    await android.page.evaluate(async () => { const api = window.GuioneroProjectLibraryAPI; await api.saveNow(); await api.openProject('viejo-c'); });
+    await waitFor(async () => (await activeOf(android.page)) === 'viejo-c', 'Android abre viejo-c');
+    await new Promise(r => setTimeout(r, 1500));
+    await remove(pc.page, ['viejo-c']);
+    await waitFor(async () => (await activeOf(android.page)) !== 'viejo-c' && !(await local(android.page)).includes('viejo-c'), 'Android deja el guion borrado y abre otro', 15000);
+    await new Promise(r => setTimeout(r, 2500));
+    assert.ok(index()['viejo-c'].deleted && !db.get('users/uid-enma/docs/viejo-c'), 'Android no lo vuelve a subir');
+    console.log('PASS Borrar uno que está abierto en otro dispositivo');
+
+    // Si después de borrarlo se siguió escribiendo en otro dispositivo sin conexión, lo escrito no se pierde.
+    db.pages.delete(android.page);
+    await android.page.goto(ORIGIN + '/guionero-config.js');
+    await remove(pc.page, ['viejo-d']);
+    await waitFor(() => index()['viejo-d']?.deleted, 'viejo-d se borra de la cuenta');
+    await android.context.addInitScript(() => { if (sessionStorage.getItem('sin_red')) window.GuioneroAccountTestBackend = { create() { throw new Error('sin red'); } }; });
+    await android.page.evaluate(() => sessionStorage.setItem('sin_red', '1'));
+    await open(android.page);
+    assert.equal(await activeOf(android.page), 'viejo-d', 'Android tiene abierto viejo-d');
+    await android.page.fill('#mainTitle', 'Seguí escribiendo');
+    await android.page.evaluate(async () => { await window.GuioneroSaveProject(); sessionStorage.removeItem('sin_red'); });
+    db.pages.add(android.page);
+    await open(android.page);
+    await waitFor(() => index()['viejo-d']?.title === 'Seguí escribiendo' && !!db.get('users/uid-enma/docs/viejo-d'), 'lo que se escribió después de borrarlo vuelve a la cuenta', 15000);
+    await waitFor(async () => (await local(pc.page)).includes('viejo-d'), 'y a la computadora', 15000);
+
+    // Borrar sin conexión: se borra de la cuenta al volver.
+    await pc.context.addInitScript(() => { if (sessionStorage.getItem('sin_red')) window.GuioneroAccountTestBackend = { create() { throw new Error('sin red'); } }; });
+    await pc.page.evaluate(() => sessionStorage.setItem('sin_red', '1'));
+    await open(pc.page);
+    await remove(pc.page, ['viejo-d']);
+    await waitFor(async () => !(await local(pc.page)).includes('viejo-d'), 'sin conexión se borra de la computadora');
+    assert.ok(index()['viejo-d'].hash, 'sin conexión la cuenta aún lo tiene');
+    await pc.page.evaluate(() => sessionStorage.removeItem('sin_red'));
+    await open(pc.page);
+    await waitFor(() => index()['viejo-d']?.deleted, 'al volver la conexión se borra de la cuenta', 15000);
+    await waitFor(async () => (await local(android.page)).join() === mainId && (await local(iphone.page)).join() === mainId, 'y de los otros dispositivos', 15000);
+    assert.deepEqual(await local(pc.page), [mainId], 'no vuelve a la computadora');
+    for (const d of [android, iphone]) await waitFor(async () => (await activeOf(d.page)) === mainId, d.label + ': queda abierto el guion que no se borró');
+    console.log('PASS Borrar sin conexión, y escribir después de un borrado');
+
     // 7) Cerrar sesión desde Configuración → Cuenta y entrar con otra cuenta en el mismo teléfono.
     await iphone.page.evaluate(() => document.getElementById('guioneroSettingsBtn').click());
     await iphone.page.locator('#guioneroSettingsSignOutBtn').click();

@@ -3,6 +3,7 @@
  * - Para usar Guionero en la web publicada hay que entrar con una cuenta de Google (Firebase Authentication).
  * - Cada guion se guarda en la cuenta, en Firebase Realtime Database:
  *     users/{uid}/index/{proyecto}       título, hash, fecha y dispositivo del último cambio (pequeño)
+ *                                        (de un guion borrado queda solo una marca: deleted y la fecha)
  *     users/{uid}/docs/{proyecto}        el proyecto completo como texto JSON (sin imágenes)
  *     users/{uid}/media/{proyecto}/{h}   cada imagen o capa de Paint, una sola vez por contenido
  *     users/{uid}/mediaIndex/{proyecto}/{h}  qué imágenes hay y cuándo se subieron
@@ -61,6 +62,11 @@
   const hasSession = () => { const o = owner(); return !!o?.uid && !o.signedOut; };
   function linksFor(uid) { const all = readJson(LINKS_KEY, {}); return all[uid] && typeof all[uid] === 'object' ? all[uid] : {}; }
   function setLink(uid, pid, link) { const all = readJson(LINKS_KEY, {}); all[uid] = { ...(all[uid] || {}), [pid]: { ...link, at: Date.now() } }; writeJson(LINKS_KEY, all); }
+  // Guiones borrados aquí que aún no se han borrado de la cuenta (por ejemplo, sin conexión).
+  const DELETED_KEY = 'guionero_account_deleted_v1';
+  function pendingDeletes(uid) { const all = readJson(DELETED_KEY, {}); return all[uid] && typeof all[uid] === 'object' ? all[uid] : {}; }
+  function setPendingDeletes(uid, map) { const all = readJson(DELETED_KEY, {}); if (Object.keys(map).length) all[uid] = map; else delete all[uid]; writeJson(DELETED_KEY, all); }
+  function dropLinks(uid, pids) { const all = readJson(LINKS_KEY, {}); if (!all[uid]) return; for (const pid of pids) delete all[uid][pid]; writeJson(LINKS_KEY, all); }
   const libraryApi = () => window.GuioneroProjectLibraryAPI || null;
 
   /* ---------- Huellas ---------- */
@@ -415,7 +421,11 @@
     return map;
   }
 
+  const isPendingDelete = pid => !!pendingDeletes(currentUser.uid)[pid];
+
   async function pushRecord(pid, record, { force = false, skipHash = null } = {}) {
+    if (isPendingDelete(pid)) return false;
+    if (indexMap[pid]?.deleted) mediaKnown.delete(pid); // Sus imágenes también se borraron de la cuenta.
     const packed = await packProject(record);
     if (skipHash && packed.hash === skipHash) return false;
     const link = links()[pid];
@@ -444,6 +454,54 @@
     const known = await mediaSet(pid), patch = {};
     for (const [h, at] of known) if (!current.has(h) && Date.now() - at > MEDIA_GC_AGE_MS) { patch['media/' + pid + '/' + h] = null; patch['mediaIndex/' + pid + '/' + h] = null; known.delete(h); }
     if (Object.keys(patch).length) await backend.update(base(), patch);
+  }
+
+  /* Borrar guiones. En la cuenta se borra todo lo del guion y en su índice queda una marca con la fecha:
+     sin ella, otro dispositivo que aún tenga su copia la volvería a subir. */
+  async function flushDeletes() {
+    const uid = currentUser.uid, pids = Object.keys(pendingDeletes(uid));
+    if (!pids.length) return;
+    const patch = {}, api = libraryApi();
+    for (const pid of pids) {
+      if (!indexMap[pid] || indexMap[pid].deleted) continue; // Nunca se subió, o ya se borró.
+      const mark = { deleted: true, updatedAt: Number(pendingDeletes(uid)[pid]) || Date.now(), writer: DEVICE };
+      patch['docs/' + pid] = patch['media/' + pid] = patch['mediaIndex/' + pid] = null;
+      patch['index/' + pid] = mark;
+    }
+    if (Object.keys(patch).length) { setSyncState('saving'); await backend.update(base(), patch); }
+    for (const pid of pids) {
+      if (patch['index/' + pid]) indexMap[pid] = patch['index/' + pid];
+      mediaKnown.delete(pid); lastGc.delete(pid);
+      if (api.projectIds().includes(pid)) await api.removeProject(pid); // Por si llegó una copia mientras se borraba.
+    }
+    dropLinks(uid, pids);
+    const left = pendingDeletes(uid); for (const pid of pids) delete left[pid];
+    setPendingDeletes(uid, left);
+  }
+  // Quita de este dispositivo los guiones que se borraron en otro. Si aquí se siguió escribiendo después
+  // de borrarlo, gana lo último, como en todo lo demás: el guion se queda y vuelve a la cuenta.
+  async function applyRemoteDeletes() {
+    const api = libraryApi(), activeId = api.activeId(), known = links(), gone = [];
+    for (const pid of api.projectIds()) {
+      const entry = indexMap[pid];
+      if (!entry?.deleted || isPendingDelete(pid)) continue;
+      const record = api.storedProject(pid);
+      let keep = Number(record?.updatedAt) > Number(entry.updatedAt), current = record;
+      if (pid === activeId && dirty) {
+        current = api.snapshot();
+        const hash = (await packProject(current)).hash;
+        if (hash !== known[pid]?.hash && !(appliedBaseline?.pid === pid && appliedBaseline.hash === hash)) keep = true;
+      }
+      if (keep) await pushRecord(pid, pid === activeId ? api.snapshot() : current, { force: true });
+      else gone.push(pid);
+    }
+    if (!gone.length) return;
+    const title = gone.includes(activeId) ? (api.snapshot().title || 'Guion') : '';
+    if (title) { dirty = false; quietUntil = Date.now() + APPLY_QUIET_MS + 2000; }
+    await api.deleteProjects(gone, { remote: true });
+    for (const pid of gone) { mediaKnown.delete(pid); lastGc.delete(pid); }
+    dropLinks(currentUser.uid, gone);
+    if (title) toast('«' + title + '» se eliminó desde otro dispositivo.');
   }
 
   async function pullRecord(pid) {
@@ -514,14 +572,16 @@
     const api = libraryApi();
     if (!api || !mergeDone) return;
     if (api.isBusy()) { setTimeout(() => exclusive(() => handleIndex()), 1200); return; }
+    await flushDeletes();
+    await applyRemoteDeletes();
     const activeId = api.activeId(), known = links();
     for (const [pid, entry] of Object.entries(indexMap)) {
-      if (!entry || !entry.hash || known[pid]?.hash === entry.hash) continue;
+      if (!entry || !entry.hash || known[pid]?.hash === entry.hash || isPendingDelete(pid)) continue;
       if (entry.writer === DEVICE && known[pid]) continue;
       if (pid === activeId) { await applyRemoteToActive(pid); continue; }
       const local = api.storedProject(pid);
       const pulled = await pullRecord(pid);
-      if (!pulled) continue;
+      if (!pulled || isPendingDelete(pid)) continue;
       if (local && known[pid]) {
         const localHash = (await packProject(local)).hash;
         if (localHash !== known[pid].hash && localHash !== pulled.hash) {
@@ -542,12 +602,14 @@
     if (!api) return;
     await api.ready();
     indexMap = (await backend.get(base() + '/index')) || {};
+    await flushDeletes();
     const known = links(), activeId = api.activeId();
     for (const pid of api.projectIds()) {
       const record = pid === activeId ? api.snapshot() : api.storedProject(pid);
       if (!record || isEmptyDefault(record)) continue;
       const entry = indexMap[pid];
       if (!entry) { await pushRecord(pid, record); continue; }
+      if (entry.deleted) continue; // Borrado en otro dispositivo: lo resuelve handleIndex.
       const packed = await packProject(record);
       if (packed.hash === entry.hash) { setLink(currentUser.uid, pid, { hash: packed.hash }); continue; }
       if (known[pid]?.hash === entry.hash) { await pushRecord(pid, record); continue; } // solo cambió aquí
@@ -564,7 +626,7 @@
     await handleIndex();
     // Si este dispositivo solo tenía un guion vacío, se abre el más reciente de la cuenta.
     const active = api.snapshot();
-    const entries = Object.entries(indexMap).filter(([pid]) => pid !== activeId).sort((a, b) => (Number(b[1]?.updatedAt) || 0) - (Number(a[1]?.updatedAt) || 0));
+    const entries = Object.entries(indexMap).filter(([pid, entry]) => pid !== activeId && entry?.hash).sort((a, b) => (Number(b[1]?.updatedAt) || 0) - (Number(a[1]?.updatedAt) || 0));
     if (isEmptyDefault(active) && !indexMap[activeId] && entries.length && api.projectIds().includes(entries[0][0])) {
       await api.openProject(entries[0][0]);
       if (api.activeId() === entries[0][0]) await api.removeProject(activeId);
@@ -579,6 +641,7 @@
     const pid = snap.id;
     if (isEmptyDefault(snap) && !indexMap[pid]) { dirty = false; return; }
     const known = links()[pid], entry = indexMap[pid];
+    if (entry?.deleted) { await handleIndex(); return; }
     if (entry && known && entry.hash !== known.hash && entry.writer !== DEVICE && !dirty) { await applyRemoteToActive(pid); return; }
     dirty = false;
     await pushRecord(pid, snap, { skipHash: appliedBaseline?.pid === pid ? appliedBaseline.hash : null });
@@ -726,6 +789,15 @@
     if (e?.detail?.live || !currentUser || !mergeDone) return;
     dirty = false;
     exclusive(async () => { await handleIndex(); const api = libraryApi(); const snap = api.snapshot(); if (!isEmptyDefault(snap) && links()[snap.id]?.hash !== (await packProject(snap)).hash && !(indexMap[snap.id] && indexMap[snap.id].hash !== links()[snap.id]?.hash)) await pushRecord(snap.id, snap); });
+  });
+  // Borrados en la lista de proyectos: se anota aquí antes de nada, para que valga también sin conexión.
+  window.addEventListener('guionero-projects-deleted', e => {
+    const uid = currentUser?.uid || (hasSession() && owner()?.uid), ids = e?.detail?.ids || [];
+    if (!uid || !ids.length) return;
+    const map = pendingDeletes(uid); for (const pid of ids) map[pid] = Date.now();
+    setPendingDeletes(uid, map);
+    if (!currentUser || !mergeDone) return; // Al terminar de entrar se borran de la cuenta.
+    exclusive(async () => { await flushDeletes(); setSyncState(connected ? 'synced' : 'offline'); });
   });
   // «Descartar cambios» al cambiar de guion: lo descartado ya se había subido, así que se sube la versión guardada.
   window.addEventListener('guionero-project-discarded', e => {

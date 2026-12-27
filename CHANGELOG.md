@@ -1,5 +1,14 @@
 # Registro de cambios
 
+## Borrar proyectos desde la lista — 2026-12-27
+
+- En **Proyecto → Abrir**, el botón de la lista dice siempre **Proyectos**. Antes llevaba el nombre del guion abierto, que ya sale arriba.
+- El recuadro de cada proyecto cubre todo su nombre y su fecha, aunque ocupen varias líneas. Antes las filas se encogían y se pisaban cuando había muchos.
+- Cada proyecto tiene una **×** que pregunta «¿Quieres eliminarlo?» y lo borra. También tiene una casilla: se marca con un toque, o se aprieta y se arrastra para marcar todas las que haya hasta ahí. **Eliminar** borra los marcados de una vez.
+- Con la cuenta de Google, se borran también de la cuenta y de los otros dispositivos, aunque estuvieran apagados o este no tuviera conexión. Queda una marca con la fecha para que ninguna copia vieja los vuelva a subir. Si después de borrarlo se siguió escribiendo en él en otro dispositivo, se conserva lo escrito. Los archivos de Google Drive no se tocan.
+- Se puede borrar el guion que está abierto: se abre el más reciente de los que quedan, o uno en blanco.
+- `tests/project-list.cjs` lo prueba en escritorio, Android e iPhone, y `tests/account-sync.cjs` el borrado entre dispositivos.
+
 ## Impresión limpia y diez pinceles artísticos — 2026-12-27
 
 - **Imprimir y PDF:** en el papel sale solo el guion, en hoja blanca con letra negra y el número de cada página arriba a la derecha. Antes, desde el teléfono, salían también la barra de tipos, los botones y las pestañas, y el texto se cortaba a la derecha. Los colores elegidos para el Script no se imprimen ni cambian en la pantalla. El sombreado sale solo si está marcado **Incluir sombreado al exportar**.
