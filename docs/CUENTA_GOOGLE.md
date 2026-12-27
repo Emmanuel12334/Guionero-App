@@ -42,6 +42,7 @@ Si tu app de Google Cloud está **en prueba**, solo pueden entrar los correos de
 - El navegador sigue guardando todo, así que sin Internet puedes seguir escribiendo en un dispositivo donde ya entraste. Los cambios se suben cuando vuelve la conexión.
 - La primera vez que entras en un dispositivo, los guiones que ya tenía se suben a tu cuenta sin borrar nada.
 - Si escribes en el mismo guion en dos dispositivos exactamente a la vez, se queda el último cambio. Si un guion cambió en un dispositivo sin conexión y también en otro, la versión del primero se guarda aparte con «(versión de este dispositivo)» en el título.
+- Al eliminar un proyecto de la lista se borra de la cuenta y de todos tus dispositivos. No se puede deshacer. En la cuenta queda solo una marca con la fecha, para que un dispositivo que estaba apagado no lo vuelva a subir. Si en otro dispositivo se siguió escribiendo en él después de borrarlo, se conserva.
 - Las imágenes y las capas de Paint se guardan una sola vez por contenido; el historial de deshacer de Paint se queda en cada dispositivo.
 - Se entra una sola vez por dispositivo: la sesión sigue abierta aunque cierres el navegador. Se pierde si borras los datos del sitio o si el navegador está configurado para borrarlos al cerrar.
 - **Configuración → Cuenta → Cerrar sesión** (o el botón **Cuenta** de arriba) cierra la sesión en ese dispositivo. Si después entra otra cuenta, Guionero no mezcla los guiones: pregunta si quieres borrar los del dispositivo o volver a entrar con la otra cuenta.
