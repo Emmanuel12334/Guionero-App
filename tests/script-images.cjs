@@ -209,6 +209,53 @@ async function run(type, opts, label, { touch, drag, dragKind }) {
       const big = await page.evaluate(() => { const im = document.querySelector('#scriptVisualViewer img'); const r = im.getBoundingClientRect(); return { natural: im.naturalWidth, w: r.width, h: r.height, vw: innerWidth }; });
       assert.ok(big.natural > 0 && (big.w > small.width * 1.6 || big.w > big.vw * .8), label + ': la imagen se ve en grande ' + JSON.stringify({ big, small }));
       await shot('5-grande');
+      // Dentro de la imagen grande uno se mueve y hace zoom como en Paint; tocar fuera no la cierra.
+      const rect = () => page.evaluate(() => { const r = document.querySelector('#scriptVisualViewer .script-visual-viewer-media').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+      await page.waitForTimeout(500);
+      const r0 = await rect();
+      const stage = await page.locator('#scriptVisualViewer .script-visual-viewer-stage').boundingBox();
+      const from = { x: r0.x + r0.w / 2, y: r0.y + r0.h / 2 }, to = { x: from.x - 50, y: from.y + 35 };
+      if (dragKind === 'cdp') {
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ id: 1, ...from }] });
+        for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ id: 1, x: from.x + (to.x - from.x) * i / 8, y: from.y + (to.y - from.y) * i / 8 }] });
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await cdp.detach();
+      } else { await page.mouse.move(from.x, from.y); await page.mouse.down(); await page.mouse.move(to.x, to.y, { steps: 8 }); await page.mouse.up(); }
+      const r1 = await rect();
+      assert.ok(Math.abs(r1.x - r0.x + 50) < 6 && Math.abs(r1.y - r0.y - 35) < 6, label + ': arrastrar mueve la imagen grande ' + JSON.stringify({ r0, r1 }));
+      const plus = page.locator('#scriptVisualViewer [aria-label="Acercar"]');
+      if (touch) await plus.tap(); else await plus.click();
+      const r2 = await rect();
+      assert.ok(r2.w > r1.w * 1.4, label + ': + acerca la imagen ' + JSON.stringify({ r1, r2 }));
+      if (dragKind === 'cdp') {
+        // Pellizcar con dos dedos acerca la imagen.
+        const c = { x: stage.x + stage.width / 2, y: stage.y + stage.height / 2 };
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ id: 1, x: c.x - 30, y: c.y }, { id: 2, x: c.x + 30, y: c.y }] });
+        for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ id: 1, x: c.x - 30 - i * 8, y: c.y }, { id: 2, x: c.x + 30 + i * 8, y: c.y }] });
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await cdp.detach();
+        const r3 = await rect();
+        assert.ok(r3.w > r2.w * 1.5, label + ': pellizcar acerca la imagen ' + JSON.stringify({ r2, r3 }));
+      } else if (touch) {
+        // WebKit de teléfono no tiene rueda en Playwright: + otra vez.
+        await plus.tap();
+        const r3 = await rect();
+        assert.ok(r3.w > r2.w * 1.4, label + ': + acerca otra vez ' + JSON.stringify({ r2, r3 }));
+      } else {
+        await page.mouse.move(stage.x + stage.width / 2, stage.y + stage.height / 2);
+        await page.keyboard.down('Control'); await page.mouse.wheel(0, -120); await page.keyboard.up('Control');
+        await page.waitForTimeout(100);
+        const r3 = await rect();
+        assert.ok(r3.w > r2.w * 1.5, label + ': Ctrl + rueda acerca la imagen ' + JSON.stringify({ r2, r3 }));
+      }
+      // Un toque en el fondo oscuro ya no la cierra: solo la ×.
+      const corner = { x: stage.x + 12, y: stage.y + stage.height / 2 };
+      if (touch) await page.touchscreen.tap(corner.x, corner.y); else await page.mouse.click(corner.x, corner.y);
+      await page.waitForTimeout(250);
+      assert.equal(await page.locator('#scriptVisualViewer').count(), 1, label + ': tocar fuera de la imagen no la cierra');
+      await shot('5b-grande-con-zoom');
       const close = page.locator('#scriptVisualViewer .script-visual-viewer-close');
       if (touch) await close.tap(); else await close.click();
       await page.waitForTimeout(200);
