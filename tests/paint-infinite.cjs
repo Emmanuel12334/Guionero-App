@@ -100,9 +100,15 @@ async function run(browserType, options, label, { tapKind, dragKind }) {
     assert.equal(s0.origin.x, 0, label + ': la hoja nueva empieza sin correrse');
     // Primer trazo dentro de la hoja.
     const a1 = local(0.62, 0.56), a2 = local(0.8, 0.64);
+    await page.evaluate(() => { window.__pi = []; for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture']) window.addEventListener(t, e => { const last = window.__pi[window.__pi.length - 1], tag = t + ':' + (e.pointerType || '') + ':' + (e.target.id || e.target.className || e.target.tagName); if (last !== tag) window.__pi.push(tag); }, true); });
+    const hit = await page.evaluate(p => { const n = document.elementFromPoint(p.x, p.y); return n ? (n.id || String(n.className) || n.tagName) : null; }, a1);
     await drag(page, dragKind, [a1, a2]);
     await page.waitForTimeout(150);
-    assert.ok(await inkAt(page, a2) > 0, label + ': el primer trazo se dibuja');
+    const firstInk = await inkAt(page, a2);
+    if (!(firstInk > 0)) {
+      const diag = await page.evaluate(() => ({ events: window.__pi, mode: document.getElementById('paintMode').value, tool: document.getElementById('paintTool').value, size: document.getElementById('paintSize').value, canvas: (() => { const r = document.getElementById('paintCanvas').getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })(), pe: getComputedStyle(document.getElementById('paintCanvas')).pointerEvents, pf: window.GuioneroPaintFreeform.getView() }));
+      throw new Error(label + ': el primer trazo se dibuja ' + JSON.stringify({ firstInk, hit, a1, a2, vp, s0, now: await sheet(page), diag, ink1: await inkAt(page, a1, 12) }));
+    }
     // 2. Trazo que sale por arriba y por la izquierda de la hoja.
     const b1 = local(0.6, 0.55), b2 = local(0.35, 0.42), b3 = local(0.15, 0.28);
     await drag(page, dragKind, [b1, b2, b3]);
