@@ -89,6 +89,8 @@ async function run(browserType, options, label, { tapKind, dragKind }) {
     await tap(page, '#pfDraw', tapKind);
     await page.locator('#pfPenTray').waitFor({ state: 'visible' });
     await tap(page, '#pfPenTray [data-pen-tool="pen"]', tapKind);
+    // En el teléfono, tocar el lápiz que ya está elegido abre el color: se cierra para dibujar.
+    if (await page.locator('#pfColorPop').isVisible()) { await page.keyboard.press('Escape'); await page.locator('#pfColorPop').waitFor({ state: 'hidden' }); }
     await page.evaluate(() => { const s = document.getElementById('paintSize'); s.value = '8'; s.dispatchEvent(new Event('change', { bubbles: true })); });
     const vp = await page.locator('#paintViewport').boundingBox();
     const local = (fx, fy) => ({ x: vp.x + vp.width * fx, y: vp.y + vp.height * fy });
