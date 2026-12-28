@@ -478,6 +478,8 @@ try {
     const r=el.getBoundingClientRect(),v=document.querySelector('#paintViewport').getBoundingClientRect();
     const left=Math.max(r.left,v.left),top=Math.max(r.top,v.top),right=Math.min(r.right,v.right),bottom=Math.min(r.bottom,v.bottom);
     if(right-left<30||bottom-top<30)throw new Error('Paint canvas has no usable visible touch area');
+    // La hoja cubre ahora toda la pantalla: se toca en una zona libre, lejos de los botones flotantes de las esquinas.
+    for(const [fx,fy] of [[.35,.4],[.5,.45],[.3,.55],[.6,.35]]){const x=left+(right-left)*fx,y=top+(bottom-top)*fy;if(document.elementFromPoint(x,y)===el)return{x,y};}
     return{x:left+Math.min(45,(right-left)/2),y:top+Math.min(45,(bottom-top)/2)};
   });
   await touch(paintCdp,'touchStart',[{id:31,...cr}]);
