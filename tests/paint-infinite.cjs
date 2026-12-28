@@ -63,6 +63,8 @@ const inkAt = (page, pt, r = 5) => page.evaluate(({ pt, r }) => {
   for (let i = 3; i < d.length; i += 4) max = Math.max(max, d[i]);
   return max;
 }, { pt, r });
+/* Espera a que la capa termine de cargarse (deshacer la vuelve a cargar; en WebKit tarda) y a que la hoja se asiente. */
+const settled = async page => { await page.waitForFunction(() => !window.GuioneroStudio.getPaintSheetInfo().loading, null, { timeout: 10000 }); await page.waitForTimeout(250); };
 const sheet = page => page.evaluate(() => {
   const s = window.GuioneroStudio.exportState(), b = s.boards.find(x => x.id === s.activeBoard), c = document.getElementById('paintCanvas');
   return { w: c.width, h: c.height, bw: b.width, bh: b.height, origin: b.origin, objects: (b.objects || []).map(o => ({ x: o.x, y: o.y, w: o.w, h: o.h })), view: window.GuioneroStudio.getPaintView() };
@@ -124,7 +126,8 @@ async function run(browserType, options, label, { tapKind, dragKind }) {
 
     // 3. Deshacer quita solo el último trazo; lo demás no se mueve en la pantalla.
     await tap(page, '#pfUndo', tapKind);
-    await page.waitForTimeout(600);
+    await page.waitForTimeout(300);
+    await settled(page);
     assert.ok(await inkAt(page, b3) <= 0, label + ': deshacer quita el trazo de fuera');
     assert.ok(await inkAt(page, a2) > 0, label + ': deshacer deja el primer trazo en su sitio');
 
@@ -140,12 +143,12 @@ async function run(browserType, options, label, { tapKind, dragKind }) {
 
     // 5. Al asentarse la vista con el lápiz en la mano, la hoja cubre toda la pantalla.
     const s3 = await sheet(page);
+    await settled(page);
     await lookAt(page, 0, s3.h / 2, vw * 0.8, vh * 0.5, z, true);
-    await page.waitForTimeout(300);
-    const cover = await page.evaluate(() => {
+    const cover = await page.waitForFunction(() => {
       const c = document.getElementById('paintCanvas').getBoundingClientRect(), v = document.getElementById('paintViewport').getBoundingClientRect();
       return c.left <= v.left + 1 && c.top <= v.top + 1 && c.right >= v.right - 1 && c.bottom >= v.bottom - 1;
-    });
+    }, null, { timeout: 3000 }).then(() => true, () => false);
     if (!cover) { const before = await sheet(page), info = await page.evaluate(() => window.GuioneroStudio.getPaintSheetInfo()); throw new Error(label + ': con el lápiz, la hoja cubre lo que se ve ' + JSON.stringify({ before, info, after: await sheet(page), vp })); }
     assert.ok((await sheet(page)).origin.x > s3.origin.x, label + ': la hoja creció hacia la izquierda para cubrir la pantalla');
     await shot('2-cubre-pantalla');
