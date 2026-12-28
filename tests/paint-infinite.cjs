@@ -146,7 +146,7 @@ async function run(browserType, options, label, { tapKind, dragKind }) {
       const c = document.getElementById('paintCanvas').getBoundingClientRect(), v = document.getElementById('paintViewport').getBoundingClientRect();
       return c.left <= v.left + 1 && c.top <= v.top + 1 && c.right >= v.right - 1 && c.bottom >= v.bottom - 1;
     });
-    assert.ok(cover, label + ': con el lápiz, la hoja cubre lo que se ve ' + JSON.stringify(await sheet(page)));
+    if (!cover) { const before = await sheet(page), info = await page.evaluate(() => window.GuioneroStudio.getPaintSheetInfo()); throw new Error(label + ': con el lápiz, la hoja cubre lo que se ve ' + JSON.stringify({ before, info, after: await sheet(page), vp })); }
     assert.ok((await sheet(page)).origin.x > s3.origin.x, label + ': la hoja creció hacia la izquierda para cubrir la pantalla');
     await shot('2-cubre-pantalla');
 
