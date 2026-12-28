@@ -241,6 +241,11 @@
     }
     ctx.restore(); S = null;
   }
+  // La hoja creció hacia arriba o a la izquierda en medio del trazo: los puntos guardados se corren con ella.
+  function shift(dx, dy) {
+    if (!S) return;
+    for (const key of ['last', 'prev', 'mid', 'first']) if (S[key]) S[key] = { ...S[key], x: S[key].x + dx, y: S[key].y + dy };
+  }
   // Muestra pequeña para el menú de pinceles.
   function sample(ctx, tool, color, x, y, w, h, size) {
     begin(ctx, { tool, color, size, seed: 7 }, { x, y: y + h * .5, time: 1 });
@@ -251,5 +256,5 @@
   // El grano se calcula una sola vez; prepararlo al elegir el pincel evita un tirón en el primer trazo.
   const warm = tool => { if (tool === 'charcoal' || tool === 'graphite' || tool === 'crayon') grain(tool); };
 
-  window.GuioneroBrushes = Object.freeze({ list: LIST.map(b => Object.freeze({ ...b })), has: tool => TOOLS.has(tool), begin, move, end, sample, warm, cancel: () => { S = null; }, active: () => !!S });
+  window.GuioneroBrushes = Object.freeze({ list: LIST.map(b => Object.freeze({ ...b })), has: tool => TOOLS.has(tool), begin, move, end, sample, warm, cancel: () => { S = null; }, active: () => !!S, shift });
 })();

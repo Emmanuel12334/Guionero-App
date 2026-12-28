@@ -115,12 +115,12 @@ body.android-device.android-keyboard-visible #panePaint.pf-enabled { --pf-under:
 }
 #panePaint.pf-enabled #paintViewport { background: transparent !important; cursor: default; }
 #panePaint.pf-enabled #paintViewport.pf-panning { cursor: grabbing; }
-/* El área de dibujo es transparente: los puntos del fondo se mueven con el zoom y parecen infinitos.
-   Un borde muy suave indica hasta dónde llega el lienzo. */
+/* El área de dibujo es transparente y no tiene borde: la hoja crece sola hacia cualquier lado,
+   así que se puede dibujar y poner cosas en todas partes. */
 #panePaint.pf-enabled #paintBoard {
   background: transparent !important;
   background-image: none !important;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, .05) !important;
+  box-shadow: none !important;
   border: 0 !important;
 }
 #panePaint.pf-enabled.pf-no-dots #paintWorkarea,

@@ -357,9 +357,12 @@ try {
   
   const paintCdp=await mobile.newCDPSession(page);
   async function canvasHash() {
+    // La hoja de Paint crece sola hacia cualquier lado: se compara lo dibujado y dónde está, no el tamaño de la hoja.
     return page.locator('#paintCanvas').evaluate(el=>{
-      const d=el.getContext('2d').getImageData(0,0,el.width,el.height).data;
-      let h=2166136261;for(let i=0;i<d.length;i++)h=Math.imul(h^d[i],16777619)>>>0;return h;
+      const d=el.getContext('2d').getImageData(0,0,el.width,el.height).data,s=window.GuioneroStudio.exportState(),b=s.boards.find(x=>x.id===s.activeBoard),o=b.origin||{x:0,y:0};
+      let h=2166136261;const mix=v=>{h=Math.imul(h^(v&0xffff),16777619)>>>0;h=Math.imul(h^(v>>>16),16777619)>>>0;};
+      for(let i=0;i<d.length;i+=4){if(!(d[i]|d[i+1]|d[i+2]|d[i+3]))continue;const p=i/4,x=p%el.width-o.x,y=Math.floor(p/el.width)-o.y;mix(x+100000);mix(y+100000);mix(d[i]|d[i+1]<<8|d[i+2]<<16);mix(d[i+3]);}
+      return h;
     });
   }
   const hashBeforePinch=await canvasHash();
@@ -475,6 +478,8 @@ try {
     const r=el.getBoundingClientRect(),v=document.querySelector('#paintViewport').getBoundingClientRect();
     const left=Math.max(r.left,v.left),top=Math.max(r.top,v.top),right=Math.min(r.right,v.right),bottom=Math.min(r.bottom,v.bottom);
     if(right-left<30||bottom-top<30)throw new Error('Paint canvas has no usable visible touch area');
+    // La hoja cubre ahora toda la pantalla: se toca en una zona libre, lejos de los botones flotantes de las esquinas.
+    for(const [fx,fy] of [[.35,.4],[.5,.45],[.3,.55],[.6,.35]]){const x=left+(right-left)*fx,y=top+(bottom-top)*fy;if(document.elementFromPoint(x,y)===el)return{x,y};}
     return{x:left+Math.min(45,(right-left)/2),y:top+Math.min(45,(bottom-top)/2)};
   });
   await touch(paintCdp,'touchStart',[{id:31,...cr}]);

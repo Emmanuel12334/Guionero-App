@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## Paint sin bordes y zoom en las imágenes del Script — 2026-12-28
+
+- **Paint** ya no tiene un borde invisible: la hoja crece sola hacia cualquier lado (también hacia arriba y a la izquierda) cuando se dibuja cerca del borde o se deja algo fuera. Antes los trazos se cortaban arriba y a la izquierda de la hoja. Con el lápiz en la mano, la hoja cubre siempre lo que se ve, así que se puede empezar un trazo, un texto o una forma en cualquier sitio. Ya no se ve la línea suave que marcaba el borde.
+- Al crecer hacia arriba o a la izquierda, lo dibujado se corre junto con la vista: nada se mueve en la pantalla. Deshacer también deja todo en su sitio. Las capas guardan dónde empiezan (`ox`, `oy`) y la hoja guarda cuánto se corrió (`origin`).
+- Un teléfono no aguanta un lienzo de más de unos 16 millones de píxeles. Al llegar a ese tamaño se recorta el espacio vacío lejos del dibujo; solo si el dibujo mismo ya es así de grande, Paint avisa y no crece más.
+- **Script:** al abrir una imagen con doble toque o doble clic, uno se mueve por ella con un dedo o el ratón y la acerca o la aleja pellizcando, con Ctrl + rueda o con los botones − y +, como en Paint. El botón del porcentaje vuelve a la imagen entera y el doble toque acerca justo ahí. Solo se cierra con la **×** (o Escape): tocar fuera ya no la cierra.
+- `tests/paint-infinite.cjs` prueba la hoja sin bordes en escritorio, Android e iPhone, y `tests/script-images.cjs` el zoom de la imagen grande.
+
 ## Borrar proyectos desde la lista — 2026-12-27
 
 - En **Proyecto → Abrir**, el botón de la lista dice siempre **Proyectos**. Antes llevaba el nombre del guion abierto, que ya sale arriba.
