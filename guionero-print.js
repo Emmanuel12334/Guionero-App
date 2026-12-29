@@ -24,14 +24,6 @@
     TRANSITION: { col: 0, width: 60, before: 1, after: 1, upper: true, align: 'right' },
     INTRO: { col: 0, width: 60, before: 1, after: 1, upper: true, align: 'center' }
   };
-  // Guion de YouTube: lo que se dice ocupa el ancho de la hoja y lo que se ve va hacia adentro (guionero-youtube.css).
-  const VIDEO = {
-    ...FORMAT,
-    ACTION: { col: 6, width: 50, before: 0, after: 1 },
-    CHARACTER: { col: 0, width: 58, before: 1, after: 0, upper: true },
-    PARENTHETICAL: { col: 0, width: 58, before: 0, after: 0 },
-    DIALOGUE: { col: 0, width: 60, before: 0, after: 1 }
-  };
   const PLAIN = { bold: false, italic: false, underline: false, strike: false, shade: null };
 
   /* ---------- texto → celdas de una letra ---------- */
@@ -168,7 +160,7 @@
     }
     return pages.length ? pages : [[]];
   }
-  const pages = options => paginate(readScript(options), window.GuioneroYouTube?.active?.() ? VIDEO : FORMAT);
+  const pages = options => paginate(readScript(options));
   const wantsShading = () => !!$('scriptShadeExport')?.checked;
   // Tramos seguidos con el mismo aspecto.
   function runs(line) {

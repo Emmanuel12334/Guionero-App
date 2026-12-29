@@ -382,7 +382,7 @@ async function testStorageFallback(browser) {
     // En escritorio el botón solo se ve en Script, así que se activa por código para cubrir ese camino.
     await page.locator('#tabNote').click();
     await page.evaluate(() => document.getElementById('newScriptBtn').click());
-    await page.getByRole('dialog', { name: 'Crear un nuevo guion' }).getByRole('button', { name: /^Guion clásico/ }).click();
+    await page.getByRole('dialog', { name: 'Crear un nuevo guion' }).getByRole('button', { name: /^Crear guion/ }).click();
     await page.waitForFunction(oldId => {
       const nextId = window.__guioneroSafeStorage?.getItem('guionero_active_project_id');
       return nextId && nextId !== oldId

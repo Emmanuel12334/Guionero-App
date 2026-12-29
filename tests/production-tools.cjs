@@ -1,6 +1,6 @@
 'use strict';
 
-// Teleprompter y lista de grabación y edición: se activan en Configuración, aparecen en el menú,
+// Teleprompter y lista de grabación y edición: están en el menú y se quitan en Configuración,
 // la lista junta sola las acciones (y se actualiza al escribir), se marca, se descarga como .txt,
 // y el teleprompter muestra solo lo que se dice y se desplaza solo.
 // Escritorio (Chromium), Android (Pixel 7), iPhone 13 y iPhone SE (WebKit).
@@ -83,14 +83,14 @@ async function run(browser, options, label) {
     await page.waitForFunction(() => document.getElementById('sidebar').classList.contains('open'));
   };
   try {
-    // Apagado por defecto: no hay botones en el menú.
+    // Encendidas desde el principio: los dos botones están en el menú.
     await page.waitForSelector('#guioneroManagementActions', { state:'attached', timeout:10000 });
     await page.waitForSelector('#guioneroProductionActions', { state:'attached', timeout:10000 });
     await openMenu();
-    assert.equal(await page.locator('#guioneroTeleprompterBtn').isVisible(), false, label + ': el teleprompter empieza apagado');
-    assert.equal(await page.locator('#guioneroEditListBtn').isVisible(), false, label + ': la lista empieza apagada');
+    assert.equal(await page.locator('#guioneroTeleprompterBtn').isVisible(), true, label + ': el teleprompter está a mano');
+    assert.equal(await page.locator('#guioneroEditListBtn').isVisible(), true, label + ': la lista está a mano');
 
-    // Activar las dos en Configuración.
+    // Quitarlas y volver a ponerlas en Configuración.
     await openMenu('cuenta');
     await act(page.locator('#guioneroSettingsBtn'));
     await page.locator('#guioneroSettingsModal').waitFor({ state:'visible', timeout:8000 });
@@ -100,6 +100,10 @@ async function run(browser, options, label) {
     assert.match(await section.innerText(), /Modo teleprompter/);
     assert.match(await section.innerText(), /Lista de grabación y edición/);
     await section.scrollIntoViewIfNeeded();
+    await act(page.locator('#prefTeleprompterEnabled'));
+    await act(page.locator('#prefEditListEnabled'));
+    assert.deepEqual(await page.evaluate(() => window.GuioneroProduction.getSettings()), { teleprompter:false, editList:false });
+    assert.equal(await page.evaluate(() => document.getElementById('guioneroProductionActions').hidden), true, label + ': se quitan del menú');
     await act(page.locator('#prefTeleprompterEnabled'));
     await act(page.locator('#prefEditListEnabled'));
     assert.equal(await page.locator('#prefTeleprompterEnabled').isChecked(), true, label + ': casilla del teleprompter marcada');

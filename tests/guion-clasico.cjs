@@ -1,0 +1,160 @@
+'use strict';
+/* Todo guion usa el formato clásico (escritorio, Android e iPhone):
+   - Crear uno no pide elegir nada, y pegar en la hoja en blanco un guion de video lo ordena.
+   - Un guion guardado con el antiguo formato «por partes» se abre con todo su texto y deja de llevar la marca.
+   - La primera frase no queda como encabezado, y sin diálogos la duración cuenta lo escrito.
+   - Tiempo de cada escena, teleprompter a mano y menú Exportar. En Paint, el botón de nuevo lienzo cabe en teléfonos pequeños. */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { chromium, webkit, devices } = require('playwright');
+const P = require('../guionero-script-paste.js');
+const A = require('../guionero-writing-aids.js');
+
+const root = path.resolve(__dirname, '..');
+const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+const server = http.createServer((req, res) => {
+  const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+  const file = path.resolve(root, pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, ''));
+  if (!file.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404).end('Not found'); return; }
+    res.writeHead(200, { 'content-type': mime[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
+    res.end(data);
+  });
+});
+const PORT = 4231;
+const shape = blocks => blocks.map(b => b.type + ': ' + b.text);
+
+// ---------- reglas de texto ----------
+const VIDEO = 'GANCHO\n¿Sabías que casi nadie pasa de los 5 segundos?\n\n[B-ROLL: gente mirando el teléfono]\n\nVOZ EN OFF: Hoy te enseño tres trucos.\n\nEn cámara:\nHola, este es mi canal.\n\nCTA: Suscríbete.\n';
+const VIDEO_LINES = ['SCENE: GANCHO', 'DIALOGUE: ¿Sabías que casi nadie pasa de los 5 segundos?', 'ACTION: B-ROLL: gente mirando el teléfono', 'CHARACTER: VOZ EN OFF', 'DIALOGUE: Hoy te enseño tres trucos.', 'CHARACTER: A CÁMARA', 'DIALOGUE: Hola, este es mi canal.', 'SCENE: LLAMADA A LA ACCIÓN', 'DIALOGUE: Suscríbete.'];
+assert.deepEqual(shape(P.parse(VIDEO).blocks), VIDEO_LINES, 'pegar un guion de YouTube en un guion clásico');
+assert.deepEqual(shape(P.parse('## Gancho (0:00–0:05)\n**En cámara:** "Tu gancho falla."\n**B-roll:** una gráfica\n**Texto en pantalla:** 5 SEGUNDOS\n\n## Desarrollo\n**Voz en off:** "Mira."\n**Voz en off:** "Aquí se van."').blocks),
+  ['SCENE: GANCHO', 'DIALOGUE: Tu gancho falla.', 'ACTION: B-ROLL: una gráfica', 'ACTION: TEXTO EN PANTALLA: 5 SEGUNDOS', 'SCENE: DESARROLLO', 'CHARACTER: VOZ EN OFF', 'DIALOGUE: Mira.', 'DIALOGUE: Aquí se van.'], 'Markdown de un chat');
+for (const plain of ['Hoy: comprar pan\nCTA pendiente\nLlamar a mamá', 'Texto: hola\nNota: adiós\nOtra cosa', 'Una frase suelta.']) assert.equal(P.parse(plain), null, 'unas notas no son un guion: ' + plain);
+assert.equal(A.estimateDuration([{ type: 'ACTION', text: 'uno dos tres cuatro cinco' }, { type: 'ACTION', text: 'B-ROLL: no se cuenta' }]).words, 5, 'sin diálogos se cuenta el texto corrido');
+assert.equal(A.estimateDuration([{ type: 'SCENE', text: 'INT. CASA' }, { type: 'ACTION', text: 'uno dos' }]).words, 0, 'en una escena de cine las acciones no se dicen');
+assert.equal(A.estimateDuration([{ type: 'ACTION', text: 'uno dos' }, { type: 'DIALOGUE', text: 'tres' }]).words, 1);
+console.log('PASS reglas de texto');
+
+const lines = page => page.evaluate(() => [...document.querySelectorAll('#script > .script-line')].map(el => el.dataset.type + ': ' + el.textContent.replace(/\u00a0/g, ' ')));
+
+async function run(browserType, options, label) {
+  const browser = await browserType.launch({ headless: true });
+  try {
+    const context = await browser.newContext({ locale: 'es-DO', ...options }), page = await context.newPage(), errors = [], touch = !!options.hasTouch;
+    page.on('pageerror', e => errors.push(e.message));
+    const press = target => { const l = typeof target === 'string' ? page.locator(target) : target; return touch ? l.tap() : l.click(); };
+    const panel = async (tab, open = true) => {
+      if (touch && await page.locator('#sidebar').evaluate(el => el.classList.contains('open')) !== open) { await press('#mobileMenuBtn'); await page.waitForTimeout(350); }
+      if (tab) await press('[data-gp-tab="' + tab + '"]');
+    };
+    await page.goto('http://127.0.0.1:' + PORT + '/', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.GuioneroStudio && window.GuioneroPanel && window.GuioneroPrint && window.GuioneroStudioBooting !== true);
+    await page.evaluate(() => window.GuioneroProjectLibraryAPI.ready());
+
+    // Hoja en blanco: nada que elegir. Escribir de corrido: la primera frase no queda como encabezado.
+    assert.equal(await page.getByText(/Por partes|¿Cómo quieres escribir/).count(), 0, label + ': no se ofrece otro formato');
+    await press('#script > .script-line');
+    await page.keyboard.type('Hola a todos, bienvenidos a mi canal');
+    await page.keyboard.press('Enter');
+    assert.equal((await lines(page))[0], 'ACTION: Hola a todos, bienvenidos a mi canal.', label + ': la primera frase no es un encabezado');
+    await page.waitForFunction(() => document.getElementById('scriptDuration').dataset.words === '7');
+
+    // Un guion nuevo: un toque, sin elegir formato.
+    await panel('proyecto');
+    await press('#newScriptBtn');
+    const dialog = page.getByRole('dialog', { name: 'Crear un nuevo guion' });
+    assert.deepEqual(await dialog.getByRole('button').allTextContents(), ['Crear guion', 'Cancelar'], label);
+    await press(dialog.getByRole('button', { name: 'Crear guion' }));
+    await page.waitForFunction(() => window.GuioneroProjectLibraryAPI.projectIds().length === 2 && !window.GuioneroProjectLibraryAPI.isBusy() && document.querySelectorAll('#script > .script-line').length === 1);
+    await panel('', false);
+    assert.deepEqual(await lines(page), ['SCENE: '], label + ': hoja limpia');
+
+    // Pegar un guion de video: cada cosa en su línea.
+    await press('#script > .script-line');
+    await page.evaluate(text => { const d = new DataTransfer(); d.setData('text/plain', text); document.querySelector('#script .script-line').dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }, VIDEO);
+    await page.waitForFunction(n => document.querySelectorAll('#script > .script-line').length >= n, VIDEO_LINES.length);
+    assert.deepEqual((await lines(page)).slice(0, VIDEO_LINES.length), VIDEO_LINES, label + ': lo pegado se ordena');
+    await panel('escenas');
+    await page.waitForFunction(() => /^0:0\d$/.test(document.querySelector('#sceneNav .nav-time')?.textContent || ''));
+    assert.equal(await page.locator('.gp-head[data-gp-in="escenas"] span').first().textContent(), 'Escenas', label);
+    // El teleprompter está a mano y solo tiene lo que se dice.
+    await panel('herramientas');
+    await press('#guioneroTeleprompterBtn');
+    const spoken = await page.locator('#guioneroTeleprompterText').innerText();
+    assert.match(spoken, /Hoy te enseño tres trucos/); assert.doesNotMatch(spoken, /B-ROLL/, label + ': las indicaciones no se leen');
+    await press('#gtpClose');
+
+    // Corrector del teléfono o del navegador: encendido en lo que se escribe, apagado en escenas y nombres.
+    const spell = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#script > .script-line')].map(el => [el.dataset.type, el.spellcheck])));
+    const marks = await spell();
+    assert.deepEqual([marks.DIALOGUE, marks.ACTION, marks.SCENE, marks.CHARACTER], [true, true, false, false], label + ': qué líneas se corrigen');
+    if (!touch) {
+      const at = await page.locator('#script > .script-line[data-type="DIALOGUE"]').first().boundingBox(), x = at.x + 30, y = at.y + 8;
+      await page.evaluate(() => { window.__menus = []; document.addEventListener('contextmenu', e => window.__menus.push(e.defaultPrevented)); });
+      await page.mouse.click(x, y, { button: 'right' });
+      assert.match(await page.locator('#scriptLineContextMenu').textContent(), /Clic derecho otra vez/);
+      await page.mouse.click(x, y, { button: 'right' });
+      assert.deepEqual(await page.evaluate(() => window.__menus), [true, false], label + ': el segundo clic derecho abre el menú del navegador');
+      assert.equal(await page.locator('#scriptLineContextMenu.visible').count(), 0, label + ': sin dos menús a la vez');
+      await page.keyboard.press('Escape');
+    }
+    await panel('cuenta');
+    await press('#guioneroSettingsBtn');
+    await press('#prefSpellcheck');
+    assert.equal((await spell()).DIALOGUE, false, label + ': se apaga en Configuración');
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('guionero_app_preferences_v1')).spellcheck), false, label + ': y se recuerda');
+    await press('#prefSpellcheck');
+    assert.equal((await spell()).DIALOGUE, true, label + ': se vuelve a encender');
+    await press('#guioneroSettingsClose');
+
+    // Un guion del antiguo formato por partes, tal como quedó guardado.
+    const OLD = ['SCENE: GANCHO', 'DIALOGUE: Este video cambia todo.', 'CHARACTER: VOZ EN OFF', 'DIALOGUE: Lo digo sin salir.', 'ACTION: B-ROLL: la caja se abre.', 'CHARACTER: A CÁMARA', 'DIALOGUE: Ya volví.', 'SCENE: PASO 1', 'DIALOGUE: Abre la caja.'];
+    await page.evaluate(async list => {
+      const api = window.GuioneroProjectLibraryAPI, snap = api.snapshot(), blocks = list.map(l => ({ type: l.slice(0, l.indexOf(':')), text: l.slice(l.indexOf(':') + 2) }));
+      const studio = { ...snap.studio, guionMode: 'youtube', pages: snap.studio.pages.slice(0, 1).map(p => ({ ...p, blocks })) };
+      studio.pageIds = studio.pages.map(p => p.id);
+      studio.connections = snap.studio.connections.filter(c => c.type !== 'write').concat({ id: 'edge-viejo', type: 'write', fromNode: studio.pages[0].id, fromPort: 'write-out', toNode: 'viewer', toPort: 'write-in' });
+      await api.saveCloudRecord({ ...snap, id: 'por-partes', title: 'Uno de antes', studio, localState: { ...snap.localState, title: 'Uno de antes', blocks } });
+      await api.saveNow(); await api.openProject('por-partes');
+    }, OLD);
+    await page.waitForFunction(() => document.getElementById('mainTitle').value === 'Uno de antes' && !window.GuioneroProjectLibraryAPI.isBusy());
+    assert.deepEqual(await lines(page), OLD, label + ': el guion por partes conserva todo su texto');
+    assert.equal(await page.evaluate(() => 'guionMode' in window.GuioneroStudio.exportState()), false, label + ': y pasa a ser clásico');
+    await page.evaluate(() => window.GuioneroSaveProject());
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.GuioneroStudio && window.GuioneroStudioBooting !== true && document.querySelectorAll('#script > .script-line').length > 5);
+    assert.deepEqual(await lines(page), OLD, label + ': también al volver a abrir');
+
+    // Menú Exportar.
+    await panel('', false);
+    await press('#exportBtn');
+    for (const id of ['#pdfBtn', '#epubBtn', '#exportFileBtn']) assert.ok(await page.locator(id).isVisible(), label + ': ' + id);
+    assert.ok(await page.locator('#exportMenu').evaluate(el => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }), label + ': el menú cabe');
+    const [file] = await Promise.all([page.waitForEvent('download'), press('#exportFileBtn')]);
+    assert.match(file.suggestedFilename(), /\.guionero$/);
+    assert.equal(await page.locator('#exportMenu').isVisible(), false, label + ': se cierra al elegir');
+    assert.equal(await page.locator('#syncBtn, #syncBackdrop').count(), 0, label + ': sin el SYNC antiguo');
+
+    if (touch) {
+      await press('#tabPaint');
+      await page.locator('#pfGalleryNew').waitFor({ state: 'visible' });
+      assert.ok(await page.locator('#pfGalleryNew').evaluate(el => el.getBoundingClientRect().right <= innerWidth), label + ': el botón de nuevo lienzo cabe');
+    }
+    assert.deepEqual(errors, [], label + ': errores');
+    console.log('PASS guion clásico ' + label);
+  } finally { await browser.close(); }
+}
+
+(async () => {
+  await new Promise(resolve => server.listen(PORT, '127.0.0.1', resolve));
+  const phone = name => { const { defaultBrowserType, ...rest } = devices[name]; return rest; };
+  try {
+    await run(chromium, { viewport: { width: 1280, height: 800 } }, 'Escritorio');
+    await run(chromium, { ...phone('Pixel 7'), viewport: { width: 360, height: 740 } }, 'Android 360');
+    await run(webkit, phone('iPhone 13'), 'iPhone 13');
+  } finally { server.close(); }
+})().catch(error => { console.error(error); process.exit(1); });

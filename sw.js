@@ -6,7 +6,7 @@
  * - La versión nueva espera. guionero-app.js la activa al abrir Guionero o cuando se toca «Actualizar».
  */
 'use strict';
-const VERSION = '2026-12-29-ed9a7cbf';
+const VERSION = '2026-12-29-c06a12ff';
 const FILES = {
   "./guionero-account.js?v=20261229c": "7a6bc039fe05c5e4fd99f6e9df6b8578edd342c451702671c388dd1bf0b9e53f",
   "./guionero-app.js?v=20261229c": "da6da8e2e957146863573035ad92110809dfb19a1296f790172f3d839ff06f9e",
@@ -20,21 +20,19 @@ const FILES = {
   "./guionero-mobile-crossplatform.js?v=20261227a": "c940c12ee34e7b21a3fc2837f2c6be8be191b241bf3b2fb42ef9e0e8700f98ba",
   "./guionero-paint-freeform.css?v=20261229a": "eea068107b132392637c43ee122fb55fcfb88c1f08f92ebebec996d60b5e142f",
   "./guionero-paint-freeform.js?v=20261227b": "4a0234869b4318f9d5c17b57cec5f45684e17437388187646dcd905ef37fe4f3",
-  "./guionero-panel.css?v=20261229c": "7180ff67a6f590cf944005972093ca2bc0644a1a3e7ab9fee00b53683fcad0f9",
-  "./guionero-panel.js?v=20261227a": "331ee9cc440cc0e3ce188cbe5174dca9de6421fb1a220288974132db092964f0",
-  "./guionero-print.js?v=20261229a": "4e700c4993b3e7ea379dfa950ede56685bf99fd160c1bcee0c61bc90269f5a8e",
+  "./guionero-panel.css?v=20261229d": "f646d56d8e0199926cde03eee5aa0204ccbd9c6b5a2018078edea512950f9164",
+  "./guionero-panel.js?v=20261229d": "e6533f19732a7dde8800d64733ee2227d117393ec7e69ca345e9a6628e7ad930",
+  "./guionero-print.js?v=20261229d": "e53dfdc37a7408a47c218fb5dc5863be25a97e6d76ee4c25ff5a18c562b6a7da",
   "./guionero-production.css?v=20261220d": "195800630bd17cbf7730b2881f2b998a6a6276dd2ef39a4fd5a1b9263162548a",
-  "./guionero-production.js?v=20261229a": "b494d1f6a044b20d20900ee1d1c16432f94184a4d7c9ab78b43fa9464f5466d4",
+  "./guionero-production.js?v=20261229d": "6b5593b92f5109ede6e2edadfd463902ac79d321939c6160fb746d360d03d0c7",
   "./guionero-script-page.css?v=20261226a": "2123bff0932d6f1e1e97bac016f5c6ffad293a0f0c1a2f56d4bce723de3b7fc1",
   "./guionero-script-pages.js?v=20261226a": "aa3de52ce8462cb9442e33c85ce806d46b71da03fb38199343d328d0704df63e",
-  "./guionero-script-paste.js?v=20261229a": "757ae25a2ebfb14743d167060c819073d7d438be8a09cb59d666d38da723718a",
+  "./guionero-script-paste.js?v=20261229d": "ca2cafeac9d118cf17468a2a1b62f20364b82532b2efd2fde4c1610a160c6fd6",
   "./guionero-tabs.js?v=20261229c": "b740dc8eaf6af24ab6ca5dfb0b1d8d5372dc5fe4fcb275d806d3501366e891dd",
   "./guionero-undo.js?v=20261223c": "d371df0e40eaa87a56b627529bdd5549bbe2b1f9b12006d691dc56f4a980da4c",
-  "./guionero-writing-aids.js?v=20261229a": "b0681225c517d056a70eb6eacb87f2115576d7db8c22acba1a173552e4d6f678",
-  "./guionero-youtube.css?v=20261229a": "fb029020f489894e233d86e5c80826170b3f023301ae1c22849b5372f69105fe",
-  "./guionero-youtube.js?v=20261229c": "e88624947adc8d31bf027771e1504d4bedcfb10a33d0ece3d0d174930c09302a",
+  "./guionero-writing-aids.js?v=20261229d": "e27844287a31f4ba749e53feb64457ddd15472193f4e6ed81fab07842fbcde28",
   "./iconos/icono-192.png": "b91323c2a908f74fa93040fb253d09216b5d657201d2eaa65afeb66fbd3642d0",
-  "./index.html": "3578b382d0ee53874d95085d2191e44f53a4f6029d8a34cc5581d43d9284f451",
+  "./index.html": "aba6e75cb563f2a76e00b9dd4b9df6af31c0c5f54de327aedf015a38f7cc161d",
   "./manifest.webmanifest": "8ac1a75c8b21ded836e591a0b6d5886413ee12ae1e677955d4a4dc007ba34e71",
   "./otra-pestana.html": "e361286e92f9eba59da1070df776d668eb3a9979a2cfdfe8286d0768cd0266ed"
 };

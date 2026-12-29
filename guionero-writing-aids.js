@@ -378,10 +378,6 @@
     function suggestionsFor(line) {
       const type = line.dataset.type, typed = lineText(line);
       const h = history();
-      if (type === 'SCENE' && root.GuioneroYouTube?.active?.()) {
-        const q = fold(typed), used = new Set(usedOfType('SCENE', line).map(fold));
-        return root.GuioneroYouTube.partNames().filter(n => { const k = fold(n); return !used.has(k) && (!q || (k !== q && k.startsWith(q))); }).slice(0, MAX_SUGGESTIONS).map(n => ({ value: n, label: n }));
-      }
       if (type === 'CHARACTER') {
         if (/\(/.test(typed)) return [];
         const used = usedOfType('CHARACTER', line).map(n => n.replace(/\s*\([^)]*\)\s*$/, ''));
@@ -449,7 +445,7 @@
       items = list; activeIndex = -1; popupLine = line;
       const title = doc.createElement('div');
       title.className = 'history-suggestions-title';
-      title.textContent = line.dataset.type === 'SCENE' ? (root.GuioneroYouTube?.active?.() ? 'Parte' : 'Escena') : 'Personajes que ya usaste';
+      title.textContent = line.dataset.type === 'SCENE' ? 'Escena' : 'Personajes que ya usaste';
       popup.appendChild(title);
       list.forEach((item, index) => {
         const b = doc.createElement('button');
@@ -554,8 +550,7 @@
       const blocks = lines().map(el => ({ type: el.dataset.type, text: lineText(el) }));
       const d = estimateDuration(blocks);
       const words = d.words === 1 ? '1 palabra hablada' : d.words + ' palabras habladas';
-      const hook = root.GuioneroYouTube?.hookLabel?.(blocks) || '';
-      bar.querySelector('.script-duration-text').textContent = 'Duración estimada: ' + d.label + ' · ' + words + (hook ? ' · ' + hook : '');
+      bar.querySelector('.script-duration-text').textContent = 'Duración estimada: ' + d.label + ' · ' + words;
       bar.title = 'Calculada con las palabras que se dicen, a unas ' + WORDS_PER_MINUTE + ' palabras por minuto. No cuenta lo que va entre corchetes o paréntesis.';
       bar.dataset.seconds = String(d.seconds);
       bar.dataset.words = String(d.words);

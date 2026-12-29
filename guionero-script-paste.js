@@ -661,9 +661,9 @@
     stats.labels = ['vo', 'camera', 'B-ROLL', 'TEXTO EN PANTALLA'].filter(k => kinds.has(k)).length;
     return { blocks: out, stats };
   }
-  // Hace falta más de una señal distinta; en un guion de YouTube basta con una.
-  function looksLikeVideo(stats, video) {
-    return stats.speech >= 1 && stats.kinds >= (video ? 1 : 2) && stats.lines >= (video ? 2 : 3);
+  // Hace falta más de una señal distinta.
+  function looksLikeVideo(stats) {
+    return stats.speech >= 1 && stats.kinds >= 2 && stats.lines >= 3;
   }
 
   // Decide si el texto pegado parece un guion. Pegar una frase, una lista o unas notas
@@ -684,11 +684,10 @@
     return stats.scenes * 3 + stats.strongCues * 2 + stats.weakCues + stats.transitions + stats.dialogues;
   }
 
-  function parseText(text, video) {
-    const parts = classifyVideo(text), isVideo = looksLikeVideo(parts.stats, video);
-    // En un guion de YouTube van primero sus nombres, salvo que lo pegado tenga escenas de cine (INT./EXT.).
-    // En uno clásico, solo si trae al menos dos de esos nombres (voz en off, en cámara, B-roll…): si no, «VOZ EN OFF» parecería un personaje.
-    if (isVideo && (video || parts.stats.labels >= 2) && !classify(text, false).stats.scenes) return parts;
+  function parseText(text) {
+    const parts = classifyVideo(text), isVideo = looksLikeVideo(parts.stats);
+    // Los nombres de video van primero si lo pegado no tiene escenas de cine (INT./EXT.) y solo si trae al menos dos de esos nombres (voz en off, en cámara, B-roll…): si no, «VOZ EN OFF» parecería un personaje.
+    if (isVideo && parts.stats.labels >= 2 && !classify(text, false).stats.scenes) return parts;
     return parseScreenplay(text) || (isVideo ? parts : null);
   }
   function parseScreenplay(text) {
@@ -774,11 +773,11 @@
     const opts = options || {};
     const own = guioneroLines(html, opts.DOMParser);
     if (own) return { blocks: own, stats: { fromGuionero: true }, source: 'guionero' };
-    const plain = parseText(text || '', opts.video);
+    const plain = parseText(text || '');
     let rich = null;
     if (html && !/\*\*|^#{1,6}\s/m.test(text || '')) {
       const md = htmlToMarkdown(html, opts.DOMParser);
-      if (md) rich = parseText(md, opts.video);
+      if (md) rich = parseText(md);
     }
     if (plain && rich) return score(rich.stats) > score(plain.stats) ? { ...rich, source: 'html' } : { ...plain, source: 'text' };
     if (rich) return { ...rich, source: 'html' };
