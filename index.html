@@ -160,30 +160,6 @@
     .editor-help { flex-wrap:wrap; }
     .picker { width:min(310px, calc(100vw - 20px)); }
   }
-  .sync-backdrop { position:fixed; inset:0; z-index:100; background:rgba(8,10,15,.62); display:flex; align-items:center; justify-content:center; padding:18px; overflow:auto; }
-  .sync-backdrop[hidden] { display:none; }
-  .sync-modal { position:relative; width:min(100%,520px); max-height:min(92dvh,900px); overflow:auto; background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:18px; padding:26px; box-shadow:0 24px 90px rgba(0,0,0,.3); }
-  .sync-close { position:absolute; right:14px; top:10px; border:0; background:transparent; color:var(--muted); font-size:26px; cursor:pointer; }
-  .sync-kicker { font-size:10px; font-weight:850; letter-spacing:.15em; color:var(--accent); }
-  .sync-modal h2 { font-size:22px; line-height:1.2; margin:8px 30px 8px 0; }
-  .sync-intro { color:var(--muted); font-size:13px; line-height:1.55; margin:0 0 15px; }
-  .sync-status-row { display:flex; align-items:center; gap:8px; background:var(--app); border-radius:9px; padding:10px 12px; font-size:12px; margin-bottom:17px; }
-  .sync-status-dot { width:8px; height:8px; border-radius:50%; background:#8c929d; }
-  .sync-status-dot.connected { background:#25a36a; box-shadow:0 0 0 3px rgba(37,163,106,.13); }
-  .sync-label { display:block; color:var(--muted); font-size:11px; font-weight:750; margin:12px 0 6px; }
-  .sync-input { width:100%; min-height:42px; border:1px solid var(--line); background:var(--app); color:var(--ink); border-radius:9px; padding:10px 11px; outline:none; font-size:13px; }
-  .sync-input:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
-  .sync-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:17px; }
-  .sync-primary,.sync-secondary,.sync-disconnect { min-height:42px; border-radius:9px; padding:10px; font-size:12px; font-weight:800; }
-  .sync-primary { background:var(--accent); color:white; border:1px solid var(--accent); }
-  body[data-theme="dark"] .sync-primary { color:#151225; }
-  .sync-secondary { background:var(--panel); color:var(--ink); border:1px solid var(--line); }
-  .sync-disconnect { margin-top:8px; width:100%; background:transparent; color:#c34d55; border:1px solid var(--line); }
-  .sync-help { margin-top:18px; border-top:1px solid var(--line); padding-top:13px; color:var(--muted); font-size:12px; line-height:1.6; }
-  .sync-help summary { color:var(--ink); font-weight:800; cursor:pointer; }
-  .sync-help a { color:var(--accent); }
-  .sync-help pre { max-width:100%; overflow:auto; padding:11px; background:var(--app); border:1px solid var(--line); border-radius:8px; color:var(--ink); font-size:10px; line-height:1.45; }
-  .sync-help p { margin-bottom:0; }
   .picker-option:focus-visible { outline:2px solid var(--accent); outline-offset:2px; background:var(--accent-soft); }
   @media (max-width: 650px) {
     html, body { height:100%; height:100dvh; }
@@ -198,8 +174,6 @@
     .top-actions .outline-button { padding:0 10px; }
     .top-actions .icon-button { width:40px; flex:0 0 40px; }
     .top-actions .long-label { display:inline; }
-    .top-actions #pdfBtn .long-label { display:inline; }
-    .top-actions #syncBtn .long-label { display:inline; }
     .workspace { padding:12px 7px 25px; }
     .workspace-head { align-items:flex-start; flex-direction:column; gap:7px; margin-bottom:10px; }
     .paper { min-height:calc(100dvh - 245px); border-radius:7px; }
@@ -212,10 +186,6 @@
     .picker { width:min(340px, calc(100vw - 16px)); padding:9px; }
     .picker-option { min-height:44px; font-size:12px; padding:11px 9px; }
     .picker-title { font-size:11px; }
-    .sync-backdrop { align-items:flex-start; padding:9px; }
-    .sync-modal { margin:auto 0; padding:21px 16px; max-height:calc(100dvh - 18px); border-radius:14px; }
-    .sync-modal h2 { font-size:20px; }
-    .sync-actions { grid-template-columns:1fr; }
     .editor-help { font-size:10px; line-height:1.5; }
   }
   @media print {
@@ -484,7 +454,7 @@ body.project-management-active .project-management-dock{display:flex}
 :root{--guionero-script-bg:#2c3b48;--guionero-script-ink:#ffffff;--guionero-primary-button-bg:var(--accent);--guionero-primary-button-ink:#fff;--guionero-selected-bg:var(--accent-soft);--guionero-selected-ink:var(--ink);--guionero-ui-font-scale:1}
 body .primary-button{background:var(--guionero-primary-button-bg,var(--accent));color:var(--guionero-primary-button-ink,#fff)}
 body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button-bg,var(--accent));color:var(--guionero-primary-button-ink,#151225)}
-.sync-primary{background:var(--guionero-primary-button-bg,var(--accent));color:var(--guionero-primary-button-ink,#fff)}
+
 .note-node.selected{border-color:var(--accent)}
 .studio-tab[aria-selected="true"],.script-format-toolbar button.is-active,.paint-layer-row.active{background:var(--guionero-selected-bg,var(--accent-soft));border-color:var(--accent)}
 .studio-tab[aria-selected="true"]{color:var(--guionero-selected-ink,var(--ink))}
@@ -532,7 +502,7 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
 </style>
 
 <link rel="stylesheet" href="./guionero-mobile-crossplatform.css?v=20261227a">
-<link rel="stylesheet" href="./guionero-paint-freeform.css?v=20261228a">
+<link rel="stylesheet" href="./guionero-paint-freeform.css?v=20261229a">
 <link rel="stylesheet" href="./guionero-production.css?v=20261220d" id="guioneroProductionStyles">
 <link rel="stylesheet" href="./guionero-comments.css?v=20261227a">
 </head>
@@ -616,9 +586,14 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
         <div class="stat-pill" id="wordCount">0 palabras</div>
         <button class="icon-button mobile-menu" id="mobileMenuBtn" title="Abrir menú" aria-label="Abrir menú">☰</button>
         <button class="icon-button" id="themeBtn" title="Cambiar modo claro/oscuro" aria-label="Cambiar modo claro u oscuro">☾</button>
-        <button class="outline-button cloud-button" id="syncBtn" title="Sincronizar entre PC y teléfono" hidden style="display:none">☁ <span class="long-label">SYNC</span></button>
-        <button class="outline-button" id="pdfBtn" title="Imprimir o guardar como PDF"><span class="long-label">PDF</span></button>
-        <button class="outline-button export-primary" id="epubBtn" title="Exportar archivo EPUB">EPUB</button>
+        <div class="export-menu-host" id="exportMenuHost">
+          <button type="button" class="outline-button export-primary" id="exportBtn" title="Exportar el guion" aria-label="Exportar el guion" aria-haspopup="true" aria-expanded="false" aria-controls="exportMenu"><span class="long-label">Exportar</span></button>
+          <div class="export-menu" id="exportMenu" role="group" aria-label="Exportar el guion" hidden>
+            <button type="button" id="pdfBtn"><span><strong>PDF</strong><small>Para imprimir o compartir</small></span></button>
+            <button type="button" id="epubBtn"><span><strong>EPUB</strong><small>Para leerlo como libro digital</small></span></button>
+            <button type="button" id="exportFileBtn"><span><strong>Archivo de Guionero</strong><small>Copia de seguridad con dibujos y Node</small></span></button>
+          </div>
+        </div>
       </div>
     </header>
     <nav class="studio-tabs" role="tablist" aria-label="Espacios de Guionero">
@@ -702,55 +677,11 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
 <div class="paint-brush-menu" id="paintBrushMenu" hidden><div class="brush-menu-title">Elegir pincel · Shift+A</div><button class="outline-button" data-paint-tool="pen">✎ Pincel normal</button><button class="outline-button" data-paint-tool="soft">◌ Pincel suave</button><button class="outline-button" data-paint-tool="hard">▰ Bordes duros</button><button class="outline-button" data-paint-tool="fine">╱ Pincel fino</button><button class="outline-button" data-paint-tool="texture">▦ Pincel texturizado</button><button class="outline-button" data-paint-tool="marker">▰ Marcador</button><div class="brush-menu-grid"><button class="outline-button" data-paint-tool="charcoal">Carboncillo</button><button class="outline-button" data-paint-tool="graphite">Grafito</button><button class="outline-button" data-paint-tool="ink">Tinta</button><button class="outline-button" data-paint-tool="calligraphy">Caligrafía</button><button class="outline-button" data-paint-tool="watercolor">Acuarela</button><button class="outline-button" data-paint-tool="oil">Óleo</button><button class="outline-button" data-paint-tool="drybrush">Pincel seco</button><button class="outline-button" data-paint-tool="spray">Aerosol</button><button class="outline-button" data-paint-tool="crayon">Crayón</button><button class="outline-button" data-paint-tool="splatter">Salpicadura</button></div><button class="outline-button" data-paint-tool="eraser">⌫ Borrador</button></div>
 </div>
 <div class="picker" id="picker" role="dialog" aria-label="Elegir formato de línea" aria-modal="false"></div>
-<div class="sync-backdrop" id="syncBackdrop" hidden>
-  <section class="sync-modal" role="dialog" aria-modal="true" aria-labelledby="syncTitle">
-    <button class="sync-close" id="syncCloseBtn" aria-label="Cerrar sincronización">×</button>
-    <div class="sync-kicker">GUIONERO · NUBE</div>
-    <h2 id="syncTitle">Usa el mismo guion en PC y teléfono</h2>
-    <p class="sync-intro">Conecta ambos dispositivos al mismo proyecto de Firebase y entra con la misma cuenta. Los cambios se actualizan automáticamente en los dos.</p>
-    <div class="sync-status-row"><span class="sync-status-dot" id="syncStatusDot"></span><span id="syncModalStatus">Sin conexión a la nube</span></div>
-    <label class="sync-label" for="syncApiKey">Firebase Web API Key</label>
-    <input class="sync-input" id="syncApiKey" autocomplete="off" placeholder="AIza...">
-    <label class="sync-label" for="syncDatabaseUrl">URL de Realtime Database</label>
-    <input class="sync-input" id="syncDatabaseUrl" autocomplete="url" placeholder="https://tu-proyecto-default-rtdb.firebaseio.com">
-    <label class="sync-label" for="syncEmail">Correo de tu cuenta</label>
-    <input class="sync-input" id="syncEmail" type="email" autocomplete="username" placeholder="tu correo">
-    <label class="sync-label" for="syncPassword">Contraseña de Firebase</label>
-    <input class="sync-input" id="syncPassword" type="password" autocomplete="current-password" placeholder="Se usa para entrar; no se guarda">
-    <div class="sync-actions">
-      <button class="sync-primary" id="syncLoginBtn">Conectar / iniciar sesión</button>
-      <button class="sync-secondary" id="syncRegisterBtn">Crear cuenta nueva</button>
-    </div>
-    <button class="sync-disconnect" id="syncDisconnectBtn" hidden>Desconectar este dispositivo</button>
-    <details class="sync-help"><summary>Configuración inicial (solo una vez)</summary>
-      <ol>
-        <li>Publica este archivo como sitio web HTTPS, por ejemplo con <a href="https://app.netlify.com/drop" target="_blank" rel="noopener">Netlify Drop</a>. Luego abre esa misma URL en tu PC y teléfono.</li>
-        <li>En <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase Console</a>, crea un proyecto y una aplicación web. Copia su <b>apiKey</b>.</li>
-        <li>En Authentication → Sign-in method, activa <b>Email/Password</b>.</li>
-        <li>En Realtime Database, crea la base de datos y copia su URL.</li>
-        <li>En Realtime Database → Rules, pega estas reglas y pulsa Publish:</li>
-      </ol>
-      <pre>{
-  "rules": {
-    "guionero": {
-      "$uid": {
-        ".read": "auth != null && auth.uid === $uid",
-        ".write": "auth != null && auth.uid === $uid"
-      }
-    }
-  }
-}</pre>
-      <p>Después abre Guionero desde una dirección web en el PC y el teléfono. En ambos dispositivos usa la misma API Key, URL y cuenta. No publiques la contraseña ni compartas tu cuenta.</p>
-    </details>
-  </section>
-</div>
 <div class="toast" id="toast" role="status"></div>
 <script>
 (() => {
   'use strict';
   const STORAGE_KEY = 'guionero_local_v1';
-  const SYNC_CONFIG_KEY = 'guionero_sync_config_v1';
-  const SYNC_SESSION_KEY = 'guionero_sync_session_v1';
   const TYPES = [
     {type:'SCENE', label:'ESCENA', icon:'▤', placeholder:'INT./EXT. LUGAR - DÍA / NOCHE'},
     {type:'ACTION', label:'ACCIÓN', icon:'✎', placeholder:'Describe lo que vemos y escuchamos…'},
@@ -766,9 +697,6 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
   let activeLine = null, isLoading = false, toastTimer = null, pendingEnter = null;
   let scriptContextMenu = null, contextMenuTarget = null, contextMenuSelection = null;
   let historyPopup = null, historyActiveIndex = -1, historyItems = [];
-  let applyingRemote = false, syncReady = false, syncSession = null, syncConfig = null;
-  let cloudSaveTimer = null, cloudPollTimer = null, lastCloudTimestamp = 0, clientId = localClientId();
-  let localEditVersion = 0, cloudWriteInFlight = false, cloudWriteQueued = false;
   let state = {title:'Mi guion para YouTube', theme:'light', blocks:[{type:'SCENE',text:''}]};
   window.GuioneroSetSaveIndicator=(kind='saved',message='')=>{const box=$('scriptSaveIndicator'),label=$('saveStatus');if(box){box.classList.toggle('is-saved',kind==='saved');box.classList.toggle('is-dirty',kind==='dirty');box.classList.toggle('is-error',kind==='error');box.dataset.state=kind;box.title=message||(kind==='saved'?'Los cambios están guardados':'Hay cambios pendientes de guardar');}if(label)label.textContent=message||(kind==='saved'?'Guardado':'No guardado');};
 
@@ -799,6 +727,7 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     return out.replace(/\u00a0/g,' ').replace(/\r/g,'');
   }
   function sanitizeInlineHtml(html) {
+    if(!/[<>&\u00a0\r\0]/.test(html||''))return String(html||''); // solo letras: no hay nada que limpiar (pasa en casi todas las líneas)
     const template=document.createElement('template'); template.innerHTML=String(html||'');
     const allowed=new Set(['B','STRONG','I','EM','U','S','DEL','BR','SPAN']);
     const walk=parent=>Array.from(parent.childNodes).forEach(node=>{
@@ -1060,6 +989,7 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
   }
   let shiftEnterPending=false;
   function nextTypeAfterEnter(type){
+    const video=window.GuioneroYouTube?.nextType?.(normalizeType(type));if(video)return video;
     const transitions={SCENE:'ACTION',ACTION:'ACTION',CHARACTER:'DIALOGUE',DIALOGUE:'ACTION',PARENTHETICAL:'DIALOGUE',TRANSITION:'SCENE',INTRO:'ACTION'};
     return transitions[normalizeType(type)]||'ACTION';
   }
@@ -1079,8 +1009,19 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     setCaretOffset(line,0);
     markActiveLineWithoutMovingCaret(line);
   }
+  // Quien empieza a escribir sin elegir nada escribe su primera frase en la línea de escena. Si lo escrito es una frase
+  // y no un encabezado, al pulsar Enter queda como acción: sin mayúsculas ni negrita.
+  function firstLineProse(line){
+    if(line.dataset.type!=='SCENE'||blockElements()[0]!==line)return false;
+    const text=lineText(line).trim(),words=text.split(/\s+/).length;
+    if(text===text.toLocaleUpperCase('es')||/^(int|ext|interior|exterior)\b/i.test(text)||/\s[-–—]\s/.test(text))return false;
+    return words>=5&&/[,;:¿?¡!]|[.…](\s|$)/.test(text)||words>=9;
+  }
+  const proseToAction=line=>{if(line&&script.contains(line)&&firstLineProse(line))setLineMeta(line,'ACTION');};
+  window.GuioneroProseToAction=proseToAction; // guionero-writing-aids.js: antes de poner el punto final
   function createPendingEnter(line){
     if(!line||!script.contains(line))return null;
+    proseToAction(line);
     pendingEnter={line,type:normalizeType(line.dataset.type),before:new Set(blockElements())};
     return pendingEnter;
   }
@@ -1238,9 +1179,11 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
       if(child.nodeType===1 && !child.classList.contains('script-line') && /^(P|DIV|SECTION|H[1-6])$/.test(child.tagName)) setLineMeta(child,'ACTION');
     });
     activeLine=selectionLine();
-    blockElements().forEach(line=>{ if(line===activeLine) line.dataset.active='true'; else delete line.dataset.active; });
-    closePicker(); closeHistorySuggestions(); afterEdit();
+    blockElements().forEach(line=>{ if(line===activeLine) line.dataset.active='true'; else if(line.dataset.active) delete line.dataset.active; });
+    closePicker(); closeHistorySuggestions(); afterTyping(event);
   }
+  // Tipo de lo que se pega suelto: en un video de YouTube es lo que se dice.
+  const looseType=()=>window.GuioneroYouTube?.active?.()?'DIALOGUE':'ACTION';
   function onEditorPaste(event) {
     const clipboard=event.clipboardData || window.clipboardData;
     const text=clipboard.getData('text/plain');
@@ -1251,15 +1194,17 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     let range=sel?.rangeCount?sel.getRangeAt(0).cloneRange():null;
     const inLine=node=>!!node&&script.contains(node)&&!!directBlockFromNode(node);
     if(!range||!inLine(range.startContainer)||!inLine(range.endContainer)) {
-      const line=selectionLine()||blockElements().at(-1)||createLine('ACTION','',false);
+      const line=selectionLine()||blockElements().at(-1)||createLine(looseType(),'',false);
       range=document.createRange(); range.selectNodeContents(line); range.collapse(false);
     }
     // Un guion copiado de un chat (Claude, ChatGPT…) se ordena: cada parte va a su tipo de línea.
     let parsed=null;
-    try{parsed=window.GuioneroScriptPaste?.parse(text,html)||null;}catch(_){parsed=null;}
+    try{parsed=window.GuioneroScriptPaste?.parse(text,html,{video:!!window.GuioneroYouTube?.active?.()})||null;}catch(_){parsed=null;}
     if(parsed?.blocks?.length){
       const makeLine=(block,target)=>{const el=target||document.createElement('p');setLineMeta(el,block.type);if(typeof block.html==='string'&&block.html)el.innerHTML=sanitizeInlineHtml(block.html);else el.textContent=block.text||'';return el;};
+      const wasBlank=blockElements().length===1&&lineIsBlank(blockElements()[0]);
       const placed=insertScriptBlocksAt(script,range,parsed.blocks,makeLine);
+      if(placed&&wasBlank&&parsed.stats?.kinds)window.GuioneroYouTube?.pastedVideo?.();
       if(placed){
         activeLine=placed.line;setCaretOffset(placed.line,placed.offset);markActiveLineWithoutMovingCaret(placed.line);
         closePicker();closeHistorySuggestions();afterEdit();
@@ -1270,7 +1215,7 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     }
     // Se inserta el texto en su sitio en lugar de reescribir la línea con textContent,
     // que borraba la negrita y el sombreado de la línea.
-    const result=pastePlainTextPreservingFormat(script,range,text,prev=>createLine('ACTION','',false,prev.nextElementSibling));
+    const result=pastePlainTextPreservingFormat(script,range,text,prev=>createLine(looseType(),'',false,prev.nextElementSibling));
     if(result) { activeLine=result.line; setCaretOffset(result.line,result.offset); }
     closePicker(); afterEdit();
   }
@@ -1326,6 +1271,9 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     script.focus({preventScroll:true});
     if(selection){selection.removeAllRanges();selection.addRange(contextMenuSelection);}
     markActiveLineWithoutMovingCaret(line);
+    // El menú se hace de nuevo si cambió el tipo de guion (clásico o YouTube).
+    const parts=window.GuioneroYouTube?.active?.()?window.GuioneroYouTube.parts():null;
+    if(scriptContextMenu&&scriptContextMenu.dataset.mode!==(parts?'youtube':'')){scriptContextMenu.remove();scriptContextMenu=null;}
     if(!scriptContextMenu){
       scriptContextMenu=document.createElement('div');
       scriptContextMenu.id='scriptLineContextMenu';
@@ -1333,15 +1281,17 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
       scriptContextMenu.setAttribute('role','menu');
       scriptContextMenu.setAttribute('aria-label','Cambiar formato de línea');
       const options=[['SCENE','Escena'],['CHARACTER','Personaje'],['DIALOGUE','Diálogo'],['INTRO','Intro'],['ACTION','Acción'],['PARENTHETICAL','Parentética'],['TRANSITION','Transición']];
-      scriptContextMenu.innerHTML='<div class="menu-heading">Formato de línea</div>'+options.map(([type,label])=>'<button type="button" role="menuitem" data-context-type="'+type+'">'+label+'</button>').join('');
+      scriptContextMenu.dataset.mode=parts?'youtube':'';
+      scriptContextMenu.innerHTML='<div class="menu-heading">Formato de línea</div>'+(parts?parts.map(p=>'<button type="button" role="menuitem" data-context-type="'+p.type+'" data-context-part="'+p.key+'">'+p.label+'</button>'):options.map(([type,label])=>'<button type="button" role="menuitem" data-context-type="'+type+'">'+label+'</button>')).join('');
       scriptContextMenu.addEventListener('pointerdown',e=>{if(e.target.closest?.('[data-context-type]'))e.preventDefault();});
       scriptContextMenu.addEventListener('click',e=>{
         const button=e.target.closest?.('[data-context-type]');
         if(!button)return;
         const target=contextMenuTarget;
         const selectedRange=contextMenuSelection?.cloneRange?.()||null;
-        const type=button.dataset.contextType;
+        const type=button.dataset.contextType,part=button.dataset.contextPart;
         closeScriptContextMenu();
+        if(part){window.GuioneroYouTube.applyPart(part,target);return;}
         applyScriptElementType(type,target,selectedRange);
       });
       document.body.appendChild(scriptContextMenu);
@@ -1381,6 +1331,7 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     else{const first=picker.querySelector('[data-pick]');if(first)first.focus({preventScroll:true});}
   }
   function renderTypePicker(focusFirst=true) {
+    if(window.GuioneroYouTube?.renderPicker?.(picker,()=>activeLine,closePicker)){if(focusFirst)picker.querySelector('.picker-option')?.focus({preventScroll:true});return;}
     picker.innerHTML='<button class="picker-close" aria-label="Cerrar">×</button><div class="picker-title">¿Qué vas a escribir?</div><div class="picker-grid">'+TYPES.map(t=>`<button class="picker-option" data-pick="${t.type}"><span class="key">${t.icon}</span><span>${t.label}</span></button>`).join('')+'</div>';
     picker.querySelector('.picker-close').addEventListener('click',closePicker);
     picker.querySelectorAll('[data-pick]').forEach(btn=>btn.addEventListener('click',()=>{
@@ -1425,7 +1376,6 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
   document.addEventListener('keydown', e=>{
     if(e.key==='Escape') {
       if(picker.classList.contains('visible')) { closePicker(); if(activeLine && script.contains(activeLine)) focusLine(activeLine,true); }
-      if(!$('syncBackdrop').hidden) closeSyncModal();
       return;
     }
     if(!picker.classList.contains('visible')) return;
@@ -1449,14 +1399,30 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     return all ? all.split(/\s+/).length : 0;
   }
   function afterEdit() {
+    clearTimeout(typingTimer); typingTimer=0; typingSince=0;
     refreshNavigation(); refreshStats(); saveState();
   }
+  // En un guion largo, repasarlo entero con cada letra hacía que el teclado se quedara atrás en teléfonos modestos.
+  // Mientras se escribe se espera a una pausa corta (1,5 s como mucho); al salir de la página se guarda enseguida.
+  let typingTimer=0, typingSince=0;
+  const LONG_SCRIPT=120;
+  function afterTyping(event) {
+    if(!/^(insert(Text|CompositionText|ReplacementText)|deleteContent)/.test(event?.inputType||'')||script.children.length<LONG_SCRIPT) { afterEdit(); return; }
+    const now=Date.now(); typingSince=typingSince||now;
+    clearTimeout(typingTimer);
+    typingTimer=setTimeout(afterEdit,Math.max(0,Math.min(300,typingSince+1500-now)));
+  }
+  const finishTyping=()=>{ if(typingTimer) afterEdit(); };
+  window.addEventListener('pagehide',finishTyping,true);
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') finishTyping(); },true);
+  script.addEventListener('blur',finishTyping);
   function refreshStats() {
     const words=getWordCount();
     $('wordCount').textContent=words+' '+(words===1?'palabra':'palabras');
     $('sidebarWordCount').textContent=words+' '+(words===1?'palabra':'palabras');
     const scenes=blockElements().filter(el=>el.dataset.type==='SCENE' && cleanText(el));
-    $('sidebarSceneCount').textContent=scenes.length+' '+(scenes.length===1?'escena':'escenas');
+    const noun=window.GuioneroYouTube?.active?.()?['parte','partes']:['escena','escenas'];
+    $('sidebarSceneCount').textContent=scenes.length+' '+(scenes.length===1?noun[0]:noun[1]);
     $('sceneCount').textContent=scenes.length;
     const chars=new Set(blockElements().filter(el=>el.dataset.type==='CHARACTER' && cleanText(el)).map(el=>cleanText(el).toUpperCase()));
     $('characterCount').textContent=chars.size;
@@ -1474,7 +1440,7 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     const filteredScenes=scenes.filter(s=>!query || s.text.toLocaleLowerCase('es').includes(query));
     const filteredChars=characters.filter(c=>!query || c.text.toLocaleLowerCase('es').includes(query));
     if(!filteredScenes.length) $('sceneNav').innerHTML=`<div class="nav-empty">${query?'No hay escenas que coincidan.':'Tus escenas aparecerán aquí cuando escribas sus encabezados.'}</div>`;
-    filteredScenes.forEach(s=>addNavItem($('sceneNav'),s.line,String(scenes.indexOf(s)+1),s.text,sceneExcerpt(lines,s.index)));
+    filteredScenes.forEach(s=>addNavItem($('sceneNav'),s.line,String(scenes.indexOf(s)+1),s.text,sceneExcerpt(lines,s.index),window.GuioneroYouTube?.partTime?.(lines,s.index)||''));
     if(!filteredChars.length) $('characterNav').innerHTML=`<div class="nav-empty">${query?'No hay personajes que coincidan.':'Los nombres aparecerán aquí cuando añadas personajes.'}</div>`;
     filteredChars.forEach(c=>addNavItem($('characterNav'),c.line,c.text.charAt(0),c.text));
   }
@@ -1483,11 +1449,11 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     for(let i=index+1;i<lines.length&&lines[i].dataset.type!=='SCENE';i++) { const text=cleanText(lines[i]); if(text&&lines[i].dataset.type!=='CHARACTER') return text.slice(0,120); }
     return '';
   }
-  function addNavItem(container,line,symbol,label,excerpt='') {
+  function addNavItem(container,line,symbol,label,excerpt='',time='') {
     const btn=document.createElement('button'); btn.type='button'; btn.className='nav-item'; btn.title=label; btn.dataset.translationProtect='true';
     const sym=document.createElement('span'); sym.className='nav-symbol'; sym.textContent=symbol;
     const lab=document.createElement('span'); lab.className='nav-label'; lab.textContent=label;
-    btn.append(sym,lab); if(excerpt){const ex=document.createElement('span');ex.className='nav-excerpt';ex.textContent=excerpt;btn.append(ex);} btn.addEventListener('click',()=>jumpTo(line)); container.appendChild(btn);
+    btn.append(sym,lab); if(time){const t=document.createElement('span');t.className='nav-time';t.textContent=time;btn.append(t);} if(excerpt){const ex=document.createElement('span');ex.className='nav-excerpt';ex.textContent=excerpt;btn.append(ex);} btn.addEventListener('click',()=>jumpTo(line)); container.appendChild(btn);
   }
   function jumpTo(line) {
     if(!line || !script.contains(line)) return;
@@ -1521,7 +1487,6 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
   $('epubBtn').addEventListener('click',exportEpub);
   function saveState() {
     if(isLoading || window.GuioneroStudioBooting || window.__guioneroProjectSwitchInProgress) return;
-    localEditVersion++;
     state.title=$('mainTitle').value.trim()||'Mi guion para YouTube';
     state.blocks=blockData(); state.theme=document.body.dataset.theme;
     // Comentarios de las líneas (guionero-comments.js): se guardan con el guion.
@@ -1529,8 +1494,7 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     try { if(window.GuioneroStudio?.exportState) state.studio=window.GuioneroStudio.exportState(); } catch(e) {}
     try { window.__guioneroSafeStorage.setItem(STORAGE_KEY,JSON.stringify(state)); }
     catch(err) { window.GuioneroSetSaveIndicator?.('error','No guardado'); return; }
-    if(!applyingRemote){window.GuioneroSetSaveIndicator?.('dirty','No guardado');window.dispatchEvent(new CustomEvent('guionero-script-dirty'));}
-    if(syncReady && !applyingRemote){$('saveStatus').textContent='No guardado · sincronizando…';scheduleCloudSave();}
+    window.GuioneroSetSaveIndicator?.('dirty','No guardado');window.dispatchEvent(new CustomEvent('guionero-script-dirty'));
   }
   window.GuioneroSaveScriptState=saveState;
   function loadState() {
@@ -1637,222 +1601,6 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
   }
 
   // Sincronización entre dispositivos con Firebase Authentication + Realtime Database.
-  function localClientId() {
-    try {
-      let id=window.__guioneroSafeStorage.getItem('guionero_client_id_v1');
-      if(!id) { id=makeUuid(); window.__guioneroSafeStorage.setItem('guionero_client_id_v1',id); }
-      return id;
-    } catch(e) { return makeUuid(); }
-  }
-  function setSyncStatus(message, connected=syncReady) {
-    $('syncModalStatus').textContent=message;
-    $('syncStatusDot').classList.toggle('connected',!!connected);
-    $('syncDisconnectBtn').hidden=!syncSession;
-  }
-  function openSyncModal() {
-    try {
-      const cfg=JSON.parse(window.__guioneroSafeStorage.getItem(SYNC_CONFIG_KEY)||'{}');
-      $('syncApiKey').value=cfg.apiKey||''; $('syncDatabaseUrl').value=cfg.databaseURL||''; $('syncEmail').value=cfg.email||'';
-    } catch(e) {}
-    $('syncPassword').value=''; $('syncBackdrop').hidden=false;
-    $('syncDisconnectBtn').hidden=!syncSession;
-    if(syncReady) setSyncStatus('Conectado · sincronizando automáticamente',true);
-    else if(syncSession) setSyncStatus('Sesión guardada; intenta volver a conectar',false);
-    else setSyncStatus('Sin conexión a la nube',false);
-    $('syncApiKey').focus({preventScroll:true});
-  }
-  function closeSyncModal() { $('syncBackdrop').hidden=true; }
-  $('syncBtn').addEventListener('click',openSyncModal);
-  $('syncCloseBtn').addEventListener('click',closeSyncModal);
-  $('syncBackdrop').addEventListener('mousedown',e=>{if(e.target===$('syncBackdrop')) closeSyncModal();});
-  $('syncLoginBtn').addEventListener('click',()=>connectCloud(false));
-  $('syncRegisterBtn').addEventListener('click',()=>connectCloud(true));
-  $('syncDisconnectBtn').addEventListener('click',disconnectCloud);
-
-  function getCloudInputs() {
-    const apiKey=$('syncApiKey').value.trim();
-    let databaseURL=$('syncDatabaseUrl').value.trim().replace(/\/$/,'');
-    const email=$('syncEmail').value.trim(); const password=$('syncPassword').value;
-    if(!apiKey || !databaseURL || !email || !password) throw new Error('Completa la API Key, la URL, el correo y la contraseña.');
-    if(!/^https:\/\//i.test(databaseURL)) throw new Error('La URL de la base de datos debe comenzar por https://');
-    const url=new URL(databaseURL);
-    if(!/(firebaseio\.com|firebasedatabase\.app)$/i.test(url.hostname)) throw new Error('Comprueba que la URL sea la de Firebase Realtime Database.');
-    return {apiKey,databaseURL,email,password};
-  }
-  async function firebaseAuth(config, createAccount) {
-    const endpoint=createAccount?'accounts:signUp':'accounts:signInWithPassword';
-    const response=await fetch(`https://identitytoolkit.googleapis.com/v1/${endpoint}?key=${encodeURIComponent(config.apiKey)}`,{
-      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:config.email,password:config.password,returnSecureToken:true})
-    });
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok) {
-      const code=data.error?.message||'AUTH_ERROR';
-      const messages={EMAIL_EXISTS:'Ese correo ya tiene cuenta. Pulsa “Conectar / iniciar sesión”.',EMAIL_NOT_FOUND:'No existe una cuenta con ese correo. Crea una cuenta nueva o revisa el correo.',INVALID_PASSWORD:'La contraseña no es correcta.',INVALID_LOGIN_CREDENTIALS:'Correo o contraseña incorrectos.',WEAK_PASSWORD:'La contraseña debe tener al menos 6 caracteres.',OPERATION_NOT_ALLOWED:'Activa Email/Password en Firebase Authentication.',API_KEY_INVALID:'La API Key de Firebase no es válida.'};
-      throw new Error(messages[code]||('Firebase no pudo iniciar sesión: '+code.replaceAll('_',' ').toLowerCase()+'.'));
-    }
-    return {uid:data.localId,idToken:data.idToken,refreshToken:data.refreshToken,expiresAt:Date.now()+Number(data.expiresIn||3600)*1000};
-  }
-  async function refreshFirebaseToken() {
-    if(!syncSession?.refreshToken || !syncConfig?.apiKey) throw new Error('La sesión expiró. Conecta tu cuenta otra vez.');
-    const body=new URLSearchParams({grant_type:'refresh_token',refresh_token:syncSession.refreshToken});
-    const response=await fetch(`https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(syncConfig.apiKey)}`,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body});
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok) throw new Error('La sesión expiró. Vuelve a conectar tu cuenta.');
-    syncSession={...syncSession,uid:data.user_id||syncSession.uid,idToken:data.id_token,refreshToken:data.refresh_token||syncSession.refreshToken,expiresAt:Date.now()+Number(data.expires_in||3600)*1000};
-    window.__guioneroSafeStorage.setItem(SYNC_SESSION_KEY,JSON.stringify(syncSession));
-  }
-  async function ensureFirebaseToken() {
-    if(!syncSession || !syncConfig) throw new Error('Conecta tu cuenta para sincronizar.');
-    if(Date.now() > Number(syncSession.expiresAt||0)-120000) await refreshFirebaseToken();
-    return syncSession.idToken;
-  }
-  function cloudUrl() {
-    if(!syncConfig || !syncSession?.uid) throw new Error('Falta la cuenta de sincronización.');
-    return `${syncConfig.databaseURL}/guionero/${encodeURIComponent(syncSession.uid)}/main.json`;
-  }
-  async function databaseRequest(method, payload) {
-    let token=await ensureFirebaseToken();
-    const request=()=>fetch(`${cloudUrl()}?auth=${encodeURIComponent(token)}`,{
-      method,headers:{'Content-Type':'application/json'},...(payload===undefined?{}:{body:JSON.stringify(payload)})
-    });
-    let response=await request();
-    if(response.status===401 || response.status===403) {
-      await refreshFirebaseToken(); token=syncSession.idToken; response=await request();
-    }
-    const data=await response.json().catch(()=>null);
-    if(!response.ok) {
-      if(response.status===401 || response.status===403) throw new Error('Firebase rechazó el acceso. Revisa las reglas de Realtime Database y vuelve a conectar.');
-      throw new Error('Error de Firebase ('+response.status+'). Revisa la URL y las reglas de la base de datos.');
-    }
-    return data;
-  }
-  async function connectCloud(createAccount) {
-    let cfg;
-    try { cfg=getCloudInputs(); }
-    catch(err) { setSyncStatus(err.message,false); showToast(err.message); return; }
-    $('syncLoginBtn').disabled=true; $('syncRegisterBtn').disabled=true;
-    setSyncStatus(createAccount?'Creando cuenta…':'Conectando…',false);
-    try {
-      const session=await firebaseAuth(cfg,createAccount);
-      syncConfig={apiKey:cfg.apiKey,databaseURL:cfg.databaseURL,email:cfg.email};
-      syncSession=session; window.__guioneroSafeStorage.setItem(SYNC_CONFIG_KEY,JSON.stringify(syncConfig)); window.__guioneroSafeStorage.setItem(SYNC_SESSION_KEY,JSON.stringify(syncSession));
-      syncReady=true;
-      const remote=await databaseRequest('GET');
-      if(remote && Array.isArray(remote.blocks) && remoteMatchesActiveProject(remote)) {
-        const localIsBlank=blockData().filter(b=>b.text.trim()).length===0 && ($('mainTitle').value.trim()==='Mi guion para YouTube'||!$('mainTitle').value.trim());
-        if(localIsBlank || confirm('Ya existe un guion en la nube. ¿Quieres cargarlo y reemplazar el borrador de este dispositivo?\n\nAceptar: cargar el guion de la nube.\nCancelar: conservar este borrador y subirlo a la nube.')) {
-          applyRemoteState(remote); lastCloudTimestamp=Number(remote.cloudUpdatedAt)||Date.now();
-        } else { lastCloudTimestamp=Number(remote.cloudUpdatedAt)||0; await pushCloudNow(); }
-      } else {
-        lastCloudTimestamp=Number(remote?.cloudUpdatedAt)||0; await pushCloudNow();
-      }
-      startCloudPolling();
-      setSyncStatus('Conectado · sincronizando automáticamente',true);
-      $('syncPassword').value=''; $('syncDisconnectBtn').hidden=false;
-      showToast('Guion conectado a la nube.');
-    } catch(err) {
-      syncReady=false; setSyncStatus(err.message,false); showToast(err.message);
-    } finally { $('syncLoginBtn').disabled=false; $('syncRegisterBtn').disabled=false; }
-  }
-  function remoteMatchesActiveProject(remote) {
-    const activeId=window.__guioneroSafeStorage.getItem('guionero_active_project_id');
-    if(!activeId)return true;
-    const boundId=window.__guioneroSafeStorage.getItem('guionero_cloud_bound_project_id');
-    if(remote?.projectId)return remote.projectId===activeId;
-    if(boundId&&boundId!==activeId)return false;
-    return true;
-  }
-  function applyRemoteState(remote) {
-    if(!remote || !Array.isArray(remote.blocks)) return;
-    const activeId=window.__guioneroSafeStorage.getItem('guionero_active_project_id');if(activeId)window.__guioneroSafeStorage.setItem('guionero_cloud_bound_project_id',remote.projectId||activeId);
-    applyingRemote=true; isLoading=true;
-    state.title=typeof remote.title==='string'&&remote.title.trim()?remote.title:'Mi guion para YouTube';
-    state.theme=remote.theme==='dark'?'dark':'light';
-    state.blocks=remote.blocks.map(b=>({type:normalizeType(b?.type),text:String(b?.text??''),html:typeof b?.html==='string'?sanitizeInlineHtml(b.html):undefined}));
-    if(!state.blocks.length) state.blocks=[{type:'SCENE',text:''}];
-    $('mainTitle').value=state.title; $('sidebarTitle').value=state.title;
-    document.body.dataset.theme=state.theme; script.innerHTML='';
-    state.blocks.forEach(b=>createLine(b.type,b.text,false,null,b.html));
-    if(!blockElements().length) createLine('SCENE','',false);
-    applyTheme(); refreshNavigation(); refreshStats();
-    try { window.__guioneroSafeStorage.setItem(STORAGE_KEY,JSON.stringify({...state,blocks:blockData()})); } catch(e) {}
-    if(remote.studio&&window.GuioneroStudio?.importState){try{window.GuioneroStudio.importState(remote.studio,{notifyCloud:false});}catch(e){showToast('El guion se sincronizó, pero el espacio Node remoto no pudo restaurarse.');}}
-    isLoading=false; applyingRemote=false;
-    window.GuioneroSetSaveIndicator?.('dirty','No guardado');window.dispatchEvent(new CustomEvent('guionero-script-dirty'));
-  }
-  function scheduleCloudSave() {
-    if(!syncReady || applyingRemote || window.__guioneroProjectSwitchInProgress) return;
-    clearTimeout(cloudSaveTimer);
-    cloudSaveTimer=setTimeout(()=>{
-      cloudSaveTimer=null;
-      pushCloudNow().catch(err=>{ setSyncStatus(err.message,false); syncReady=false; });
-    },450);
-  }
-  async function pushCloudNow() {
-    if(!syncReady || applyingRemote || window.__guioneroProjectSwitchInProgress) return;
-    if(cloudWriteInFlight) { cloudWriteQueued=true; return; }
-    cloudWriteInFlight=true;
-    const payload={title:$('mainTitle').value.trim()||'Mi guion para YouTube',theme:document.body.dataset.theme,blocks:blockData(),...(window.GuioneroStudio?.exportState?{studio:window.GuioneroStudio.exportState()}:{}),projectId:window.__guioneroSafeStorage.getItem('guionero_active_project_id')||null,cloudUpdatedAt:Math.max(Date.now(),lastCloudTimestamp+1),cloudWriterId:clientId};
-    try {
-      await databaseRequest('PUT',payload);
-      lastCloudTimestamp=Math.max(lastCloudTimestamp,payload.cloudUpdatedAt);
-      window.GuioneroSetSaveIndicator?.('dirty','No guardado');
-      if(!$('syncBackdrop').hidden) setSyncStatus('Conectado · sincronizado ahora',true);
-    } finally {
-      cloudWriteInFlight=false;
-      if(cloudWriteQueued) { cloudWriteQueued=false; scheduleCloudSave(); }
-    }
-  }
-  async function checkRemoteChanges() {
-    if(!syncReady || applyingRemote || window.__guioneroProjectSwitchInProgress || cloudWriteInFlight || cloudSaveTimer) return;
-    const localVersionAtStart=localEditVersion;
-    try {
-      const remote=await databaseRequest('GET');
-      if(localVersionAtStart!==localEditVersion || cloudSaveTimer || cloudWriteInFlight) return;
-      const remoteStamp=Number(remote?.cloudUpdatedAt)||0;
-      if(remote && Array.isArray(remote.blocks) && remoteStamp>lastCloudTimestamp && remote.cloudWriterId!==clientId) {
-        if(!remoteMatchesActiveProject(remote)){lastCloudTimestamp=remoteStamp;return;}
-        applyRemoteState(remote); lastCloudTimestamp=remoteStamp;
-        if(!$('syncBackdrop').hidden) setSyncStatus('Conectado · llegó un cambio desde otro dispositivo',true);
-      }
-    } catch(err) {
-      syncReady=false; clearInterval(cloudPollTimer); cloudPollTimer=null; setSyncStatus(err.message,false);
-    }
-  }
-  function startCloudPolling() {
-    clearInterval(cloudPollTimer); cloudPollTimer=setInterval(checkRemoteChanges,1300);
-  }
-  function disconnectCloud() {
-    syncReady=false; syncSession=null; syncConfig=null; lastCloudTimestamp=0;
-    clearInterval(cloudPollTimer); clearTimeout(cloudSaveTimer); cloudPollTimer=null; cloudSaveTimer=null;
-    window.__guioneroSafeStorage.removeItem(SYNC_SESSION_KEY); window.__guioneroSafeStorage.removeItem(SYNC_CONFIG_KEY);
-    setSyncStatus('Sin conexión a la nube',false); $('syncPassword').value='';
-    showToast('Sincronización desactivada en este dispositivo.');
-  }
-  function resumeCloudSession() {
-    try {
-      syncConfig=JSON.parse(window.__guioneroSafeStorage.getItem(SYNC_CONFIG_KEY)||'null');
-      syncSession=JSON.parse(window.__guioneroSafeStorage.getItem(SYNC_SESSION_KEY)||'null');
-      if(syncConfig && syncSession && syncSession.idToken) {
-        syncReady=true;
-        const versionAtStart=localEditVersion;
-        databaseRequest('GET').then(remote=>{
-          const localChangedWhileConnecting=localEditVersion!==versionAtStart || !!cloudSaveTimer;
-          if(localChangedWhileConnecting) {
-            lastCloudTimestamp=Number(remote?.cloudUpdatedAt)||0;
-            scheduleCloudSave();
-          } else if(remote && Array.isArray(remote.blocks) && remoteMatchesActiveProject(remote)) {
-            applyRemoteState(remote); lastCloudTimestamp=Number(remote.cloudUpdatedAt)||0;
-          } else if(remote && Array.isArray(remote.blocks)) {
-            lastCloudTimestamp=Number(remote.cloudUpdatedAt)||0;
-          } else pushCloudNow();
-          startCloudPolling(); setSyncStatus('Conectado · sincronizando automáticamente',true);
-        }).catch(err=>{ syncReady=false; setSyncStatus(err.message,false); });
-      }
-    } catch(e) { syncReady=false; }
-  }
-
-  window.addEventListener('guionero-studio-change',()=>{if(!syncReady||applyingRemote||window.GuioneroStudioBooting||window.__guioneroProjectSwitchInProgress)return;localEditVersion++;try{if(window.GuioneroStudio?.exportState)state.studio=window.GuioneroStudio.exportState();}catch(e){}scheduleCloudSave();});
   // Keep Script's in-memory title/theme aligned when the project library activates a project live.
   window.GuioneroScriptProjectAPI={syncAfterProjectSwitch(localState={},titleOverride=null,themeOverride=null){
     isLoading=true;
@@ -1870,8 +1618,9 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
   }};
   window.addEventListener('guionero-script-rendered',()=>{refreshNavigation();refreshStats();saveState();});
   loadState();
-  // El SYNC antiguo (correo y contraseña de Firebase) se sustituyó por la cuenta de Google de guionero-account.js.
-  void resumeCloudSession;
+  // El SYNC antiguo (correo y contraseña de Firebase) se quitó: la cuenta de Google de guionero-account.js lo reemplaza.
+  // Se borran las credenciales que hubiera dejado en este navegador.
+  for(const key of ['guionero_sync_config_v1','guionero_sync_session_v1']){try{window.__guioneroSafeStorage.removeItem(key);}catch(_){}}
   // Atajo global de guardado para cuando el foco está fuera del guion.
   document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(window.GuioneroSaveProject)window.GuioneroSaveProject();else{saveState();showToast('Guion guardado.');}}});
 })();
@@ -1941,7 +1690,7 @@ function persist(notifyCloud=true){
 }
 function toast(msg){const t=$('toast');if(!t)return;t.textContent=msg;t.classList.add('show');clearTimeout(toast._timer);toast._timer=setTimeout(()=>t.classList.remove('show'),2500)}
 function safeText(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function sanitizeScriptHtml(html){const template=document.createElement('template');template.innerHTML=String(html||'');const allowed=new Set(['B','STRONG','I','EM','U','S','DEL','BR','SPAN']);const walk=parent=>Array.from(parent.childNodes).forEach(node=>{if(node.nodeType===Node.TEXT_NODE)return;if(node.nodeType!==Node.ELEMENT_NODE){node.remove();return;}walk(node);if(!allowed.has(node.tagName)){node.replaceWith(...Array.from(node.childNodes));return;}if(node.tagName==='SPAN'){const isShade=node.classList.contains('script-shade')||node.hasAttribute('data-script-shade');if(isShade){const c=/^#[0-9a-f]{6}$/i.test(node.dataset.scriptShade||'')?node.dataset.scriptShade.toLowerCase():'#ffe58a';const exp=node.dataset.export==='true'?'true':'false';Array.from(node.attributes).forEach(a=>node.removeAttribute(a.name));node.className='script-shade';node.dataset.scriptShade=c;node.dataset.export=exp;node.style.backgroundColor=hexRgba(c,.34);node.style.color='inherit';}else{Array.from(node.attributes).forEach(a=>node.removeAttribute(a.name));}}else Array.from(node.attributes).forEach(a=>node.removeAttribute(a.name));});walk(template.content);return template.innerHTML;}
+function sanitizeScriptHtml(html){if(!/[<>&\u00a0\r\0]/.test(html||''))return String(html||'');const template=document.createElement('template');template.innerHTML=String(html||'');const allowed=new Set(['B','STRONG','I','EM','U','S','DEL','BR','SPAN']);const walk=parent=>Array.from(parent.childNodes).forEach(node=>{if(node.nodeType===Node.TEXT_NODE)return;if(node.nodeType!==Node.ELEMENT_NODE){node.remove();return;}walk(node);if(!allowed.has(node.tagName)){node.replaceWith(...Array.from(node.childNodes));return;}if(node.tagName==='SPAN'){const isShade=node.classList.contains('script-shade')||node.hasAttribute('data-script-shade');if(isShade){const c=/^#[0-9a-f]{6}$/i.test(node.dataset.scriptShade||'')?node.dataset.scriptShade.toLowerCase():'#ffe58a';const exp=node.dataset.export==='true'?'true':'false';Array.from(node.attributes).forEach(a=>node.removeAttribute(a.name));node.className='script-shade';node.dataset.scriptShade=c;node.dataset.export=exp;node.style.backgroundColor=hexRgba(c,.34);node.style.color='inherit';}else{Array.from(node.attributes).forEach(a=>node.removeAttribute(a.name));}}else Array.from(node.attributes).forEach(a=>node.removeAttribute(a.name));});walk(template.content);return template.innerHTML;}
 function hexRgba(hex,alpha=.34){const h=String(hex||'#ffe58a').replace('#','');const n=parseInt(h.length===3?h.split('').map(x=>x+x).join(''):h,16);return Number.isFinite(n)?`rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${alpha})`:`rgba(255,229,138,${alpha})`;}
 function isLoneBreakLine(el){if(!el)return false;let breaks=0;for(const n of el.childNodes){if(n.nodeType===Node.TEXT_NODE){if(n.nodeValue)return false;}else if(n.nodeType===Node.ELEMENT_NODE&&n.tagName==='BR')breaks++;else return false;}return breaks===1;}
 function lineHtml(el){return isLoneBreakLine(el)?'':sanitizeScriptHtml(el?.innerHTML||'');}
@@ -2190,7 +1939,8 @@ function syncMeasuredScriptPages(flow,notifyCloud=true){
  const freshFlow=getViewerFlow();if(!freshFlow.valid||freshFlow.pages.length<needed){throw new Error('La paginación medida no pudo validar la secuencia de escritura.');}ordered=freshFlow.pages.slice();
  for(const group of groups){const band=Math.min(groupBands.get(group)||0,ordered.length-1),target=ordered[band];if(!target)continue;const oldId=group.dataset.pageId;if(oldId!==target.id){for(const c of model.connections){if(c.toNode===oldId&&((c.type==='visual'&&c.toPort==='visual-in')||(c.type==='composite'&&c.toPort==='merge-in')))c.toNode=target.id;}group.dataset.pageId=target.id;}}
  for(const el of lines){const band=Math.min(lineBands.get(el)||0,ordered.length-1);el.dataset.pageId=ordered[band].id;delete el.dataset.visualContinuation;}
- for(const p of ordered){const owned=lines.filter(el=>el.dataset.pageId===p.id).map(pageLineData);p.blocks=owned.length?owned:[{type:'ACTION',text:'',html:''}];if(!p.scriptSequenceId)p.scriptSequenceId=model.scriptSequenceId||ordered[0].scriptSequenceId||makeId('script-sequence');p.scriptManaged=true;delete p.visualAfterBlockIndex;}
+ const linesByPage=new Map();for(const el of lines){const id=el.dataset.pageId;if(!linesByPage.has(id))linesByPage.set(id,[]);linesByPage.get(id).push(el);}
+ for(const p of ordered){const owned=(linesByPage.get(p.id)||[]).map(pageLineData);p.blocks=owned.length?owned:[{type:'ACTION',text:'',html:''}];if(!p.scriptSequenceId)p.scriptSequenceId=model.scriptSequenceId||ordered[0].scriptSequenceId||makeId('script-sequence');p.scriptManaged=true;delete p.visualAfterBlockIndex;}
  for(const group of groups){const target=page(group.dataset.pageId);if(!target)continue;let count=0;for(const el of script.children){if(el===group)break;if(el.classList?.contains('script-line')&&el.dataset.pageId===target.id)count++;}target.visualAfterBlockIndex=count;}
  model.pageIds=model.pages.map(p=>p.id);pageCache=model.pages;persist(notifyCloud);return true;
 }
@@ -2873,9 +2623,9 @@ document.addEventListener('keydown',e=>{if(e.code==='Space'&&$('panePaint').clas
 // Update visual preview/text snapshots only for lines that belong to the active Viewer flow.
 $('newScriptBtn').addEventListener('click',()=>setTimeout(()=>{const b=readDOMBlocks();if(b.length===1&&!b[0].text){const p={id:makeId('page'),blocks:b,created:Date.now(),enabled:true};model.pages=[p];model.pageIds=model.pages.map(x=>x.id);model.connections=[{id:makeId('edge'),type:'write',fromNode:p.id,fromPort:'write-out',toNode:'viewer',toPort:'write-in'}];model.viewerManuallyDisconnected=false;model.positions={};position(p.id,{x:80,y:100});position('viewer',{x:430,y:100});persist();renderNote();renderScriptFromViewer();}},40));
 $('mainTitle').addEventListener('input',persist);$('sidebarTitle').addEventListener('input',persist);
-// Public bridge used by the existing SYNC layer; visual state is included without rebuilding the editor.
-function importStudioState(raw,options={}){if(!raw||!Array.isArray(raw.pages)||!Array.isArray(raw.connections))throw new Error('Proyecto Studio incompatible.');model={...model,...raw};model.scriptHistory=normalizeScriptHistory(model.scriptHistory);if(!Object.prototype.hasOwnProperty.call(raw,'pageLayoutInitialized'))delete model.pageLayoutInitialized;needsIdbHydration=raw.__indexedDBFallback===true;selectedPaintObjectId=null;paintSnapshot=null;paintDrawing=false;paintPanning=false;paintObjectDrag=null;paintLineStart=null;delete model.__indexedDBFallback;model.pages=Array.isArray(raw.pages)?raw.pages:[];model.images=Array.isArray(raw.images)?raw.images:[];model.boards=Array.isArray(raw.boards)&&raw.boards.length?raw.boards:[{id:'board-1',name:'Lienzo 1',data:null}];model.backgrounds=Array.isArray(raw.backgrounds)?raw.backgrounds:[];model.utilityNodes=Array.isArray(raw.utilityNodes)?raw.utilityNodes:[];model.utilityNodes.forEach(n=>{if(n.enabled===undefined)n.enabled=true;});model.orphanConnections=Array.isArray(raw.orphanConnections)?raw.orphanConnections:[];model.positions=raw.positions&&typeof raw.positions==='object'?raw.positions:{};model.connections=Array.isArray(raw.connections)?raw.connections:[];if(Array.isArray(model.links)){for(const l of model.links){if(l?.imageId&&l?.pageId&&!model.connections.some(c=>c.type==='visual'&&c.fromNode===l.imageId&&c.toNode===l.pageId))model.connections.push({id:makeId('edge'),type:'visual',fromNode:l.imageId,fromPort:'visual-out',toNode:l.pageId,toPort:'visual-in'});}delete model.links;}model.activeBoard=model.boards.some(b=>b.id===raw.activeBoard)?raw.activeBoard:model.boards[0].id;initializePages();migrateLegacyShadingNodes();zoom=model.camera?.zoom||.8;pan={...(model.camera?.pan||{x:55,y:50})};paintZoom=model.paintCamera?.zoom||.38;paintPan={...(model.paintCamera?.pan||{x:24,y:20})};loadBoard();applyPaintCamera();persist(options.notifyCloud!==false);renderNote();renderScriptFromViewer();}
-window.GuioneroStudio={getScriptHistory:()=>JSON.parse(JSON.stringify(normalizeScriptHistory(model.scriptHistory))),setScriptHistory:(value,save=true)=>{model.scriptHistory=normalizeScriptHistory(value);if(save)persist(false);return JSON.parse(JSON.stringify(model.scriptHistory));},exportState:()=>{if($('panePaint')?.classList.contains('active'))saveBoard(false);syncScriptToPages(false);return JSON.parse(JSON.stringify(model));},flushPersistence:()=>{clearTimeout(idbSaveTimer);const snapshot=JSON.parse(JSON.stringify(model));snapshot.version=7;snapshot.camera={zoom,pan:{...pan}};return saveFullStateToIndexedDB(snapshot);},importState:(raw,options={})=>importStudioState(raw,options),getActiveBoardId:()=>model.activeBoard,getPaintView:()=>({zoom:paintZoom,pan:{...paintPan}}),resetPaintView:()=>{const v=$('paintViewport')||paintWork;paintZoom=1;paintPan={x:(v.clientWidth-canvas.width)/2,y:(v.clientHeight-canvas.height)/2};applyPaintCamera();persist(false);},composePaintBoard:()=>composeBoardData(board()),composePaintLayer:layerId=>composeBoardData(board(),layerId),recordPaintUndo,undoPaintAction,redoPaintAction,fitPaintView:()=>{$('paintFit').click();},getPages:()=>JSON.parse(JSON.stringify(model.pages)),
+// Public bridge used by the project library and the account sync; visual state is included without rebuilding the editor.
+function importStudioState(raw,options={}){if(!raw||!Array.isArray(raw.pages)||!Array.isArray(raw.connections))throw new Error('Proyecto Studio incompatible.');model={...model,...raw};model.scriptHistory=normalizeScriptHistory(model.scriptHistory);if(raw.guionMode==='youtube')model.guionMode='youtube';else delete model.guionMode;window.dispatchEvent(new CustomEvent('guionero-mode'));if(!Object.prototype.hasOwnProperty.call(raw,'pageLayoutInitialized'))delete model.pageLayoutInitialized;needsIdbHydration=raw.__indexedDBFallback===true;selectedPaintObjectId=null;paintSnapshot=null;paintDrawing=false;paintPanning=false;paintObjectDrag=null;paintLineStart=null;delete model.__indexedDBFallback;model.pages=Array.isArray(raw.pages)?raw.pages:[];model.images=Array.isArray(raw.images)?raw.images:[];model.boards=Array.isArray(raw.boards)&&raw.boards.length?raw.boards:[{id:'board-1',name:'Lienzo 1',data:null}];model.backgrounds=Array.isArray(raw.backgrounds)?raw.backgrounds:[];model.utilityNodes=Array.isArray(raw.utilityNodes)?raw.utilityNodes:[];model.utilityNodes.forEach(n=>{if(n.enabled===undefined)n.enabled=true;});model.orphanConnections=Array.isArray(raw.orphanConnections)?raw.orphanConnections:[];model.positions=raw.positions&&typeof raw.positions==='object'?raw.positions:{};model.connections=Array.isArray(raw.connections)?raw.connections:[];if(Array.isArray(model.links)){for(const l of model.links){if(l?.imageId&&l?.pageId&&!model.connections.some(c=>c.type==='visual'&&c.fromNode===l.imageId&&c.toNode===l.pageId))model.connections.push({id:makeId('edge'),type:'visual',fromNode:l.imageId,fromPort:'visual-out',toNode:l.pageId,toPort:'visual-in'});}delete model.links;}model.activeBoard=model.boards.some(b=>b.id===raw.activeBoard)?raw.activeBoard:model.boards[0].id;initializePages();migrateLegacyShadingNodes();zoom=model.camera?.zoom||.8;pan={...(model.camera?.pan||{x:55,y:50})};paintZoom=model.paintCamera?.zoom||.38;paintPan={...(model.paintCamera?.pan||{x:24,y:20})};loadBoard();applyPaintCamera();persist(options.notifyCloud!==false);renderNote();renderScriptFromViewer();}
+window.GuioneroStudio={/* 'youtube' o 'classic'. Solo se guarda si es de YouTube: los guiones de antes no cambian. */getGuionMode:()=>model.guionMode==='youtube'?'youtube':'classic',setGuionMode:mode=>{const next=mode==='youtube'?'youtube':'classic';if(next===(model.guionMode==='youtube'?'youtube':'classic'))return next;if(next==='youtube')model.guionMode='youtube';else delete model.guionMode;window.dispatchEvent(new CustomEvent('guionero-mode'));persist();return next;},getScriptHistory:()=>JSON.parse(JSON.stringify(normalizeScriptHistory(model.scriptHistory))),setScriptHistory:(value,save=true)=>{model.scriptHistory=normalizeScriptHistory(value);if(save)persist(false);return JSON.parse(JSON.stringify(model.scriptHistory));},exportState:()=>{if($('panePaint')?.classList.contains('active'))saveBoard(false);syncScriptToPages(false);return JSON.parse(JSON.stringify(model));},flushPersistence:()=>{clearTimeout(idbSaveTimer);const snapshot=JSON.parse(JSON.stringify(model));snapshot.version=7;snapshot.camera={zoom,pan:{...pan}};return saveFullStateToIndexedDB(snapshot);},importState:(raw,options={})=>importStudioState(raw,options),getActiveBoardId:()=>model.activeBoard,getPaintView:()=>({zoom:paintZoom,pan:{...paintPan}}),resetPaintView:()=>{const v=$('paintViewport')||paintWork;paintZoom=1;paintPan={x:(v.clientWidth-canvas.width)/2,y:(v.clientHeight-canvas.height)/2};applyPaintCamera();persist(false);},composePaintBoard:()=>composeBoardData(board()),composePaintLayer:layerId=>composeBoardData(board(),layerId),recordPaintUndo,undoPaintAction,redoPaintAction,fitPaintView:()=>{$('paintFit').click();},getPages:()=>JSON.parse(JSON.stringify(model.pages)),
 listPaintBoards:()=>{try{if($('panePaint')?.classList.contains('active'))saveBoard(false);}catch(_){}return (model.boards||[]).map((b,index)=>({id:b.id,name:b.name||'Lienzo',data:b.data||b.layers?.find(l=>l.data)?.data||null,updatedAt:Number(b.updatedAt)||Number(b.createdAt)||0,index,active:b.id===model.activeBoard}));},
 openPaintBoard:id=>{if(!model.boards.some(b=>b.id===id))return false;if(model.activeBoard!==id){saveBoard(false);model.activeBoard=id;selectedPaintObjectId=null;loadBoard();persist(false);}return true;},
 setPaintView:(nextZoom,nextPan)=>{paintZoom=Math.max(.04,Math.min(2,Number(nextZoom)||paintZoom));if(nextPan&&Number.isFinite(nextPan.x)&&Number.isFinite(nextPan.y))paintPan={x:nextPan.x,y:nextPan.y};applyPaintCamera();},
@@ -2999,7 +2749,7 @@ function mergeHistoryList(old,used){const seen=new Set(),out=[];for(const raw of
 function currentSnapshot(id){let local=getLocalState(),studio=null;capturingSnapshot=true;try{studio=window.GuioneroStudio?.exportState?.()||null;}catch(e){console.error('No se pudo capturar el estado de Studio',e);throw new Error('No se pudieron capturar los datos de Node/Paint: '+(e?.message||e));}finally{capturingSnapshot=false;}delete local.studio;if(studio){const old=studio.scriptHistory||{},blocks=Array.isArray(local.blocks)?local.blocks:[];studio.scriptHistory={scenes:mergeHistoryList(old.scenes,blocks.filter(b=>b.type==='SCENE').map(b=>b.text)),characters:mergeHistoryList(old.characters,blocks.filter(b=>b.type==='CHARACTER').map(b=>b.text))};}return{format:'guionero-project',schemaVersion:1,id:id||window.__guioneroSafeStorage.getItem(ACTIVE_KEY)||makeId('project'),title:local.title,theme:local.theme,createdAt:Date.now(),updatedAt:Date.now(),localState:local,studio:studio||local.studio||null};}
 function snapshotContentKey(s){return JSON.stringify({title:s?.title||'',theme:s?.theme||'light',localState:s?.localState||{},studio:s?.studio||null});}
 function makeId(prefix='project'){return prefix+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);}
-function makeBlankStudio(blocks){const sequenceId='script-main',pageId=makeId('page'),layerId=makeId('layer'),boardId=makeId('board');const firstBlocks=Array.isArray(blocks)&&blocks.length?blocks.map(b=>({type:String(b.type||'SCENE'),text:String(b.text??''),html:typeof b.html==='string'?b.html:''})):[{type:'SCENE',text:'',html:''}];return{version:7,scriptSequenceId:sequenceId,viewerManuallyDisconnected:false,scriptHistory:{scenes:[],characters:[]},images:[],boards:[{id:boardId,name:'Lienzo 1',width:2400,height:1600,backgroundColor:'#ffffff',data:null,layers:[{id:layerId,name:'Capa 1',visible:true,opacity:1,data:null,width:2400,height:1600,undo:[],redo:[]}],activeLayerId:layerId,objects:[],view:{zoom:.38,pan:{x:24,y:20},selectedObjectId:null},toolState:{tool:'pen',color:'#202124',size:5,mode:'draw',panMode:false,layerId,fontFamily:'Arial',fontSize:36,textColor:'#202124'}}],activeBoard:boardId,positions:{[pageId]:{x:80,y:100},viewer:{x:430,y:100}},connections:[{id:makeId('edge'),type:'write',fromNode:pageId,fromPort:'write-out',toNode:'viewer',toPort:'write-in'}],orphanConnections:[],pages:[{id:pageId,blocks:firstBlocks,created:Date.now(),enabled:true,scriptSequenceId:sequenceId,scriptManaged:true,autoGenerated:true}],pageIds:[pageId],backgrounds:[],utilityNodes:[],camera:{zoom:.8,pan:{x:55,y:50}},paintCamera:{zoom:.38,pan:{x:24,y:20}}};}
+function makeBlankStudio(blocks,mode){const sequenceId='script-main',pageId=makeId('page'),layerId=makeId('layer'),boardId=makeId('board');const firstBlocks=Array.isArray(blocks)&&blocks.length?blocks.map(b=>({type:String(b.type||'SCENE'),text:String(b.text??''),html:typeof b.html==='string'?b.html:''})):[{type:'SCENE',text:'',html:''}];return{version:7,scriptSequenceId:sequenceId,viewerManuallyDisconnected:false,scriptHistory:{scenes:[],characters:[]},...(mode==='youtube'?{guionMode:'youtube'}:{}),images:[],boards:[{id:boardId,name:'Lienzo 1',width:2400,height:1600,backgroundColor:'#ffffff',data:null,layers:[{id:layerId,name:'Capa 1',visible:true,opacity:1,data:null,width:2400,height:1600,undo:[],redo:[]}],activeLayerId:layerId,objects:[],view:{zoom:.38,pan:{x:24,y:20},selectedObjectId:null},toolState:{tool:'pen',color:'#202124',size:5,mode:'draw',panMode:false,layerId,fontFamily:'Arial',fontSize:36,textColor:'#202124'}}],activeBoard:boardId,positions:{[pageId]:{x:80,y:100},viewer:{x:430,y:100}},connections:[{id:makeId('edge'),type:'write',fromNode:pageId,fromPort:'write-out',toNode:'viewer',toPort:'write-in'}],orphanConnections:[],pages:[{id:pageId,blocks:firstBlocks,created:Date.now(),enabled:true,scriptSequenceId:sequenceId,scriptManaged:true,autoGenerated:true}],pageIds:[pageId],backgrounds:[],utilityNodes:[],camera:{zoom:.8,pan:{x:55,y:50}},paintCamera:{zoom:.38,pan:{x:24,y:20}}};}
 function normalizeProject(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||!Object.keys(raw).length)throw new Error('El archivo está vacío o no contiene un objeto de proyecto.');
  let studio=raw.studio||raw.localState?.studio||raw.appState?.studio||raw.studioState||raw.model||null;
@@ -3029,7 +2779,8 @@ function normalizeProject(raw){
  local={...local,title,theme,blocks};delete local.studio;
  return{format:'guionero-project',schemaVersion:1,id:String(raw.id||makeId('import')),title,theme,createdAt:Number(raw.createdAt)||Date.now(),updatedAt:Date.now(),localState:local,studio:clone(studio)};
 }
-function makeBlankProject(){const studio=makeBlankStudio([{type:'SCENE',text:'',html:''}]);const title='Mi guion para YouTube';return{format:'guionero-project',schemaVersion:1,id:makeId('project'),title,theme:'light',createdAt:Date.now(),updatedAt:Date.now(),localState:{title,theme:'light',blocks:[{type:'SCENE',text:'',html:''}],studio},studio};}
+// kind: 'classic', 'youtube' o una plantilla de video de guionero-youtube.js ('short', 'tutorial', 'vlog').
+function makeBlankProject(kind='classic'){const video=kind!=='classic'&&window.GuioneroYouTube?.template?.(kind),blocks=(video||[{type:'SCENE',text:''}]).map(b=>({...b,html:''}));const studio=makeBlankStudio(blocks,video?'youtube':'classic');const title='Mi guion para YouTube';return{format:'guionero-project',schemaVersion:1,id:makeId('project'),title,theme:'light',createdAt:Date.now(),updatedAt:Date.now(),localState:{title,theme:'light',blocks,studio},studio};}
 function paintVaultDb(){return new Promise((resolve,reject)=>{if(!('indexedDB'in window)){reject(new Error('IndexedDB no está disponible para guardar los dibujos grandes.'));return;}const req=indexedDB.open('GuioneroPaintVault',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('projects'))req.result.createObjectStore('projects',{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('No se pudo abrir el almacenamiento de Paint'));});}
 function readPaintVaultActive(){return paintVaultDb().then(db=>new Promise((resolve,reject)=>{let tx;try{tx=db.transaction('projects','readonly');const req=tx.objectStore('projects').get('active');req.onsuccess=()=>resolve(req.result?.state||null);req.onerror=()=>reject(req.error||new Error('No se pudo leer el estado extendido de Paint'));tx.oncomplete=()=>db.close();tx.onerror=tx.onabort=()=>{db.close();reject(tx.error||new Error('No se pudo leer el estado extendido de Paint'));};}catch(e){db.close();reject(e);}}));}
 function writePaintVaultActive(state){return paintVaultDb().then(db=>new Promise((resolve,reject)=>{let tx;try{tx=db.transaction('projects','readwrite');const store=tx.objectStore('projects');if(state)store.put({id:'active',savedAt:Date.now(),state});else store.delete('active');tx.oncomplete=()=>{db.close();resolve(true);};tx.onerror=tx.onabort=()=>{const err=tx.error||new Error('No se pudo guardar el estado extendido de Paint');db.close();reject(err);};}catch(e){db.close();reject(e);}}));}
@@ -3087,8 +2838,8 @@ function scheduleSave(){if(switchingProject||window.GuioneroStudioBooting)return
 async function saveProjectManually(){const button=$('projectSaveBtn');if(button?.disabled)return;try{if(button)button.disabled=true;window.GuioneroSaveScriptState?.();await libraryReady;await saveCurrent(true);toast('Proyecto guardado correctamente.');}catch(e){status('Error de guardado',true);window.GuioneroSetSaveIndicator?.('error','No guardado');toast('No se pudo guardar el proyecto: '+(e?.message||e));}finally{if(button)button.disabled=false;}}
 window.GuioneroSaveProject=saveProjectManually;$('projectSaveBtn')?.addEventListener('click',saveProjectManually);
 function renderSelect(preferred){const sel=$('savedScriptSelect');if(!sel)return;const active=preferred||window.__guioneroSafeStorage.getItem(ACTIVE_KEY)||'';const records=libraryCache.slice().sort((a,b)=>(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0));const titleCounts=new Map();records.forEach(r=>{const key=(r.title||'Guion sin título').trim().toLocaleLowerCase();titleCounts.set(key,(titleCounts.get(key)||0)+1);});sel.innerHTML='';const head=document.createElement('option');head.value='';head.textContent='Biblioteca local · elegir guion…';sel.appendChild(head);for(const r of records){const opt=document.createElement('option');opt.value=r.id;let label=r.title||'Guion sin título';label+=' · '+new Date(r.updatedAt||r.createdAt||Date.now()).toLocaleDateString();if((titleCounts.get((r.title||'Guion sin título').trim().toLocaleLowerCase())||0)>1)label+=' · '+String(r.id).slice(-6);opt.textContent=label;opt.dataset.name=r.title||'Guion sin título';opt.dataset.meta=label.slice(opt.dataset.name.length+3);sel.appendChild(opt);}const sep=document.createElement('option');sep.disabled=true;sep.textContent='────────────';sel.appendChild(sep);const browse=document.createElement('option');browse.value=PICKER_VALUE;browse.textContent='Buscar proyecto en los archivos…';sel.appendChild(browse);sel.value=records.some(r=>r.id===active)?active:'';}
-function styleProjectDialog(){if($('guioneroProjectDialogStyles'))return;const style=document.createElement('style');style.id='guioneroProjectDialogStyles';style.textContent=`.guionero-project-overlay{position:fixed;inset:0;z-index:1000000;background:rgba(4,8,18,.58);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box}.guionero-project-dialog{width:min(440px,100%);background:var(--panel,#fff);color:var(--ink,#202124);border:1px solid var(--line,#d8dce4);border-radius:16px;padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.3);font:inherit}.guionero-project-dialog h2{font-size:18px;margin:0 0 10px}.guionero-project-dialog p{font-size:14px;line-height:1.5;margin:0 0 20px;white-space:pre-wrap}.guionero-project-dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.guionero-project-dialog button{font:inherit;cursor:pointer;border:1px solid var(--line,#d8dce4);border-radius:9px;padding:10px 13px;background:var(--panel,#fff);color:inherit}.guionero-project-dialog button.primary{background:var(--accent,#315efb);color:#fff;border-color:transparent}.guionero-project-dialog button.danger{background:#c62f3c;color:#fff;border-color:transparent;font-weight:700}.guionero-project-dialog h2,.guionero-project-dialog p{overflow-wrap:anywhere}.guionero-project-dialog button:focus-visible{outline:3px solid var(--accent,#315efb);outline-offset:2px}.guionero-project-busy{justify-content:center;text-align:center}`;document.head.appendChild(style);}
-function chooseDialog({title,message,buttons,cancelValue='cancel',busy=false}){styleProjectDialog();return new Promise(resolve=>{const overlay=document.createElement('div');overlay.className='guionero-project-overlay';const box=document.createElement('section');box.className='guionero-project-dialog'+(busy?' guionero-project-busy':'');box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-labelledby','guionero-project-dialog-title');const h=document.createElement('h2');h.id='guionero-project-dialog-title';h.textContent=title;const p=document.createElement('p');p.textContent=message;box.append(h,p);if(!busy){const actions=document.createElement('div');actions.className='guionero-project-dialog-actions';let settled=false;const done=value=>{if(settled)return;settled=true;document.removeEventListener('keydown',keyHandler,true);overlay.remove();resolve(value);};for(const item of buttons){const b=document.createElement('button');b.type='button';b.textContent=item.label;if(item.primary)b.classList.add('primary');if(item.danger)b.classList.add('danger');b.addEventListener('click',()=>done(item.value));actions.appendChild(b);}function keyHandler(e){if(e.key==='Escape'){e.preventDefault();done(cancelValue);}else if(e.key==='Tab'){const focus=[...actions.querySelectorAll('button')];if(!focus.length)return;const first=focus[0],last=focus[focus.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}}document.addEventListener('keydown',keyHandler,true);overlay.addEventListener('click',e=>{if(e.target===overlay)done(cancelValue);});box.appendChild(actions);overlay.appendChild(box);document.body.appendChild(overlay);(actions.querySelector('.primary')||actions.querySelector('button'))?.focus();}else{const spin=document.createElement('div');spin.textContent='⏳';spin.style.fontSize='26px';spin.style.marginTop='8px';box.appendChild(spin);overlay.appendChild(box);document.body.appendChild(overlay);}});}
+function styleProjectDialog(){if($('guioneroProjectDialogStyles'))return;const style=document.createElement('style');style.id='guioneroProjectDialogStyles';style.textContent=`.guionero-project-overlay{position:fixed;inset:0;z-index:1000000;background:rgba(4,8,18,.58);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box}.guionero-project-dialog{width:min(440px,100%);background:var(--panel,#fff);color:var(--ink,#202124);border:1px solid var(--line,#d8dce4);border-radius:16px;padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.3);font:inherit}.guionero-project-dialog h2{font-size:18px;margin:0 0 10px}.guionero-project-dialog p{font-size:14px;line-height:1.5;margin:0 0 20px;white-space:pre-wrap}.guionero-project-dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.guionero-project-dialog button{font:inherit;cursor:pointer;border:1px solid var(--line,#d8dce4);border-radius:9px;padding:10px 13px;background:var(--panel,#fff);color:inherit}.guionero-project-dialog-actions.with-cards{display:grid;grid-template-columns:1fr 1fr;justify-content:stretch}.guionero-project-dialog button.card{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;min-height:66px}.guionero-project-dialog button.card span{font-size:12.5px;line-height:1.35;opacity:.82}.guionero-project-dialog-actions.with-cards button.wide,.guionero-project-dialog-actions.with-cards button:not(.card){grid-column:1/-1}.guionero-project-dialog-actions.with-cards button:not(.card){border-color:transparent}.guionero-project-dialog button.primary{background:var(--accent,#315efb);color:#fff;border-color:transparent}.guionero-project-dialog button.danger{background:#c62f3c;color:#fff;border-color:transparent;font-weight:700}.guionero-project-dialog h2,.guionero-project-dialog p{overflow-wrap:anywhere}.guionero-project-dialog button:focus-visible{outline:3px solid var(--accent,#315efb);outline-offset:2px}.guionero-project-busy{justify-content:center;text-align:center}`;document.head.appendChild(style);}
+function chooseDialog({title,message,buttons,cancelValue='cancel',busy=false}){styleProjectDialog();return new Promise(resolve=>{const overlay=document.createElement('div');overlay.className='guionero-project-overlay';const box=document.createElement('section');box.className='guionero-project-dialog'+(busy?' guionero-project-busy':'');box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-labelledby','guionero-project-dialog-title');const h=document.createElement('h2');h.id='guionero-project-dialog-title';h.textContent=title;const p=document.createElement('p');p.textContent=message;box.append(h,p);if(!busy){const actions=document.createElement('div');actions.className='guionero-project-dialog-actions';let settled=false;const done=value=>{if(settled)return;settled=true;document.removeEventListener('keydown',keyHandler,true);overlay.remove();resolve(value);};for(const item of buttons){const b=document.createElement('button');b.type='button';b.textContent=item.label;if(item.hint){b.classList.add('card');b.textContent='';const s=document.createElement('strong'),h=document.createElement('span');s.textContent=item.label;h.textContent=item.hint;b.append(s,h);actions.classList.add('with-cards');}if(item.primary)b.classList.add('primary');if(item.danger)b.classList.add('danger');if(item.wide)b.classList.add('wide');b.addEventListener('click',()=>done(item.value));actions.appendChild(b);}function keyHandler(e){if(e.key==='Escape'){e.preventDefault();done(cancelValue);}else if(e.key==='Tab'){const focus=[...actions.querySelectorAll('button')];if(!focus.length)return;const first=focus[0],last=focus[focus.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}}document.addEventListener('keydown',keyHandler,true);overlay.addEventListener('click',e=>{if(e.target===overlay)done(cancelValue);});box.appendChild(actions);overlay.appendChild(box);document.body.appendChild(overlay);(actions.querySelector('.primary')||actions.querySelector('button'))?.focus();}else{const spin=document.createElement('div');spin.textContent='⏳';spin.style.fontSize='26px';spin.style.marginTop='8px';box.appendChild(spin);overlay.appendChild(box);document.body.appendChild(overlay);}});}
 function showBusy(message){styleProjectDialog();let overlay=$('guioneroProjectBusy');if(!overlay){overlay=document.createElement('div');overlay.id='guioneroProjectBusy';overlay.className='guionero-project-overlay';const box=document.createElement('section');box.className='guionero-project-dialog guionero-project-busy';box.setAttribute('role','status');const h=document.createElement('h2');h.textContent='Guionero';const p=document.createElement('p');p.id='guioneroProjectBusyMessage';const spin=document.createElement('div');spin.textContent='⏳';spin.style.fontSize='26px';box.append(h,p,spin);overlay.appendChild(box);document.body.appendChild(overlay);}const p=$('guioneroProjectBusyMessage');if(p)p.textContent=message;}
 function hideBusy(){$('guioneroProjectBusy')?.remove();}
 async function chooseSaveForSwitch(){if(!dirty)return true;const choice=await chooseDialog({title:'Cambios sin guardar',message:'El proyecto actual tiene cambios pendientes. ¿Qué deseas hacer antes de cambiar de proyecto?',buttons:[{label:'Guardar y continuar',value:'save',primary:true},{label:'Descartar cambios',value:'discard'},{label:'Cancelar',value:'cancel'}]});if(choice==='cancel')return false;discardedProjectId=null;switchingProject=true;showBusy(choice==='save'?'Guardando los cambios antes de cambiar de proyecto…':'Cambiando de proyecto…');try{if(choice==='save'){await saveCurrent();return true;}clearTimeout(saveTimer);saveTimer=null;dirty=false;discardedProjectId=window.__guioneroSafeStorage.getItem(ACTIVE_KEY);return true;}catch(e){switchingProject=false;hideBusy();throw e;}}
@@ -3155,7 +2906,7 @@ async function askDeleteProjects(ids){
 async function clearLibraryForNewAccount(){await libraryReady;if(switchingProject)throw new Error('Guionero está cambiando de proyecto.');const blank=makeBlankProject();switchingProject=true;window.__guioneroProjectSwitchInProgress=true;clearTimeout(saveTimer);saveTimer=null;try{try{await dbPut(blank);}catch(e){if(!saveFallback(blank))throw e;}await applyProjectToStorage(blank,blank.id);await activateProjectInMemory(blank,blank.id);for(const r of libraryCache.slice()){if(r.id!==blank.id)await removeProjectRecord(r.id);}dirty=false;await refreshLibrary();renderSelect(blank.id);return blank.id;}finally{switchingProject=false;window.__guioneroProjectSwitchInProgress=false;}}
 // Small read/write surface for optional integrations (Google Drive). It never bypasses the library's own save paths.
 window.GuioneroProjectLibraryAPI=Object.freeze({ready:()=>libraryReady,activeId:()=>window.__guioneroSafeStorage.getItem(ACTIVE_KEY),isBusy:()=>!!(switchingProject||window.__guioneroProjectSwitchInProgress||window.GuioneroStudioBooting||window.__guioneroStudioHydrating),snapshot:()=>{const id=window.__guioneroSafeStorage.getItem(ACTIVE_KEY);const snap=currentSnapshot(id);const existing=libraryCache.find(p=>p.id===snap.id);snap.createdAt=existing?.createdAt||snap.createdAt;return snap;},contentKey:raw=>snapshotContentKey(raw),projectIds:()=>libraryCache.map(p=>p.id),storedProject:id=>{const r=libraryCache.find(p=>p.id===id);return r?JSON.parse(JSON.stringify(r)):null;},openProject:id=>openProjectRecord(id),importProject:(raw,options)=>importProjectSource(null,raw,options||{}),replaceActiveProject:raw=>replaceActiveProjectData(raw),isDirty:()=>dirty,saveNow:async()=>{await libraryReady;window.GuioneroSaveScriptState?.();return saveCurrent();},saveCloudRecord:raw=>saveCloudRecord(raw),applyLive:raw=>applyActiveLive(raw),removeProject:id=>removeStoredProject(id),deleteProjects:(ids,options)=>deleteStoredProjects(ids,options),askDelete:ids=>askDeleteProjects(ids),clearForNewAccount:()=>clearLibraryForNewAccount()});
-async function createNewProject(){if(switchingProject)return;await libraryReady;const answer=await chooseDialog({title:'Crear un nuevo guion',message:'¿Quieres crear un proyecto nuevo? El proyecto actual se guardará en la biblioteca antes de cambiar.',buttons:[{label:'Sí, crear nuevo',value:'yes',primary:true},{label:'No, cancelar',value:'cancel'}]});if(answer!=='yes')return;const previousId=window.__guioneroSafeStorage.getItem(ACTIVE_KEY);let previous=libraryCache.find(x=>x.id===previousId);switchingProject=true;window.__guioneroProjectSwitchInProgress=true;oldNew&&(oldNew.disabled=true);showBusy('Guardando el proyecto actual y creando uno nuevo…');clearTimeout(saveTimer);saveTimer=null;let blank=null;try{markCloudBindingBeforeSwitch(previousId);const savedPrevious=await saveCurrent();if(savedPrevious)previous=savedPrevious;await flushStudioPersistence();blank=makeBlankProject();try{await dbPut(blank);}catch(e){if(!saveFallback(blank))throw new Error('No se pudo guardar el nuevo proyecto en la biblioteca. '+(e?.message||e));}try{
+async function createNewProject(){if(switchingProject)return;await libraryReady;const answer=await chooseDialog({title:'Crear un nuevo guion',message:'El guion abierto se guarda en tus proyectos. ¿Qué vas a escribir ahora?',buttons:[...(window.GuioneroYouTube?.choices?.()||[{label:'Guion clásico',value:'classic',primary:true}]),{label:'Cancelar',value:'cancel'}]});if(answer==='cancel')return;const previousId=window.__guioneroSafeStorage.getItem(ACTIVE_KEY);let previous=libraryCache.find(x=>x.id===previousId);switchingProject=true;window.__guioneroProjectSwitchInProgress=true;oldNew&&(oldNew.disabled=true);showBusy('Guardando el proyecto actual y creando uno nuevo…');clearTimeout(saveTimer);saveTimer=null;let blank=null;try{markCloudBindingBeforeSwitch(previousId);const savedPrevious=await saveCurrent();if(savedPrevious)previous=savedPrevious;await flushStudioPersistence();blank=makeBlankProject(answer);try{await dbPut(blank);}catch(e){if(!saveFallback(blank))throw new Error('No se pudo guardar el nuevo proyecto en la biblioteca. '+(e?.message||e));}try{
    await applyProjectToStorage(blank,blank.id);
    await activateProjectInMemory(blank,blank.id);
    // Verify the complete live state before declaring success. A project that only
@@ -3163,7 +2914,7 @@ async function createNewProject(){if(switchingProject)return;await libraryReady;
    const live=window.GuioneroStudio?.exportState?.();
    const activeId=window.__guioneroSafeStorage.getItem(ACTIVE_KEY);
    const firstPage=live?.pages?.[0];
-   const viewerEdge=(live?.connections||[]).some(c=>c.type==='write'&&c.fromNode===firstPage?.id&&c.toNode==='viewer');
+   const viewerEdge=(live?.connections||[]).some(c=>c.type==='write'&&c.toNode==='viewer'&&(live?.pages||[]).some(p=>p.id===c.fromNode)); // una plantilla puede ocupar más de una hoja en el teléfono
    const liveBoard=live?.boards?.find(b=>b.id===live?.activeBoard)||live?.boards?.[0];
    const scriptLine=$('script')?.querySelector('.script-line');
    if(activeId!==blank.id||!firstPage||!Array.isArray(firstPage.blocks)||!viewerEdge||!liveBoard||!(liveBoard.layers||[]).length||!scriptLine||$('script').getAttribute('contenteditable')!=='true'){
@@ -3175,7 +2926,8 @@ async function createNewProject(){if(switchingProject)return;await libraryReady;
   // the whole app look blank. Return to the editable Script page and focus its line.
   // switchTab vive dentro del módulo Studio y no es global: se usa la pestaña real.
   if(!$('paneScript')?.classList.contains('active'))$('tabScript')?.click();
-  const editableLine=$('script')?.querySelector('.script-line');
+  window.GuioneroYouTube?.projectCreated?.(answer,blank.id);
+  const editableLine=$('script')?.querySelector('.script-line[data-type="DIALOGUE"]')||$('script')?.querySelector('.script-line');
   if(editableLine){editableLine.focus({preventScroll:true});try{const sel=getSelection(),range=document.createRange();range.selectNodeContents(editableLine);range.collapse(false);sel.removeAllRanges();sel.addRange(range);}catch(_){}}
   status('Nuevo guion creado y listo para escribir');hideBusy();}catch(e){hideBusy();status('No se pudo crear el guion',true);renderSelect(window.__guioneroSafeStorage.getItem(ACTIVE_KEY));toast('No se pudo crear el nuevo guion. El proyecto anterior sigue activo y sus datos se conservan. '+(e?.message||e));}finally{switchingProject=false;window.__guioneroProjectSwitchInProgress=false;if(oldNew){oldNew.disabled=false;oldNew.dataset.creatingProject='0';}}}
 async function initLibrary(){try{let records=[];let mode='indexed';try{records=await dbGetAll();}catch(_){mode='fallback';}const map=new Map();for(const r of [...records,...fallbackLibrary()]){if(!r?.id)continue;const prior=map.get(r.id);if(!prior||(Number(r.updatedAt)||0)>(Number(prior.updatedAt)||0))map.set(r.id,r);}libraryCache=[...map.values()];let id=window.__guioneroSafeStorage.getItem(ACTIVE_KEY);if(!id){id=makeId('project');window.__guioneroSafeStorage.setItem(ACTIVE_KEY,id);}if(!libraryCache.some(r=>r.id===id)){const snap=currentSnapshot(id);let stored=false;try{await dbPut(snap);mode='indexed';stored=true;}catch(e){if(saveFallback(snap)){mode='fallback';stored=true;}else mode='error';}if(stored)libraryCache.push(snap);}lastSuccessfulSaveAt=Number(libraryCache.find(r=>r.id===id)?.updatedAt)||Date.now();renderSelect(id);dirty=false;if(mode==='indexed')status(isAndroid?'Biblioteca lista · Android':'Biblioteca lista');else if(mode==='fallback')status(window.__guioneroStorageFallback?'Solo esta sesión · exporta antes de cerrar':'Biblioteca alternativa del navegador');else status('Error: no hay almacenamiento persistente disponible',true);}catch(e){status('Error de biblioteca',true);toast('No se pudo abrir la biblioteca de guiones. Los datos actuales no se han reemplazado. '+e.message);}}
@@ -3275,14 +3027,16 @@ prefs.fontScale=Math.max(85,Math.min(140,Number(prefs.fontScale)||100));prefs.la
 let fontScaleFactor=prefs.fontScale/100;
 const esEn={
 'Pinceles artísticos':'Art brushes','Carboncillo':'Charcoal','Grafito':'Graphite','Tinta':'Ink','Caligrafía':'Calligraphy','Acuarela':'Watercolor','Óleo':'Oil','Pincel seco':'Dry brush','Aerosol':'Spray','Crayón':'Crayon','Salpicadura':'Splatter',
+'Exportar':'Export','Exportar el guion':'Export the script','Para imprimir o compartir':'To print or share','Para leerlo como libro digital':'To read it as an e-book','Archivo de Guionero':'Guionero file','Copia de seguridad con dibujos y Node':'Backup with drawings and Node','Crear un nuevo guion':'Create a new script','El guion abierto se guarda en tus proyectos. ¿Qué vas a escribir ahora?':'The open script is saved to your projects. What will you write now?','Cancelar':'Cancel',
 'Proyecto':'Project','Herramientas':'Tools','Cuenta':'Account','Mi cuenta':'My account','Buscar…':'Search…','Guardado en tu cuenta':'Saved to your account','Guardando en tu cuenta…':'Saving to your account…','Abrir':'Open','Guardar ahora':'Save now','Buscar archivo':'Browse files','Copia para el editor':'Copy for the editor','Secciones del panel':'Panel sections','El teleprompter y la lista de edición se activan en Configuración.':'Turn on the teleprompter and the editing list in Settings.',
 'Nuevo guion':'New Script','NUEVO GUIÓN':'NEW SCRIPT','Proyecto actual':'Current project','Tu espacio para contar historias':'Your space for telling stories','Escenas':'Scenes','Personajes':'Characters','Activa SYNC para continuar el mismo guion en PC y teléfono.':'Enable SYNC to continue the same script on your PC and phone.','EDITOR DE GUIONES · YOUTUBE':'SCREENPLAY EDITOR · YOUTUBE','Abrir menú':'Open menu','Cambiar modo claro/oscuro':'Toggle light/dark mode','Cambiar modo claro u oscuro':'Toggle light or dark mode','Imprimir o guardar como PDF':'Print or save as PDF','Exportar archivo EPUB':'Export EPUB file','BORRADOR · FORMATO DE GUION':'DRAFT · SCREENPLAY FORMAT','Guardado en este dispositivo':'Saved on this device','El Viewer no está conectado':'Viewer is not connected','Script permanece vacío hasta que conectes una página. El texto almacenado no se ha borrado.':'Script stays empty until you connect a page. Stored text has not been deleted.','Conectar página al Viewer':'Connect page to Viewer','GUIONES':'PROJECTS','📂 Guiones guardados · Buscar archivo':'📂 Saved projects · Browse files','Guiones guardados · Buscar archivo':'Saved projects · Browse files','Biblioteca local · elegir guion…':'Local library · choose a script…','Buscar proyecto en los archivos…':'Browse project files…','Importar proyecto':'Import project','Guardar como':'Save as','Incluir sombreado al exportar':'Include shading when exporting','Selecciona texto para sombrear · Negrita también puede quedar activa al escribir':'Select text to shade · Bold can stay active while typing','Sombrear texto seleccionado':'Shade selected text','Negrita':'Bold','Amarillo':'Yellow','Azul':'Blue','Rojo':'Red','Verde':'Green','Morado':'Purple','Color de sombreado personalizado':'Custom shading color','Enter para avanzar · Enter en vacío abre opciones · flechas para elegir':'Press Enter to continue · Enter on an empty line opens options · use arrows to choose','Los encabezados y personajes se organizan solos.':'Scene headings and character names are organized automatically.','Ajustar vista':'Fit view','Ordenar páginas':'Arrange pages','＋ Página':'＋ Page','＋ Nodo':'＋ Node','＋ Importar imagen':'＋ Import image','Desconectar nodo':'Disconnect node','Eliminar conexión…':'Delete connection…','Actualizar páginas':'Refresh pages','Exportar proyecto':'Export project','Background':'Background','Merge · unir imágenes':'Merge · combine images','Pincel normal':'Normal brush','Pincel suave':'Soft brush','Bordes duros':'Hard edge brush','Pincel fino':'Fine brush','Texturizado':'Textured brush','Marcador':'Marker','Línea':'Line','Borrador':'Eraser','Texto':'Text','Nuevo lienzo':'New canvas','Renombrar':'Rename','Duplicar lienzo':'Duplicate canvas','Eliminar lienzo':'Delete canvas','Seleccionar/transformar':'Select/transform','Dibujar':'Draw','Mover lienzo':'Pan canvas','Limpiar capa':'Clear layer','Enviar selección → Node':'Send selection → Node','Enviar capa → Node':'Send layer → Node','Enviar lienzo → Node':'Send canvas → Node','Actualizar nodo enviado':'Update sent node','＋ Texto':'＋ Text','Color':'Color','Tamaño':'Size','Fuente':'Font','Tamaño texto':'Text size','Color texto':'Text color','Opacidad de capa':'Layer opacity','Anchura':'Width','Altura':'Height','Rotación':'Rotation','Opacidad':'Opacity','Voltear H':'Flip H','Voltear V':'Flip V','Al frente':'Bring forward','Al fondo':'Send backward','Izquierda %':'Left %','Derecha %':'Right %','Arriba %':'Top %','Abajo %':'Bottom %','Capas':'Layers','Objetos / imágenes':'Objects / images','Imagen seleccionada':'Selected image','Recortar imagen':'Crop image','Páginas':'Pages','páginas':'pages','imágenes':'images','escenas':'scenes','conexión':'connection','conexiones':'connections','desactivada':'disabled','desactivadas':'disabled','activada':'enabled','activadas':'enabled','Biblioteca local':'Local library','Biblioteca lista':'Library ready','Error de biblioteca':'Library error','Error de guardado':'Save error','Solo esta sesión · exporta antes de cerrar':'This session only · export before closing','Biblioteca alternativa del navegador':'Browser fallback library','Ordenar desde el inspector':'Arrange from the inspector','Categoría de línea':'Line category','Editor Script de la página':'Script page editor','Escena':'Scene','Acción':'Action','Personaje':'Character','Diálogo':'Dialogue','Transición':'Transition','Intro':'Intro','Categoría':'Category','Sin título':'Untitled','Página vacía':'Empty page','Desactivada':'Disabled','Guardando cambios…':'Saving changes…','Conectado':'Connected','Desconectado':'Disconnected','Modo claro':'Light mode','Modo oscuro':'Dark mode','Cerrar':'Close','Guardar':'Save','Cancelar':'Cancel','Aceptar':'OK','Volver':'Back','Eliminar':'Delete','Eliminar página':'Delete page','Crear un nuevo guion':'Create a new script','Nuevo guion creado y listo para escribir':'New script created and ready to write','Proyecto exportado con los datos de Script, Node y Paint.':'Project exported with Script, Node, and Paint data.','Proyecto importado. Las conexiones del archivo se conservaron sin reconexiones automáticas.':'Project imported. File connections were preserved without automatic reconnection.','Páginas y previsualizaciones actualizadas; las conexiones manuales se conservaron.':'Pages and previews updated; manual connections were preserved.','Nodos de página organizados por secuencia. Las conexiones y el contenido no se modificaron.':'Page nodes arranged by sequence. Connections and content were not changed.','Conexión eliminada.':'Connection deleted.','Conexiones del nodo eliminadas; el contenido se conserva.':'Node connections deleted; its content is preserved.','Conexión de escritura creada.':'Writing connection created.','Referencia visual conectada.':'Visual reference connected.','Composición visual conectada a la página.':'Visual composite connected to the page.','Conexión cancelada.':'Connection cancelled.','No hay conexiones que eliminar.':'There are no connections to delete.','Número de conexión inválido.':'Invalid connection number.','Selecciona primero un nodo.':'Select a node first.','El nodo seleccionado no tiene conexiones.':'The selected node has no connections.','El Viewer es la salida del grafo y no se desactiva; desconéctalo para vaciar Script.':'The Viewer is the graph output and cannot be disabled; disconnect it to empty Script.','Este elemento no admite activación/desactivación.':'This item cannot be enabled or disabled.','Nodo desactivado; sus conexiones y contenido se conservan.':'Node disabled; its connections and content are preserved.','Nodo activado; vuelve a participar en el flujo.':'Node enabled; it participates in the flow again.','No se pudo guardar Paint ni el proyecto. Exporta el proyecto ahora.':'Could not save Paint or the project. Export the project now.','No se pudo sincronizar Script antes del cambio de pestaña.':'Could not sync Script before changing tabs.','No se pudo leer el archivo.':'Could not read the file.','El archivo está vacío.':'The file is empty.','No se pudo interpretar el archivo como un proyecto JSON de Guionero. Comprueba que el archivo no esté dañado.':'The file could not be read as a Guionero JSON project. Check whether it is damaged.','El archivo no contiene páginas y conexiones compatibles de Guionero.':'The file does not contain compatible Guionero pages and connections.','Se importará como un proyecto independiente. Los demás proyectos se conservarán. ¿Continuar?':'This will be imported as a separate project. Other projects will be kept. Continue?','¿Quieres crear un proyecto nuevo? El proyecto actual se guardará en la biblioteca antes de cambiar.':'Create a new project? The current project will be saved in the library before switching.','¿Quieres crear un nuevo guion? El proyecto actual se guardará en la biblioteca antes de cambiar.':'Create a new script? The current project will be saved in the library before switching.','El proyecto se guardó, pero la interfaz no pudo activar sus apartados. Se restaurará el proyecto anterior.':'The project was saved, but its sections could not be activated. The previous project will be restored.','El proyecto anterior sigue activo y sus datos se conservan.':'The previous project remains active and its data is preserved.','No se pudo abrir la biblioteca de guiones. Los datos actuales no se han reemplazado.':'Could not open the script library. Current data has not been replaced.','El navegador bloqueó el almacenamiento persistente. Guionero funciona en esta sesión, pero debes exportar el proyecto antes de cerrar.':'The browser blocked persistent storage. Guionero works in this session, but export your project before closing.','Tus escenas aparecerán aquí cuando escribas sus encabezados.':'Your scenes will appear here when you write their headings.','Los nombres aparecerán aquí cuando añadas personajes.':'Names will appear here when you add characters.','Tu guion está listo para escribir.':'Your script is ready to write.','Página conectada a la entrada del Viewer.':'Page connected to the Viewer input.','Viewer desconectado · texto de páginas conservado':'Viewer disconnected · page text preserved','Viewer sin contenido visible · páginas conservadas':'Viewer has no visible content · pages preserved','Conexión rechazada: los conectores no son compatibles.':'Connection rejected: the ports are not compatible.','Conexión rechazada: amarillo ↔ verde para escritura; azul para imágenes.':'Connection rejected: yellow ↔ green for writing; blue for images.','El extremo no es compatible. Se conserva la conexión anterior.':'The endpoint is not compatible. The previous connection is preserved.','Conexión actualizada manualmente.':'Connection manually updated.','Conector seleccionado. Ahora pulsa un conector compatible.':'Port selected. Now click a compatible port.','No se pudo abrir el proyecto. El actual se ha conservado siempre que el almacenamiento lo permitió.':'Could not open the project. The current one has been preserved wherever storage allowed.','No se encontró el selector de archivos del dispositivo.':'Could not find the device file picker.','Imagen importada como nodo independiente. Conéctala mediante los puertos azules.':'Image imported as an independent node. Connect it using the blue ports.','No hay contenido para enviar a Node.':'There is no content to send to Node.','No hay una copia enviada desde este lienzo para actualizar. Envía primero un dibujo a Node.':'There is no copy sent from this canvas to update. Send a drawing to Node first.','El objeto original ya no existe.':'The original object no longer exists.','La capa original ya no existe.':'The original layer no longer exists.','Copia del nodo actualizada explícitamente.':'Node copy explicitly updated.','No se pudo abrir el panel de capas.':'Could not open the layers panel.','Crear cuenta nueva':'Create new account','Conectar / iniciar sesión':'Connect / sign in','Desconectar este dispositivo':'Disconnect this device','Firebase Web API Key':'Firebase Web API Key','URL de Realtime Database':'Realtime Database URL','Correo de tu cuenta':'Your account email','Contraseña de Firebase':'Firebase password','Documento completo del guion':'Full screenplay document','Espacios de Guionero':'Guionero workspaces','Modo de Paint':'Paint mode','Tipografía del texto':'Text typography','Elegir formato de línea':'Choose line format','Lienzo Paint':'Paint canvas','Espacio de nodos Node':'Node workspace','Gestión de guiones':'Script management','Seleccionar lienzo':'Select canvas','Seleccionar página para conectar al Viewer':'Select page to connect to Viewer','Formato de texto':'Text formatting','Colores rápidos de sombreado':'Quick shading colors','Sombreado amarillo':'Yellow shading','Sombreado azul':'Blue shading','Sombreado rojo':'Red shading','Sombreado verde':'Green shading','Sombreado morado':'Purple shading','Aplicar sombreado al texto seleccionado':'Apply shading to selected text','Permitir que los colores de sombreado aparezcan al exportar':'Include shading colors when exporting','Buscar escena o personaje…':'Search scenes or characters…','Botón central presionado para navegar · Shift+A añade nodos':'Hold middle mouse to navigate · Shift+A adds nodes','Añadir nodo':'Add node','Elige el tipo y se creará cerca del cursor.':'Choose a type and it will be created near the cursor.','Lienzo 2400 × 1600 px':'Canvas 2400 × 1600 px','Dibuja con botón izquierdo · botón central para navegar · rueda para zoom · Shift+A pinceles':'Draw with left mouse · middle mouse to pan · wheel to zoom · Shift+A brushes','GUIONERO · NUBE':'GUIONERO · CLOUD','Usa el mismo guion en PC y teléfono':'Use the same script on your PC and phone','Conecta ambos dispositivos al mismo proyecto de Firebase y entra con la misma cuenta. Los cambios se actualizan automáticamente en los dos.':'Connect both devices to the same Firebase project and sign in with the same account. Changes update automatically on both devices.','Sin conexión a la nube':'Not connected to the cloud','Configuración inicial (solo una vez)':'Initial setup (one time only)','Publica este archivo como sitio web HTTPS, por ejemplo con':'Publish this file as an HTTPS website, for example with','Luego abre esa misma URL en tu PC y teléfono.':'Then open the same URL on your PC and phone.','En':'In','crea un proyecto y una aplicación web. Copia su':'create a project and a web app. Copy its','En Authentication → Sign-in method, activa':'In Authentication → Sign-in method, enable','En Realtime Database, crea la base de datos y copia su URL.':'In Realtime Database, create the database and copy its URL.','En Realtime Database → Rules, pega estas reglas y pulsa Publish:':'In Realtime Database → Rules, paste these rules and click Publish:','Después abre Guionero desde una dirección web en el PC y el teléfono. En ambos dispositivos usa la misma API Key, URL y cuenta. No publiques la contraseña ni compartas tu cuenta.':'Then open Guionero from a web address on your PC and phone. Use the same API Key, URL, and account on both devices. Do not publish your password or share your account.','Ocultar capa':'Hide layer','Mostrar capa':'Show layer','Nombre de la capa':'Layer name','Nombre del proyecto':'Project name','Título del guion':'Screenplay title','Cerrar sincronización':'Close sync','Sincronizar entre PC y teléfono':'Sync between PC and phone','Seleccionar una página':'Select a page','El texto almacenado no se ha borrado.':'Stored text has not been deleted.','No hay más trazos para deshacer en esta sesión.':'There are no more strokes to undo in this session.','Trazo deshecho.':'Stroke undone.','No hay trazos para rehacer en esta sesión.':'There are no strokes to redo in this session.','Trazo rehecho.':'Stroke redone.','No se pudo guardar el lienzo. Exporta el proyecto e intenta reducir el tamaño de las imágenes.':'Could not save the canvas. Export the project and try reducing image sizes.','No se pudo preparar el historial de Paint.':'Could not prepare Paint history.','No hay ninguna operación de Paint que deshacer en esta sesión.':'There are no Paint operations to undo in this session.','Operación de Paint deshecha.':'Paint operation undone.','No hay ninguna operación de Paint que rehacer en esta sesión.':'There are no Paint operations to redo in this session.','Operación de Paint rehecha.':'Paint operation redone.','Haz clic en el lienzo para crear texto.':'Click the canvas to create text.','Lienzo eliminado. Los nodos de imagen existentes no se han modificado.':'Canvas deleted. Existing image nodes were not changed.','Imagen importada como elemento independiente.':'Image imported as an independent object.','Arrastra aquí un archivo PNG, JPEG o una imagen compatible.':'Drop a PNG, JPEG, or compatible image file here.','No se pudo restaurar el historial de este trazo.':'Could not restore the history for this stroke.','No había copia extendida previa guardada.':'There was no previously saved extended copy.','Dibujos y capas restaurados desde almacenamiento extendido.':'Drawings and layers restored from extended storage.','No se pudo restaurar la copia extendida. Comprueba permisos de almacenamiento y recupera una exportación si existe.':'Could not restore the extended copy. Check storage permissions and recover an export if available.','No se pudo restaurar una capa.':'Could not restore a layer.','No se pudo leer':'Could not read','No se pudo abrir':'Could not open','Copia independiente enviada a Node':'Independent copy sent to Node','No se pudo conectar el Viewer:':'Could not connect the Viewer:','Primero activa esa página desde Node.':'Enable that page from Node first.','No se pudo conectar una página al Viewer.':'Could not connect a page to the Viewer.','Selecciona texto para sombrear':'Select text to shade','Página conectada a la entrada':'Page connected to input','Conecta una salida verde a una de las entradas amarillas para mostrar el guion.':'Connect a green output to one of the yellow inputs to display the script.','Script quedará vacío.':'Script will be empty.','Páginas desconectadas':'Disconnected pages','No hay una página disponible para conectar.':'No page is available to connect.','La página seleccionada no se ha eliminado.':'The selected page has not been deleted.','Crear un nuevo proyecto':'Create a new project','Guardar el proyecto actual y creando uno nuevo…':'Saving the current project and creating a new one…','Se guarda automáticamente en este navegador.':'Saved automatically in this browser.','El archivo supera el límite de importación de 150 MB.':'The file exceeds the 150 MB import limit.','No se pudo activar el proyecto; el proyecto anterior se ha conservado.':'Could not activate the project; the previous project has been preserved.','El nombre del proyecto':'Project name','Visual references':'Visual references'
 };
 const enEs=Object.fromEntries(Object.entries(esEn).map(([a,b])=>[b,a]));
+const exactEnLower=new Map();for(const [en,es] of Object.entries(enEs)){const k=en.toLocaleLowerCase('en');if(!exactEnLower.has(k))exactEnLower.set(k,es);}
 const exactEsLower=new Map(Object.entries(esEn).map(([a,b])=>[a.toLocaleLowerCase('es'),b]));
 function translationCase(original,translated){if(original&&original===original.toLocaleUpperCase()&&/[A-ZÁÉÍÓÚÑ]/.test(original))return translated.toLocaleUpperCase('en');if(original&&original[0]===original[0].toLocaleUpperCase('es'))return translated.charAt(0).toLocaleUpperCase('en')+translated.slice(1);return translated;}
 function localizeString(value,lang=prefs.language){const s=String(value??'');if(lang==='es'){
- const trimmed=s.trim(),low=trimmed.toLocaleLowerCase('en');for(const [en,es] of Object.entries(enEs)){if(en.toLocaleLowerCase('en')===low){const prefix=s.match(/^\s*/)?.[0]||'',suffix=s.match(/\s*$/)?.[0]||'';return prefix+translationCase(trimmed,es)+suffix;}}
+ const trimmed=s.trim(),low=trimmed.toLocaleLowerCase('en');const es=exactEnLower.get(low);if(es!==undefined){const prefix=s.match(/^\s*/)?.[0]||'',suffix=s.match(/\s*$/)?.[0]||'';return prefix+translationCase(trimmed,es)+suffix;}
  let m=s.match(/^(\s*)(\d+)\s+words?(\s*)$/i);if(m)return m[1]+m[2]+(m[2]==='1'?' palabra':' palabras')+m[3];
  m=s.match(/^(\s*)(\d+)\s+scenes?(\s*)$/i);if(m)return m[1]+m[2]+(m[2]==='1'?' escena':' escenas')+m[3];
  m=s.match(/^(\s*(?:▤\s*)?)Page\s+(\d+)(?:\s*·\s*Version\s+(\d+))?(\s*)$/i);if(m){const words=m[0].trim().replace(/^▤\s*/,'').split(/\s+/);return m[1]+translationCase(words[0],'Página')+' '+m[2]+(m[3]?' · '+translationCase(words[3]||'Version','Versión')+' '+m[3]:'')+m[4];}
@@ -4388,20 +4142,22 @@ body.android-device #paintToolbar {scrollbar-width:thin}
 }
 </style>
 <!-- Iconos y panel lateral por secciones. -->
-<link rel="stylesheet" href="./guionero-panel.css?v=20261227a">
+<link rel="stylesheet" href="./guionero-panel.css?v=20261229a">
+<link rel="stylesheet" href="./guionero-youtube.css?v=20261229a">
 <!-- ?v= evita que el navegador use una copia vieja de estos archivos: cámbialo cuando cambien. -->
 <script src="./guionero-script-pages.js?v=20261226a" defer></script>
-<script src="./guionero-print.js?v=20261227b" defer></script>
-<script src="./guionero-script-paste.js?v=20261220d" defer></script>
-<script src="./guionero-writing-aids.js?v=20261227a" defer></script>
+<script src="./guionero-print.js?v=20261229a" defer></script>
+<script src="./guionero-script-paste.js?v=20261229a" defer></script>
+<script src="./guionero-writing-aids.js?v=20261229a" defer></script>
 <script src="./guionero-undo.js?v=20261223c" defer></script>
+<script src="./guionero-youtube.js?v=20261229a" defer></script>
 <script src="./guionero-mobile-crossplatform.js?v=20261227a" defer></script>
 <script src="./guionero-brushes.js?v=20261228a" defer></script>
 <script src="./guionero-paint-freeform.js?v=20261227b" defer></script>
 <script src="./guionero-config.js?v=20261220d" defer></script>
 <script src="./guionero-google-drive.js?v=20261223a" defer></script>
-<script src="./guionero-account.js?v=20261227a" defer></script>
-<script src="./guionero-production.js?v=20261227a" defer></script>
+<script src="./guionero-account.js?v=20261229a" defer></script>
+<script src="./guionero-production.js?v=20261229a" defer></script>
 <script src="./guionero-editor-copy.js?v=20261227a" defer></script>
 <script src="./guionero-comments.js?v=20261227a" defer></script>
 <script src="./guionero-panel.js?v=20261227a" defer></script>

@@ -60,7 +60,7 @@ async function type(page, value) {
 }
 async function newScript(page) {
   await page.evaluate(() => document.getElementById('newScriptBtn').click());
-  await page.getByRole('button', { name: 'Sí, crear nuevo' }).click();
+  await page.getByRole('button', { name: /^Guion clásico/ }).click();
   await page.waitForFunction(() => document.getElementById('mainTitle').value === 'Mi guion para YouTube' && !window.GuioneroProjectLibraryAPI.isBusy());
   await sleep(300);
 }

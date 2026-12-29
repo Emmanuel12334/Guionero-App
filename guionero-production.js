@@ -36,6 +36,9 @@
     return ['SCENE', 'ACTION', 'CHARACTER', 'PARENTHETICAL', 'DIALOGUE', 'TRANSITION', 'INTRO'].includes(t) ? t : 'ACTION';
   };
 
+  // Voces de un guion de YouTube: valen hasta el final de su parte (guionero-youtube.js).
+  const VOICE = /^(?:VOZ EN OFF|VOICE OVER|A C[ÁA]MARA|EN C[ÁA]MARA|ON CAMERA)$/;
+
   function hash(text) {
     let h = 2166136261;
     for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -58,7 +61,7 @@
       const type = normType(list[i] && list[i].type);
       const text = clean(list[i] && list[i].text);
       if (!text) continue;
-      if (type === 'SCENE' || type === 'INTRO') { sceneNumber += 1; scene = { number: sceneNumber, heading: text, type }; continue; }
+      if (type === 'SCENE' || type === 'INTRO') { sceneNumber += 1; scene = { number: sceneNumber, heading: text, type }; if (VOICE.test(character)) character = ''; continue; }
       if (type === 'CHARACTER') { character = text.toLocaleUpperCase('es'); continue; }
       if (type !== 'ACTION') continue;
       let next = null, speaker = '';
@@ -99,6 +102,13 @@
     return sections;
   }
 
+  // Lo que se dice después de una acción. En un guion de YouTube habla quien lo escribió.
+  function saidNext(next, en, video) {
+    const who = next.character || '', open = en ? '"' : '«', close = en ? '"' : '»', quote = open + next.preview + close;
+    if (video && (!who || VOICE.test(who))) return (/OFF|OVER/.test(who) ? (en ? 'Then, voice over: ' : 'Después, en voz en off: ') : (en ? 'Then you say: ' : 'Después dices: ')) + quote;
+    return en ? 'Then ' + (who || 'someone') + ' says: ' + quote : 'Después ' + (who || 'alguien') + ' dice: ' + quote;
+  }
+
   /* Texto plano para descargar o copiar. Se abre en cualquier teléfono o PC (Notas, Bloc de notas, WhatsApp…). */
   function toText(items, opts) {
     const o = opts || {};
@@ -117,14 +127,13 @@
     }
     for (const section of groupSections(items)) {
       const label = section.heading
-        ? (en ? 'SCENE ' : 'ESCENA ') + section.sceneNumber + ' · ' + section.heading
+        ? (o.video ? (en ? 'PART ' : 'PARTE ') : en ? 'SCENE ' : 'ESCENA ') + section.sceneNumber + ' · ' + section.heading
         : (en ? 'BEFORE THE FIRST SCENE' : 'ANTES DE LA PRIMERA ESCENA');
       out.push('== ' + label + ' ==');
       for (const item of section.items) {
         out.push((done[item.key] ? '[x] ' : '[ ] ') + item.number + '. ' + item.text);
         if (item.next) {
-          const who = item.next.character ? item.next.character : (en ? 'someone' : 'alguien');
-          out.push('      ' + (en ? 'Then ' + who + ' says: "' : 'Después ' + who + ' dice: «') + item.next.preview + (en ? '"' : '»'));
+          out.push('      ' + saidNext(item.next, en, o.video));
         }
       }
       out.push('');
@@ -132,16 +141,23 @@
     return out.join('\r\n');
   }
 
+  // Indicaciones que no se dicen: «B-ROLL: …», [zoom], (música).
+  const NOTE = /^(?:B[ -]?ROLL|TOMAS? DE APOYO|TEXTO(?: EN PANTALLA)?|ON[ -]SCREEN TEXT|R[ÓO]TULO|GR[ÁA]FICO|M[ÚU]SICA|MUSIC|SONIDO|SFX|EFECTO|VISUAL(?:ES)?|EDICI[ÓO]N|CORTE|ZOOM)\s*:|^\[.*\]$|^\(.*\)$/i;
+
   /* Lo que se lee en el teleprompter: diálogos, con el nombre cuando cambia quien habla. */
   function teleprompterFromBlocks(blocks) {
-    const list = Array.isArray(blocks) ? blocks : [];
+    let list = Array.isArray(blocks) ? blocks : [];
+    // Sin ningún diálogo, personaje ni escena de cine (INT./EXT.), lo escrito de corrido es lo que se va a decir.
+    if (!list.some(b => b && clean(b.text) && (/^(DIALOGUE|CHARACTER)$/.test(normType(b.type)) || normType(b.type) === 'SCENE' && /^(INT|EXT)\b/i.test(clean(b.text))))) {
+      list = list.map(b => b && normType(b.type) === 'ACTION' && !NOTE.test(clean(b.text)) ? { type: 'DIALOGUE', text: b.text } : b);
+    }
     const out = [];
     let speaker = '', lastShown = null;
     for (const block of list) {
       const type = normType(block && block.type), text = clean(block && block.text);
       if (!text) continue;
       if (type === 'CHARACTER') { speaker = text.toLocaleUpperCase('es'); continue; }
-      if (type === 'SCENE' || type === 'INTRO') { out.push({ kind: 'section', text }); lastShown = null; continue; }
+      if (type === 'SCENE' || type === 'INTRO') { out.push({ kind: 'section', text }); lastShown = null; if (VOICE.test(speaker)) speaker = ''; continue; }
       if (type === 'PARENTHETICAL' || type === 'DIALOGUE') {
         if (speaker && speaker !== lastShown) { out.push({ kind: 'speaker', text: speaker }); lastShown = speaker; }
         out.push({ kind: type === 'DIALOGUE' ? 'line' : 'cue', text });
@@ -171,6 +187,7 @@
     const writeJSON = (key, value) => { try { store().setItem(key, JSON.stringify(value)); } catch (_) {} };
     const lang = () => { const p = readJSON('guionero_app_preferences_v1', {}); return p.language === 'en' ? 'en' : 'es'; };
     const T = (es, en) => (lang() === 'en' ? en : es);
+    const isVideo = () => !!win.GuioneroYouTube?.active?.();
     const isPhone = () => win.matchMedia ? win.matchMedia('(max-width: 650px)').matches : false;
 
     let settings = Object.assign({ teleprompter: false, editList: false }, readJSON(SETTINGS_KEY, {}));
@@ -203,7 +220,7 @@
     function getItems() { const done = doneMap(); return fromBlocks(currentBlocks()).map(item => Object.assign({}, item, { done: !!done[item.key] })); }
     function title() { return clean(($('mainTitle') || {}).value || '') || T('Guion sin título', 'Untitled script'); }
     function today() { try { return new Date().toLocaleDateString(lang() === 'en' ? 'en-US' : 'es-DO'); } catch (_) { return new Date().toISOString().slice(0, 10); } }
-    function listText() { return toText(fromBlocks(currentBlocks()), { title: title(), date: today(), language: lang(), done: doneMap() }); }
+    function listText() { return toText(fromBlocks(currentBlocks()), { title: title(), date: today(), language: lang(), done: doneMap(), video: isVideo() }); }
     function fileName() {
       const base = title().replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'guion';
       return base + T(' - lista de edicion.txt', ' - editing list.txt');
@@ -308,10 +325,12 @@
       const tp = $('guioneroTeleprompterBtn'), el = $('guioneroEditListBtn');
       tp.textContent = T('Teleprompter', 'Teleprompter');
       el.textContent = T('Lista de edición', 'Editing list');
-      tp.hidden = !settings.teleprompter;
-      el.hidden = !settings.editList;
-      row.hidden = !settings.teleprompter && !settings.editList;
-      row.classList.toggle('single', !!settings.teleprompter !== !!settings.editList);
+      // En un guion de YouTube el teleprompter y la lista están siempre a mano.
+      const video = !!win.GuioneroYouTube?.active?.(), showTp = !!settings.teleprompter || video, showList = !!settings.editList || video;
+      tp.hidden = !showTp;
+      el.hidden = !showList;
+      row.hidden = !showTp && !showList;
+      row.classList.toggle('single', showTp !== showList);
       return true;
     }
 
@@ -392,7 +411,7 @@
         const group = doc.createElement('section');
         group.className = 'guionero-edit-section';
         const h = doc.createElement('h3');
-        h.textContent = section.heading ? T('Escena ', 'Scene ') + section.sceneNumber + ' · ' + section.heading : T('Antes de la primera escena', 'Before the first scene');
+        h.textContent = section.heading ? (isVideo() ? T('Parte ', 'Part ') : T('Escena ', 'Scene ')) + section.sceneNumber + ' · ' + section.heading : T('Antes de la primera escena', 'Before the first scene');
         group.appendChild(h);
         const ol = doc.createElement('ol');
         for (const item of section.items) {
@@ -410,8 +429,7 @@
           if (item.next) {
             const next = doc.createElement('div');
             next.className = 'guionero-edit-next';
-            const who = item.next.character || T('alguien', 'someone');
-            next.textContent = T('Después ' + who + ' dice: «' + item.next.preview + '»', 'Then ' + who + ' says: "' + item.next.preview + '"');
+            next.textContent = saidNext(item.next, lang() === 'en', isVideo());
             li.appendChild(next);
           }
           ol.appendChild(li);
@@ -625,6 +643,7 @@
       if (script) script.addEventListener('input', scheduleListChange);
       win.addEventListener('guionero-script-rendered', scheduleListChange);
       win.addEventListener('guionero-project-activated', () => { scheduleListChange(); syncMenuButtons(); });
+      win.addEventListener('guionero-script-view', syncMenuButtons);
     }
 
     win.GuioneroEditList = Object.freeze({

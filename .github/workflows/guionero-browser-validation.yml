@@ -66,6 +66,8 @@ jobs:
           node --check guionero-tabs.js
           node --check guionero-undo.js
           node --check guionero-panel.js
+          node --check guionero-youtube.js
+          node --check tests/youtube-mode.cjs
           node --check guionero-print.js
           node --check guionero-brushes.js
           node --check tests/print-paper.cjs
@@ -85,6 +87,10 @@ jobs:
       - name: Run writing aids desktop, Android and iPhone tests (suggestions, auto period, duration)
         if: ${{ !cancelled() }}
         run: node tests/writing-aids.cjs
+      - name: Run YouTube script tests (choose, parts, voices, paste, export menu; desktop, Android, iPhone)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: node tests/youtube-mode.cjs
       - name: Run Script Enter desktop, Android and iPhone tests
         run: node tests/script-enter-flow.cjs
       - name: Run empty lines without hint text tests (desktop, Android, iPhone)

@@ -39,7 +39,7 @@
   --gi-search:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m15.5 15.5 5 5'/%3E%3C/svg%3E");
 }
 .mobile-tool-icon,.gp-search-icon,.gp-tab::before,#gpMain :is(.primary-button,.outline-button,.guionero-project-trigger)::before,
-#mobileMenuBtn::before,#themeBtn::before,#pdfBtn::before,#epubBtn::before,#guioneroAccountBtn::before,.studio-tab::before,.picker-option .key::before{
+#mobileMenuBtn::before,#themeBtn::before,#guioneroAccountBtn::before,.studio-tab::before,.picker-option .key::before{
   content:"";display:block;flex:0 0 auto;width:20px;height:20px;background:currentColor;
   -webkit-mask:var(--gi) center/contain no-repeat;mask:var(--gi) center/contain no-repeat}
 [data-script-type="SCENE"],[data-pick="SCENE"]{--gi:var(--gi-scene)}
@@ -62,8 +62,7 @@
 /* ---------- Barra de arriba, pestañas y selector de tipo ---------- */
 #mobileMenuBtn,#themeBtn{font-size:0;align-items:center;justify-content:center}
 #themeBtn{display:inline-flex}
-#pdfBtn,#epubBtn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
-#pdfBtn::before,#epubBtn::before,#guioneroAccountBtn::before{width:17px;height:17px}
+#guioneroAccountBtn::before{width:17px;height:17px}
 .studio-tab{display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .studio-tab::before{width:17px;height:17px;margin:-2px 0}
 .picker-option .key{font-size:0;display:inline-grid;place-items:center}
