@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Guionero",
+  "short_name": "Guionero",
+  "description": "Escribe los guiones de tus videos. Gratis, para YouTubers y escritores.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#5233d1",
+  "theme_color": "#5233d1",
+  "categories": ["productivity", "entertainment"],
+  "launch_handler": { "client_mode": "focus-existing" },
+  "icons": [
+    { "src": "iconos/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "iconos/icono-relleno-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

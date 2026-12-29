@@ -8,7 +8,7 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 32
+    timeout-minutes: 38
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -18,6 +18,8 @@ jobs:
           node-version: 22
       - name: Check HTML and inline JavaScript
         run: node scripts/check-html.js
+      - name: Check that the offline copy (sw.js) matches the app files
+        run: node scripts/crear-sw.js --comprobar
       - name: Install Playwright
         run: npm install --no-save --no-package-lock playwright@1.64.1
       - name: Install Chromium
@@ -67,6 +69,9 @@ jobs:
           node --check guionero-undo.js
           node --check guionero-panel.js
           node --check guionero-youtube.js
+          node --check guionero-app.js
+          node --check sw.js
+          node --check tests/app-instalable.cjs
           node --check tests/youtube-mode.cjs
           node --check guionero-print.js
           node --check guionero-brushes.js
@@ -91,6 +96,10 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/youtube-mode.cjs
+      - name: Run installable app tests (loading screen, offline, updates; desktop, Android, iPhone)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: node tests/app-instalable.cjs
       - name: Run Script Enter desktop, Android and iPhone tests
         run: node tests/script-enter-flow.cjs
       - name: Run empty lines without hint text tests (desktop, Android, iPhone)

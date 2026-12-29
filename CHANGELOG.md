@@ -1,5 +1,14 @@
 # Registro de cambios
 
+## Guionero como app: sin saltos al abrir, sin internet y con actualizaciones — 2026-12-29
+
+- **Pantalla de carga.** Al abrir se ve el logo y, cuando todo está en su sitio, el guion. Ya no aparecen la pantalla de la otra pestaña ni los botones a medio colocar. En la pantalla de inicio del iPhone abre directo.
+- **Se instala.** Icono propio en el teléfono y la computadora. En **Configuración → App** están los pasos, la versión y «Buscar actualización».
+- **Abre sin internet.** La app queda guardada en el dispositivo. Lo que se escribe sin conexión se guarda y se sube solo al volver, sin recargar.
+- **Actualizaciones.** Si sale una versión con Guionero abierto, aparece «Actualizar»: guarda, cambia y vuelve al mismo guion. Con «Luego», entra sola la próxima vez que se abra. Una versión se instala entera o no se instala.
+- El punto de la cuenta ya no sale rojo mientras conecta ni se queda en amarillo con un guion vacío.
+- **Formato clásico por defecto,** también para YouTube. Escribir por partes (gancho, a cámara, voz en off, B-roll) queda como opción al crear un guion o en **Proyecto**. Los guiones que ya eran por partes siguen igual.
+
 ## Cambiar de cuenta ya no quita guiones — 2026-12-29
 
 - **Error grave corregido:** al entrar con otra cuenta en el mismo dispositivo y volver a la primera, la lista salía vacía. Los guiones seguían en la nube, pero Guionero creía que ya los tenía y no los bajaba. Ahora, si falta la copia de un guion en el dispositivo, se baja siempre. Quien los vio desaparecer los recupera al abrir Guionero con su cuenta.
