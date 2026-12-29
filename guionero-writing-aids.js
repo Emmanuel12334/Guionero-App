@@ -266,6 +266,7 @@
       if (event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
       if (popupVisible() && activeIndex >= 0) return; // lo maneja la lista de sugerencias
       const info = caretInfo();
+      root.GuioneroProseToAction?.(info?.line);
       if (!qualifies(info)) return;
       const text = lineText(info.line);
       const trimmedLen = text.replace(/[\s\u00a0]+$/u, '').length;
@@ -288,6 +289,7 @@
       if (t !== 'insertParagraph' && t !== 'insertLineBreak') return;
       if (event.isComposing || shiftHeld) return;
       const info = caretInfo();
+      root.GuioneroProseToAction?.(info?.line);
       if (!qualifies(info)) return;
       const line = info.line, before = lineText(line), type = line.dataset.type;
       root.setTimeout(() => {

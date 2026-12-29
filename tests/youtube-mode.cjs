@@ -73,7 +73,7 @@ async function run(browserType, options, label) {
     await page.keyboard.type('Hola a todos, bienvenidos a mi canal');
     await page.waitForFunction(() => document.getElementById('guionStart').hidden);
     await page.keyboard.press('Enter');
-    assert.equal((await lines(page))[0], 'ACTION: Hola a todos, bienvenidos a mi canal', label + ': la primera frase no es un encabezado');
+    assert.equal((await lines(page))[0], 'ACTION: Hola a todos, bienvenidos a mi canal.', label + ': la primera frase no es un encabezado');
     await page.waitForFunction(() => document.getElementById('scriptDuration').dataset.words === '7');
 
     // Un guion nuevo de YouTube.

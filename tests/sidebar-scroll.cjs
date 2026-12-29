@@ -149,8 +149,10 @@ async function runPhone(browserType, device, label) {
   try {
     const errors = await boot(page, label);
     await page.waitForFunction(() => window.__guioneroMobileTouchDevice === true, null, { timeout:10000 });
-    const bar = await page.locator('#guioneroMobileScriptToolbar button').evaluateAll(list => list.map(b => { const i = b.querySelector('.mobile-tool-icon'), r = i.getBoundingClientRect(), l = b.querySelector('.mobile-tool-label').getBoundingClientRect(); return { type:b.dataset.scriptType, w:r.width, above:r.bottom <= l.top + 1, icon:getComputedStyle(i).maskImage || getComputedStyle(i).webkitMaskImage }; }));
+    const bar = await page.locator('#guioneroMobileScriptToolbar [data-script-type]').evaluateAll(list => list.map(b => { const i = b.querySelector('.mobile-tool-icon'), r = i.getBoundingClientRect(), l = b.querySelector('.mobile-tool-label').getBoundingClientRect(); return { type:b.dataset.scriptType, w:r.width, above:r.bottom <= l.top + 1, icon:getComputedStyle(i).maskImage || getComputedStyle(i).webkitMaskImage }; }));
     assert.equal(new Set(bar.map(b => b.icon)).size, 7, label + ': cada tipo de línea tiene su propio icono');
+    // Los de un guion de YouTube también (tests/youtube-mode.cjs los usa).
+    assert.equal(await page.locator('#guioneroMobileScriptToolbar [data-script-part] .mobile-tool-icon').evaluateAll(list => new Set(list.map(i => getComputedStyle(i).maskImage || getComputedStyle(i).webkitMaskImage)).size), 7, label + ': cada parte del video tiene su propio icono');
     for (const b of bar) assert.ok(b.w >= 18 && b.above && /svg/.test(b.icon), label + ': icono arriba y nombre abajo ' + JSON.stringify(b));
     const open = async () => {
       await page.locator('#mobileMenuBtn').tap();

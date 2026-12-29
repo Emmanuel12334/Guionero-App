@@ -1017,9 +1017,11 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     if(text===text.toLocaleUpperCase('es')||/^(int|ext|interior|exterior)\b/i.test(text)||/\s[-–—]\s/.test(text))return false;
     return words>=5&&/[,;:¿?¡!]|[.…](\s|$)/.test(text)||words>=9;
   }
+  const proseToAction=line=>{if(line&&script.contains(line)&&firstLineProse(line))setLineMeta(line,'ACTION');};
+  window.GuioneroProseToAction=proseToAction; // guionero-writing-aids.js: antes de poner el punto final
   function createPendingEnter(line){
     if(!line||!script.contains(line))return null;
-    if(firstLineProse(line))setLineMeta(line,'ACTION');
+    proseToAction(line);
     pendingEnter={line,type:normalizeType(line.dataset.type),before:new Set(blockElements())};
     return pendingEnter;
   }
