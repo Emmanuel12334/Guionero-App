@@ -141,16 +141,16 @@ async function run(browserType, options, label, ios) {
     checkPdf(pdfText(await page.evaluate(() => Array.from(window.GuioneroPrint.buildPdf('Prueba ñ')))), pages, label);
     await page.evaluate(() => { document.getElementById('scriptShadeExport').checked = false; });
 
-    // El botón PDF.
+    // Exportar → PDF.
     await page.evaluate(() => { document.getElementById('mainTitle').value = 'Mi guion: ¿parte 1/2?'; });
-    await page.locator('#pdfBtn').click();
+    await page.locator('#exportBtn').click(); await page.locator('#pdfBtn').click();
     if (ios) {
       await page.waitForFunction(() => window.__shared.length === 1);
       const file = await page.evaluate(() => window.__shared[0]);
       assert.equal(file.type, 'application/pdf'); assert.equal(file.name, 'Mi guion ¿parte 1 2 .pdf'.replace(' .pdf', '.pdf'));
       checkPdf(pdfText(file.bytes), pages, label + ' compartir');
       await page.evaluate(() => { window.__cancelShare = true; });
-      await page.locator('#pdfBtn').click();
+      await page.locator('#exportBtn').click(); await page.locator('#pdfBtn').click();
       await page.waitForFunction(() => window.__shared.length === 2);
       await page.waitForTimeout(400);
       assert.equal(await page.evaluate(() => window.__prints), 0, label + ': cerrar el menú no abre otra ventana');

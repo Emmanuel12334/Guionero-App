@@ -275,7 +275,7 @@
   function placeButton() {
     const actions = document.querySelector('.top-actions');
     if (!actions || accountBtn.isConnected) return;
-    const before = $('pdfBtn');
+    const before = $('exportMenuHost');
     if (before && before.parentNode === actions) actions.insertBefore(accountBtn, before); else actions.appendChild(accountBtn);
   }
   function setSyncState(next, detail) {

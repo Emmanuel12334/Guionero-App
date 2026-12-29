@@ -15,6 +15,7 @@ El comportamiento del almacenamiento puede variar con el navegador, el modo priv
 - `index.html`: documento principal, interfaz, estilos generales y la mayor parte de la lógica de la aplicación.
 - `guionero-mobile-crossplatform.css` y `guionero-mobile-crossplatform.js`: estilos y adaptación de interacción para navegadores móviles táctiles. Ambos archivos se cargan desde `index.html`.
 - `guionero-tabs.js` y `otra-pestana.html`: Guionero se usa en una sola pestaña a la vez, para no mezclar guiones.
+- `guionero-youtube.js` y `guionero-youtube.css`: guion de YouTube (partes, voz en off, B-roll, plantillas), elegir el tipo de guion y menú Exportar.
 - `guionero-print.js`: hojas de papel y PDF del guion.
 - `guionero-brushes.js`: pinceles artísticos de Paint.
 - `guionero-panel.css` y `guionero-panel.js`: iconos y panel lateral por secciones.
@@ -34,12 +35,13 @@ La lógica todavía está repartida entre varios bloques JavaScript dentro de `i
 
 ## Características
 
+- Dos tipos de guion a elegir: de YouTube y clásico.
 - Editor Script con bloques de escena, acción, personaje, parentética, diálogo, transición e intro.
 - Espacios de trabajo Node y Paint.
 - Biblioteca de proyectos, cambio de proyecto, importación y exportación `.guionero`.
 - Guardado local con respaldo de datos grandes mediante IndexedDB.
 - Guardado automático opcional en Google Drive.
-- Sincronización opcional entre dispositivos mediante Firebase Authentication y Realtime Database.
+- Cuenta de Google con los guiones sincronizados entre dispositivos (Firebase Authentication y Realtime Database).
 - Comentarios en las líneas del guion (globito junto a la línea) con Resolver, Quitar y Responder; se guardan y sincronizan con el guion.
 - Exportación EPUB generada en el navegador.
 - Exportación PDF mediante el cuadro de impresión del navegador (**Imprimir / Guardar como PDF**).
@@ -59,11 +61,9 @@ Script, el modelo Node/Paint y la biblioteca de proyectos son partes distintas d
 
 Los nombres de las claves, las bases IndexedDB y el orden de guardado se describen en [la auditoría técnica](docs/TECHNICAL_AUDIT.md). Esa separación explica por qué no es seguro fusionar todas las escrituras en una sola clave sin pruebas de migración y recuperación.
 
-### Sincronización opcional con Firebase
+### Cuenta de Google y sincronización
 
-La sincronización en la nube **sí está incluida**, pero no viene configurada automáticamente. Para activarla, cada usuario debe proporcionar la API Key de una aplicación web Firebase, la URL de Realtime Database y una cuenta con Email/Password; también debe configurar las reglas de la base de datos. Las instrucciones aparecen en la ventana **SYNC** de la aplicación.
-
-La configuración y los tokens de sesión se guardan en el almacenamiento del navegador de ese dispositivo. La contraseña no se guarda como parte de la sesión persistente. No compartas los tokens, tus credenciales ni la API Key configurada; desconecta la sincronización en equipos que no controles. Firebase necesita conexión a Internet.
+En la web publicada se entra con una cuenta de Google y los guiones se guardan en esa cuenta (Firebase Authentication y Realtime Database). Lo que se escribe en un dispositivo aparece en los demás. La configuración está en `guionero-config.js` y los pasos en [docs/CUENTA_GOOGLE.md](docs/CUENTA_GOOGLE.md). El SYNC antiguo, con correo y contraseña de Firebase, se quitó el 2026-12-29.
 
 ### Guardado automático en Google Drive
 

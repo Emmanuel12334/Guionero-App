@@ -1,5 +1,7 @@
 # Auditoría técnica verificada de Guionero
 
+> 2026-12-29: el SYNC antiguo de Firebase (correo y contraseña) que se describe aquí ya no existe; lo reemplaza la cuenta de Google de `guionero-account.js`.
+
 Esta auditoría contrasta las observaciones recibidas con el estado de `main` después de restaurar la CSP en el PR #17. Describe la implementación observada; no certifica ausencia total de errores.
 
 ## Resultado por observación

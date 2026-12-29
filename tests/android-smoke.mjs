@@ -123,7 +123,7 @@ try {
   await page.locator('#newScriptBtn').tap();
   await page.locator('#guionero-project-dialog-title').waitFor({state:'visible',timeout:8000});
   assert.equal((await page.locator('#guionero-project-dialog-title').textContent()).trim(),'Crear un nuevo guion');
-  await page.getByRole('button',{name:'Sí, crear nuevo'}).tap();
+  await page.getByRole('button',{name:/^Guion clásico/}).tap();
   await page.waitForFunction(id=>document.getElementById('mainTitle')?.value==='Mi guion para YouTube'&&window.__guioneroSafeStorage.getItem('guionero_active_project_id')!==id,importedProjectId,{timeout:15000});
   assert.equal(await sidebar.evaluate(el=>el.classList.contains('open')),false,'New project should close the drawer before returning to Script');
 

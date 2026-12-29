@@ -1,5 +1,21 @@
 # Registro de cambios
 
+## Guion de YouTube, primera frase, guiones largos y menú Exportar — 2026-12-29
+
+- **Guion de YouTube.** Cada quien elige: en la hoja en blanco, al crear un guion o en **Proyecto** (YouTube / Clásico). Los guiones de antes siguen como estaban y se puede cambiar sin perder texto.
+  - Se escribe por partes (gancho, pasos, llamada a la acción…) y lo normal es seguir hablando: Enter deja otra línea de lo que se dice. Hay botones para **Parte**, **A cámara**, **Voz en off**, **B-roll**, **Texto**, **Acción** y **Persona**. «VOZ EN OFF» y «A CÁMARA» se ponen solos cuando cambia la voz.
+  - Plantillas de Short, tutorial y vlog, con una pista en gris en cada parte vacía.
+  - Se ve cuánto dura cada parte y, aparte, el gancho. El teleprompter y la lista de edición están a mano sin activarlos.
+  - No hay tipos de línea nuevos (`guionero-youtube.js`): el PDF, la cuenta y las versiones anteriores de Guionero entienden el guion. El tipo se guarda en `studio.guionMode`, y solo si es de YouTube.
+- **Pegar** un guion con «GANCHO», «VOZ EN OFF», «En cámara», «B-ROLL», «Texto en pantalla» o «CTA» pone cada cosa en su línea.
+- **Duración:** marcaba 0:00 si se escribía sin elegir «Diálogo». Si el guion no tiene diálogos, personajes ni escenas INT./EXT., ahora cuenta lo escrito, y el teleprompter lo muestra.
+- **Primera frase:** quien empezaba a escribir sin más veía su saludo en mayúsculas, como encabezado de escena. Si es una frase, al pulsar Enter queda como texto normal.
+- **Guiones largos:** escribir se quedaba atrás. Con 1000 líneas, cada letra tarda unas cuatro veces menos. Desde 120 líneas, el repaso del guion espera a una pausa corta al escribir, y se hace enseguida al salir.
+- **Exportar:** PDF, EPUB y el archivo de Guionero están en un solo botón. En el teléfono, el título del guion ya cabe.
+- **Paint:** en teléfonos de 360 px, el botón de nuevo lienzo quedaba casi fuera de la pantalla.
+- Se quitó el SYNC antiguo (correo y contraseña de Firebase), que estaba escondido, y se borran las credenciales que hubiera dejado en el navegador.
+- `tests/youtube-mode.cjs` lo prueba en escritorio, Android e iPhone.
+
 ## Paint sin bordes y zoom en las imágenes del Script — 2026-12-28
 
 - **Paint** ya no tiene un borde invisible: la hoja crece sola hacia cualquier lado (también hacia arriba y a la izquierda) cuando se dibuja cerca del borde o se deja algo fuera. Antes los trazos se cortaban arriba y a la izquierda de la hoja. Con el lápiz en la mano, la hoja cubre siempre lo que se ve, así que se puede empezar un trazo, un texto o una forma en cualquier sitio. Ya no se ve la línea suave que marcaba el borde.

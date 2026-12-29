@@ -602,6 +602,70 @@
     return stats.lines >= 4 && stats.speech >= 2 && stats.strongDirections + stats.sections >= 2 && stats.interleave >= 2;
   }
 
+  /* Guion de YouTube con sus nombres: «GANCHO», «VOZ EN OFF: …», «En cámara: …», «[B-ROLL: …]», «CTA: …», «Texto en
+     pantalla: …». Los títulos quedan como partes (SCENE), lo que se dice como DIALOGUE y lo que se ve como ACTION. */
+  const V_PART = /^(?:(?:EL )?GANCHO|HOOK|INTRO(?:DUCCI[ÓO]N)?|PRESENTACI[ÓO]N|PROMESA|CONTEXTO|DESARROLLO|CUERPO|BODY|CONTENIDO|PASO \d+|STEP \d+|PUNTO \d+|PARTE \d+|TIP \d+|CONSEJO \d+|CL[ÍI]MAX|RESULTADO|REMATE|CONCLUSI[ÓO]N|CIERRE|DESPEDIDA|OUTRO|CTA|LLAMAD[AO] A LA ACCI[ÓO]N|CALL TO ACTION)$/;
+  const V_VO = /^(?:VOZ EN OFF|VOICE[ -]?OVER|V\.?\s?O\.?|OFF|EN OFF|NARRACI[ÓO]N|NARRADORA?|NARRATOR)$/;
+  const V_CAMERA = /^(?:A C[ÁA]MARA|EN C[ÁA]MARA|FRENTE A (?:LA )?C[ÁA]MARA|ON[ -]CAMERA|TO CAMERA|HABLAS|HABLADO|DI[ÁA]LOGO|GUION|SCRIPT|AUDIO)$/;
+  const V_BROLL = /^(?:B[ -]?ROLL|TOMAS? DE APOYO|VISUAL(?:ES)?|IMAGEN(?:ES)?|EN PANTALLA SE VE)$/;
+  const V_TEXT = /^(?:TEXTO EN PANTALLA|TEXTO|ON[ -]SCREEN TEXT|R[ÓO]TULO|T[ÍI]TULO EN PANTALLA)$/;
+  const V_NOTE = /^(?:EDICI[ÓO]N|EFECTO|EFECTOS|SFX|SONIDO|M[ÚU]SICA|MUSIC|ZOOM|CORTE|TRANSICI[ÓO]N|GR[ÁA]FICO|NOTA|ACCI[ÓO]N|PLANO|TOMA|C[ÁA]MARA)$/;
+  function classifyVideo(text) {
+    const lines = normalizeInput(text).split('\n').map(readLine).filter(l => !l.fence && !l.blank && !l.rule);
+    const kinds = new Set(), out = [], stats = { lines: lines.length, directions: 0, strongDirections: 0, sections: 0, speech: 0, interleave: 0, marks: 0 };
+    let voice = 'cam', shown = 'cam', mode = 'speech';
+    const say = (value, html) => {
+      if (voice !== shown) { out.push(block('CHARACTER', voice === 'vo' ? 'VOZ EN OFF' : 'A CÁMARA')); shown = voice; }
+      stats.speech++; out.push(block('DIALOGUE', unquote(value), html));
+    };
+    const see = (name, value) => { stats.directions++; out.push(block('ACTION', name ? name + ': ' + value : value)); };
+    for (let n = 0; n < lines.length; n++) {
+      const info = lines[n], wrapped = info.bracket || info.paren;
+      const inner = (wrapped ? info.plain.replace(/^[\[(]\s*|\s*[\])]$/g, '') : info.plain).trim();
+      if (!inner || /^[-–—_*=]{3,}$/.test(inner)) continue;
+      const time = /\s*[\[(]?\b\d{1,2}:\d{2}\s*[-–—a]\s*\d{1,2}:\d{2}\b[\])]?\s*:?\s*/;
+      const label = /^([^:：]{2,40}?)\s*[:：]\s*(.*)$/s.exec(inner.replace(time, ' ').trim()) || [null, inner.replace(time, ' ').trim(), ''];
+      const head = upper(label[1]).replace(/^\d+[.)]\s*/, '').replace(/[.\s]+$/, '').trim(), rest = (label[2] || '').trim();
+      const cleanHead = head.replace(/\s*\(.*\)$/, '');
+      const mark = (kind) => { kinds.add(kind); stats.marks++; };
+      if (V_PART.test(cleanHead)) {
+        mark(cleanHead); stats.sections++; voice = shown = 'cam'; mode = 'speech';
+        out.push(block('SCENE', /^CTA$/.test(cleanHead) ? 'LLAMADA A LA ACCIÓN' : cleanHead));
+        if (rest) say(rest);
+        continue;
+      }
+      if (V_VO.test(cleanHead)) { mark('vo'); voice = 'vo'; mode = 'speech'; if (rest) say(rest); continue; }
+      if (V_CAMERA.test(cleanHead)) { mark('camera'); voice = 'cam'; mode = 'speech'; if (rest) say(rest); continue; }
+      const seen = V_BROLL.test(cleanHead) ? 'B-ROLL' : V_TEXT.test(cleanHead) ? 'TEXTO EN PANTALLA' : V_NOTE.test(cleanHead) && (rest || wrapped) ? cleanHead : '';
+      if (seen) {
+        if (seen === 'B-ROLL' || seen === 'TEXTO EN PANTALLA') mark(seen);
+        if (rest) { see(seen, rest); mode = 'speech'; } else if (wrapped) see('', inner); else mode = seen;
+        continue;
+      }
+      if (/^(?:T[ÍI]TULO|TITLE)$/.test(cleanHead) && rest) { out.push(block('INTRO', unquote(rest))); continue; }
+      if (wrapped || info.wholeItalic) {
+        // Cómo se dice («(sarcástico)») va con lo que sigue; lo demás es algo que se ve o se hace.
+        const sp = splitParenthetical(inner), next = lines[n + 1];
+        if (sp.feeling && !sp.action && next && !next.bracket && !next.paren && !EDIT_NOTE.test(inner)) out.push(block('PARENTHETICAL', '(' + sp.feeling + ')'));
+        else see('', inner);
+        continue;
+      }
+      // «¿Quieres que lo alargue?»: el chat, no el video.
+      if (n === lines.length - 1 && CHATTER.test(info.plain) && !/suscr|like|coment|video|vídeo|canal|subscribe/i.test(info.plain)) { out.push(actionBlock(info)); continue; }
+      if (isTransition(info.plain)) { out.push(block('TRANSITION', info.plain)); continue; }
+      if (mode !== 'speech') { see(mode, info.plain); mode = 'speech'; continue; }
+      if (!out.some(b => b.type !== 'INTRO') && (CHATTER.test(info.plain) || info.heading || info.wholeBold)) { out.push(info.heading || info.wholeBold ? block('INTRO', info.plain) : actionBlock(info)); continue; }
+      say(stripInline(info.md), inlineHtml(info.md));
+    }
+    stats.kinds = kinds.size;
+    stats.labels = ['vo', 'camera', 'B-ROLL', 'TEXTO EN PANTALLA'].filter(k => kinds.has(k)).length;
+    return { blocks: out, stats };
+  }
+  // Hace falta más de una señal distinta; en un guion de YouTube basta con una.
+  function looksLikeVideo(stats, video) {
+    return stats.speech >= 1 && stats.kinds >= (video ? 1 : 2) && stats.lines >= (video ? 2 : 3);
+  }
+
   // Decide si el texto pegado parece un guion. Pegar una frase, una lista o unas notas
   // sigue funcionando como siempre.
   function looksLikeScript(stats) {
@@ -620,7 +684,14 @@
     return stats.scenes * 3 + stats.strongCues * 2 + stats.weakCues + stats.transitions + stats.dialogues;
   }
 
-  function parseText(text) {
+  function parseText(text, video) {
+    const parts = classifyVideo(text), isVideo = looksLikeVideo(parts.stats, video);
+    // En un guion de YouTube van primero sus nombres, salvo que lo pegado tenga escenas de cine (INT./EXT.).
+    // En uno clásico, solo si trae al menos dos de esos nombres (voz en off, en cámara, B-roll…): si no, «VOZ EN OFF» parecería un personaje.
+    if (isVideo && (video || parts.stats.labels >= 2) && !classify(text, false).stats.scenes) return parts;
+    return parseScreenplay(text) || (isVideo ? parts : null);
+  }
+  function parseScreenplay(text) {
     const strict = classify(text, false);
     if (looksLikeScript(strict.stats)) {
       const loose = classify(text, true);
@@ -703,11 +774,11 @@
     const opts = options || {};
     const own = guioneroLines(html, opts.DOMParser);
     if (own) return { blocks: own, stats: { fromGuionero: true }, source: 'guionero' };
-    const plain = parseText(text || '');
+    const plain = parseText(text || '', opts.video);
     let rich = null;
     if (html && !/\*\*|^#{1,6}\s/m.test(text || '')) {
       const md = htmlToMarkdown(html, opts.DOMParser);
-      if (md) rich = parseText(md);
+      if (md) rich = parseText(md, opts.video);
     }
     if (plain && rich) return score(rich.stats) > score(plain.stats) ? { ...rich, source: 'html' } : { ...plain, source: 'text' };
     if (rich) return { ...rich, source: 'html' };

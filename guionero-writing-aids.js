@@ -12,7 +12,9 @@
  *    PARENTÉTICA pasa a mayúscula. Solo esa letra y solo al escribirla: lo pegado, lo que
  *    ya estaba escrito y los demás tipos de línea no se tocan.
  * 5. Duración estimada: cuenta las palabras habladas (diálogos) y calcula cuánto
- *    dura el video a un ritmo de YouTube.
+ *    dura el video a un ritmo de YouTube. Si el guion no tiene ningún diálogo, cuenta el texto
+ *    corrido (las acciones): es lo que escribe quien no eligió tipos de línea. Las indicaciones
+ *    con nombre («B-ROLL: …») o entre corchetes no se cuentan.
  *
  * Las funciones de texto funcionan también en Node (module.exports) para probarlas
  * sin navegador. La parte del navegador se engancha al editor #script sin cambiar
@@ -77,12 +79,19 @@
     return m ? m.length : 0;
   }
 
+  // Indicaciones de producción escritas como acción: no se dicen.
+  const NOTE = /^\s*(?:B[ -]?ROLL|TOMAS? DE APOYO|TEXTO(?: EN PANTALLA)?|ON[ -]SCREEN TEXT|R[ÓO]TULO|GR[ÁA]FICO|M[ÚU]SICA|MUSIC|SONIDO|SFX|EFECTO|VISUAL(?:ES)?|EDICI[ÓO]N|CORTE|ZOOM)\s*:/iu;
+
   // blocks: [{type, text}] → {words, seconds, label}
   function estimateDuration(blocks, wpm = WORDS_PER_MINUTE) {
-    let words = 0;
+    let words = 0, loose = 0, voices = false; // voices: guion con personajes o con escenas de cine (INT./EXT.)
     for (const b of blocks || []) {
-      if (b && b.type === 'DIALOGUE') words += spokenWords(b.text);
+      if (!b) continue;
+      if (b.type === 'DIALOGUE') words += spokenWords(b.text);
+      else if (b.type === 'CHARACTER' && String(b.text || '').trim() || b.type === 'SCENE' && /^\s*(?:INT|EXT)\b/i.test(b.text || '')) voices = true;
+      else if (b.type === 'ACTION' && !NOTE.test(b.text || '')) loose += spokenWords(b.text);
     }
+    if (!words && !voices) words = loose;
     const seconds = words ? Math.max(1, Math.round(words * 60 / wpm)) : 0;
     return { words, seconds, label: formatDuration(seconds) };
   }
@@ -367,6 +376,10 @@
     function suggestionsFor(line) {
       const type = line.dataset.type, typed = lineText(line);
       const h = history();
+      if (type === 'SCENE' && root.GuioneroYouTube?.active?.()) {
+        const q = fold(typed), used = new Set(usedOfType('SCENE', line).map(fold));
+        return root.GuioneroYouTube.partNames().filter(n => { const k = fold(n); return !used.has(k) && (!q || (k !== q && k.startsWith(q))); }).slice(0, MAX_SUGGESTIONS).map(n => ({ value: n, label: n }));
+      }
       if (type === 'CHARACTER') {
         if (/\(/.test(typed)) return [];
         const used = usedOfType('CHARACTER', line).map(n => n.replace(/\s*\([^)]*\)\s*$/, ''));
@@ -434,7 +447,7 @@
       items = list; activeIndex = -1; popupLine = line;
       const title = doc.createElement('div');
       title.className = 'history-suggestions-title';
-      title.textContent = line.dataset.type === 'SCENE' ? 'Escena' : 'Personajes que ya usaste';
+      title.textContent = line.dataset.type === 'SCENE' ? (root.GuioneroYouTube?.active?.() ? 'Parte' : 'Escena') : 'Personajes que ya usaste';
       popup.appendChild(title);
       list.forEach((item, index) => {
         const b = doc.createElement('button');
@@ -539,8 +552,9 @@
       const blocks = lines().map(el => ({ type: el.dataset.type, text: lineText(el) }));
       const d = estimateDuration(blocks);
       const words = d.words === 1 ? '1 palabra hablada' : d.words + ' palabras habladas';
-      bar.querySelector('.script-duration-text').textContent = 'Duración estimada: ' + d.label + ' · ' + words;
-      bar.title = 'Calculada con las palabras de los diálogos, a unas ' + WORDS_PER_MINUTE + ' palabras por minuto. No cuenta lo que va entre corchetes o paréntesis.';
+      const hook = root.GuioneroYouTube?.hookLabel?.(blocks) || '';
+      bar.querySelector('.script-duration-text').textContent = 'Duración estimada: ' + d.label + ' · ' + words + (hook ? ' · ' + hook : '');
+      bar.title = 'Calculada con las palabras que se dicen, a unas ' + WORDS_PER_MINUTE + ' palabras por minuto. No cuenta lo que va entre corchetes o paréntesis.';
       bar.dataset.seconds = String(d.seconds);
       bar.dataset.words = String(d.words);
       side.textContent = '⏱ ' + d.label;

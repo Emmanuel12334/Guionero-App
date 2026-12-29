@@ -24,6 +24,14 @@
     TRANSITION: { col: 0, width: 60, before: 1, after: 1, upper: true, align: 'right' },
     INTRO: { col: 0, width: 60, before: 1, after: 1, upper: true, align: 'center' }
   };
+  // Guion de YouTube: lo que se dice ocupa el ancho de la hoja y lo que se ve va hacia adentro (guionero-youtube.css).
+  const VIDEO = {
+    ...FORMAT,
+    ACTION: { col: 6, width: 50, before: 0, after: 1 },
+    CHARACTER: { col: 0, width: 58, before: 1, after: 0, upper: true },
+    PARENTHETICAL: { col: 0, width: 58, before: 0, after: 0 },
+    DIALOGUE: { col: 0, width: 60, before: 0, after: 1 }
+  };
   const PLAIN = { bold: false, italic: false, underline: false, strike: false, shade: null };
 
   /* ---------- texto → celdas de una letra ---------- */
@@ -101,7 +109,7 @@
   }
 
   /* ---------- bloques → hojas ---------- */
-  function paginate(blocks) {
+  function paginate(blocks, format = FORMAT) {
     const rows = []; // cada fila ocupa `height` líneas
     let previousAfter = 0, speaker = null;
     blocks.forEach((block, b) => {
@@ -111,7 +119,7 @@
         rows.push({ b, type: 'IMAGES', k: 0, n: 1, gap: rows.length ? Math.max(1, previousAfter) : 0, height: Math.ceil(Math.max(...sized.map(p => p.dh)) / PT), pictures: sized });
         previousAfter = 1; speaker = null; return;
       }
-      const f = FORMAT[block.type], lines = wrap(block.cells, f.width);
+      const f = format[block.type], lines = wrap(block.cells, f.width);
       if (block.type === 'CHARACTER') speaker = block.cells; else if (block.type !== 'DIALOGUE' && block.type !== 'PARENTHETICAL') speaker = null;
       lines.forEach((line, k) => {
         const w = measure(line), col = f.align === 'right' ? COLS - w : f.align === 'center' ? Math.floor((COLS - w) / 2) : f.col;
@@ -136,7 +144,7 @@
       if (start && continues(start)) {
         const name = rows[start].speaker, already = /\bCONT['’]?D\b|\bCONT\.\)/i.test(name.map(c => c.ch).join(''));
         const label = already ? name : [...name, ...cells(" (CONT'D)", PLAIN)];
-        for (const line of wrap(label, FORMAT.CHARACTER.width)) items.push({ y: y++, col: FORMAT.CHARACTER.col, cells: line });
+        for (const line of wrap(label, format.CHARACTER.width)) items.push({ y: y++, col: format.CHARACTER.col, cells: line });
       }
       let i = start, at = y;
       const place = [];
@@ -154,13 +162,13 @@
         }
       }
       for (let j = start; j < stop; j++) items.push({ y: place[j - start], col: rows[j].col, cells: rows[j].cells, pictures: rows[j].pictures });
-      if (stop < rows.length && continues(stop)) items.push({ y: place[stop - 1 - start] + 1, col: FORMAT.CHARACTER.col, cells: cells('(MORE)', PLAIN) });
+      if (stop < rows.length && continues(stop)) items.push({ y: place[stop - 1 - start] + 1, col: format.CHARACTER.col, cells: cells('(MORE)', PLAIN) });
       pages.push(items);
       start = stop;
     }
     return pages.length ? pages : [[]];
   }
-  const pages = options => paginate(readScript(options));
+  const pages = options => paginate(readScript(options), window.GuioneroYouTube?.active?.() ? VIDEO : FORMAT);
   const wantsShading = () => !!$('scriptShadeExport')?.checked;
   // Tramos seguidos con el mismo aspecto.
   function runs(line) {
