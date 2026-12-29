@@ -2736,8 +2736,11 @@ const PROJECT_AUTOSAVE_MAX_AGE=20*60*1000;
 const status=(msg,error=false)=>{const el=$('projectLibraryStatus');if(el){el.textContent=msg;el.classList.toggle('error',!!error);el.title=msg;}};
 const toast=msg=>{const el=$('toast');if(el){el.textContent=msg;el.classList.add('show');clearTimeout(el._timer);el._timer=setTimeout(()=>el.classList.remove('show'),3600);}else console.log(msg);};
 const clone=x=>JSON.parse(JSON.stringify(x));
+// Los guiones de las otras cuentas usadas en este dispositivo viven en el mismo almacén, con claves que empiezan por
+// PRIVATE_KEY: quedan después de todos los guiones y la biblioteca no los lee. Ver switchLibraryAccount.
+const PRIVATE_KEY='\uffff',OWNER_RECORD=PRIVATE_KEY+'cuenta',shelfPrefix=uid=>PRIVATE_KEY+'guardado|'+uid+'|';
 function openDb(){if(dbPromise)return dbPromise;dbPromise=new Promise((resolve,reject)=>{if(!('indexedDB'in window)){reject(new Error('IndexedDB no está disponible'));return;}const req=indexedDB.open('GuioneroProjectLibrary',1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains('projects'))db.createObjectStore('projects',{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>{dbPromise=null;reject(req.error||new Error('No se pudo abrir la biblioteca'));};req.onblocked=()=>{dbPromise=null;reject(new Error('La biblioteca está bloqueada por otra pestaña. Cierra otras pestañas de Guionero e inténtalo de nuevo.'));};});return dbPromise;}
-function dbGetAll(){return openDb().then(db=>new Promise((resolve,reject)=>{let tx,records=[];try{tx=db.transaction('projects','readonly');const req=tx.objectStore('projects').getAll();req.onsuccess=()=>{records=req.result||[];};req.onerror=()=>reject(req.error||new Error('No se pudo leer la biblioteca'));tx.oncomplete=()=>{db.close();dbPromise=null;resolve(records);};tx.onerror=tx.onabort=()=>{db.close();dbPromise=null;reject(tx.error||new Error('No se pudo leer la biblioteca'));};}catch(e){db.close();dbPromise=null;reject(e);}}));}
+function dbGetAll(){return openDb().then(db=>new Promise((resolve,reject)=>{let tx,records=[];try{tx=db.transaction('projects','readonly');const req=tx.objectStore('projects').getAll(IDBKeyRange.upperBound(PRIVATE_KEY,true));req.onsuccess=()=>{records=req.result||[];};req.onerror=()=>reject(req.error||new Error('No se pudo leer la biblioteca'));tx.oncomplete=()=>{db.close();dbPromise=null;resolve(records);};tx.onerror=tx.onabort=()=>{db.close();dbPromise=null;reject(tx.error||new Error('No se pudo leer la biblioteca'));};}catch(e){db.close();dbPromise=null;reject(e);}}));}
 function dbPut(record){return openDb().then(db=>new Promise((resolve,reject)=>{let tx;try{tx=db.transaction('projects','readwrite');tx.objectStore('projects').put(record);tx.oncomplete=()=>{db.close();dbPromise=null;resolve(true);};tx.onerror=tx.onabort=()=>{const err=tx.error||new Error('No se pudo guardar el proyecto');db.close();dbPromise=null;reject(err);};}catch(e){db.close();dbPromise=null;reject(e);}}));}
 function dbDelete(id){return openDb().then(db=>new Promise((resolve,reject)=>{let tx;try{tx=db.transaction('projects','readwrite');tx.objectStore('projects').delete(id);tx.oncomplete=()=>{db.close();dbPromise=null;resolve(true);};tx.onerror=tx.onabort=()=>{const err=tx.error||new Error('No se pudo retirar el proyecto de la biblioteca');db.close();dbPromise=null;reject(err);};}catch(e){db.close();dbPromise=null;reject(e);}}));}
 function fallbackLibrary(){try{const d=JSON.parse(window.__guioneroSafeStorage.getItem(FALLBACK_KEY)||'[]');return Array.isArray(d)?d.filter(r=>r&&r.id):[];}catch(_){return[];}}
@@ -2863,7 +2866,7 @@ async function importProjectSource(file,parsed,options={}){if(!file&&!parsed)ret
 // version and this device has no unsaved changes). The current content is kept if anything fails.
 async function replaceActiveProjectData(raw){await libraryReady;if(switchingProject)throw new Error('Guionero está cambiando de proyecto. Inténtalo de nuevo en unos segundos.');const id=window.__guioneroSafeStorage.getItem(ACTIVE_KEY);if(!id)throw new Error('No hay un proyecto activo.');const next=normalizeProject(raw);let previous=null;switchingProject=true;window.__guioneroProjectSwitchInProgress=true;showBusy('Abriendo la versión de Google Drive…');clearTimeout(saveTimer);saveTimer=null;try{await flushStudioPersistence();previous=await saveCurrent();next.id=id;next.createdAt=previous?.createdAt||next.createdAt;next.updatedAt=Date.now();try{await dbPut(next);}catch(e){if(!saveFallback(next))throw new Error('No se pudo guardar la versión de Drive en la biblioteca. '+(e?.message||e));}try{await applyProjectToStorage(next,id);await activateProjectInMemory(next,id);}catch(e){if(previous){try{await dbPut(previous);}catch(_){saveFallback(previous);}try{await applyProjectToStorage(previous,id);await activateProjectInMemory(previous,id);}catch(rollback){console.error('No se pudo restaurar el proyecto anterior',rollback);}}throw e;}dirty=false;return id;}finally{hideBusy();switchingProject=false;window.__guioneroProjectSwitchInProgress=false;}}
 // Cuenta de Google (guionero-account.js): guarda en la biblioteca una copia que llegó de la nube,
-// aplica en vivo los cambios de otro dispositivo al guion abierto y vacía la biblioteca si otra cuenta la reclama.
+// aplica en vivo los cambios de otro dispositivo al guion abierto y separa los guiones de cada cuenta.
 function keepCloudDates(next,raw){next.createdAt=Number(raw?.createdAt)||next.createdAt;next.updatedAt=Number(raw?.updatedAt)||Date.now();return next;}
 async function saveCloudRecord(raw){await libraryReady;const next=keepCloudDates(normalizeProject(raw),raw);next.id=String(raw.id);if(next.id===window.__guioneroSafeStorage.getItem(ACTIVE_KEY))throw new Error('El guion abierto se actualiza con applyLive.');try{await dbPut(next);}catch(e){if(!saveFallback(next))throw new Error('No se pudo guardar en la biblioteca el guion de tu cuenta. '+(e?.message||e));}await refreshLibrary();renderSelect(window.__guioneroSafeStorage.getItem(ACTIVE_KEY));return next.id;}
 async function applyActiveLive(raw){await libraryReady;if(switchingProject||window.__guioneroProjectSwitchInProgress)throw Object.assign(new Error('Guionero está cambiando de proyecto.'),{busy:true});const id=window.__guioneroSafeStorage.getItem(ACTIVE_KEY);if(!id)throw new Error('No hay un proyecto activo.');const existing=libraryCache.find(p=>p.id===id);const next=keepCloudDates(normalizeProject(raw),raw);next.id=id;next.createdAt=existing?.createdAt||next.createdAt;switchingProject=true;window.__guioneroProjectSwitchInProgress=true;clearTimeout(saveTimer);saveTimer=null;try{try{await dbPut(next);}catch(e){if(!saveFallback(next))throw e;}await applyProjectToStorage(next,id);await activateProjectInMemory(next,id,{live:true});dirty=false;return id;}finally{switchingProject=false;window.__guioneroProjectSwitchInProgress=false;}}
@@ -2903,9 +2906,51 @@ async function askDeleteProjects(ids){
  try{const n=await deleteStoredProjects(records.map(r=>r.id));toast(n===1?(en?'Project deleted.':'Proyecto eliminado.'):(en?n+' projects deleted.':n+' proyectos eliminados.'));return true;}
  catch(e){toast((en?'Could not delete. ':'No se pudo eliminar. ')+(e?.message||e));return false;}
 }
-async function clearLibraryForNewAccount(){await libraryReady;if(switchingProject)throw new Error('Guionero está cambiando de proyecto.');const blank=makeBlankProject();switchingProject=true;window.__guioneroProjectSwitchInProgress=true;clearTimeout(saveTimer);saveTimer=null;try{try{await dbPut(blank);}catch(e){if(!saveFallback(blank))throw e;}await applyProjectToStorage(blank,blank.id);await activateProjectInMemory(blank,blank.id);for(const r of libraryCache.slice()){if(r.id!==blank.id)await removeProjectRecord(r.id);}dirty=false;await refreshLibrary();renderSelect(blank.id);return blank.id;}finally{switchingProject=false;window.__guioneroProjectSwitchInProgress=false;}}
+// Busca un guion en el almacén aunque no esté en la lista en memoria (una lectura fallida la puede dejar corta):
+// así lo que baja de la cuenta nunca se escribe encima de una copia que sí estaba aquí.
+async function findStoredProject(id){await libraryReady;const known=libraryCache.find(p=>p.id===id);if(known)return clone(known);const db=await openDb();const record=await new Promise((resolve,reject)=>{const tx=db.transaction('projects','readonly'),req=tx.objectStore('projects').get(String(id));tx.oncomplete=()=>{db.close();dbPromise=null;resolve(req.result||null);};tx.onerror=tx.onabort=()=>{db.close();dbPromise=null;reject(tx.error||new Error('No se pudo leer la biblioteca'));};});if(record&&!libraryCache.some(p=>p.id===id))libraryCache.push(record);return record?clone(record):null;}
+// De qué cuenta son los guiones que hay ahora en la biblioteca (null si nunca se anotó).
+async function libraryAccount(){const db=await openDb();return new Promise((resolve,reject)=>{const tx=db.transaction('projects','readonly'),req=tx.objectStore('projects').get(OWNER_RECORD);tx.oncomplete=()=>{db.close();dbPromise=null;resolve(req.result?.uid||null);};tx.onerror=tx.onabort=()=>{db.close();dbPromise=null;reject(tx.error||new Error('No se pudo leer la biblioteca'));};});}
+async function setLibraryAccount(uid){return dbPut({id:OWNER_RECORD,uid:String(uid)});}
+// Guarda aparte los guiones de una cuenta y pone los de la otra, todo en una sola operación: o se hace entera o no cambia nada.
+async function swapLibraries(from,to,isEmpty){
+ const local=fallbackLibrary(),db=await openDb();
+ const back=await new Promise((resolve,reject)=>{
+  const tx=db.transaction('projects','readwrite'),store=tx.objectStore('projects'),mine=shelfPrefix(from),theirs=shelfPrefix(to),back=[];
+  tx.oncomplete=()=>{db.close();dbPromise=null;resolve(back);};
+  tx.onerror=tx.onabort=()=>{const err=tx.error||new Error('No se pudieron guardar aparte los guiones');db.close();dbPromise=null;reject(err);};
+  const all=store.getAll(IDBKeyRange.upperBound(PRIVATE_KEY,true)),kept=store.getAll(IDBKeyRange.bound(theirs,theirs+PRIVATE_KEY));
+  kept.onsuccess=()=>{
+   const leaving=new Map();
+   for(const r of [...all.result,...local]){const prior=leaving.get(r.id);if(!prior||(Number(r.updatedAt)||0)>(Number(prior.updatedAt)||0))leaving.set(r.id,r);}
+   for(const [id,record] of leaving){if(!isEmpty(record))store.put({id:mine+id,record});store.delete(id);}
+   for(const item of kept.result){store.put(item.record);store.delete(item.id);back.push(item.record);}
+   store.put({id:OWNER_RECORD,uid:to});
+  };
+ });
+ try{window.__guioneroSafeStorage.removeItem(FALLBACK_KEY);}catch(_){}
+ return back;
+}
+// Cambiar de cuenta (guionero-account.js). Nunca borra guiones: si no se pueden guardar aparte, falla y todo queda como estaba.
+async function switchLibraryAccount(from,to,isEmpty=()=>false){
+ await libraryReady;
+ if(switchingProject||window.__guioneroProjectSwitchInProgress||window.GuioneroStudioBooting||window.__guioneroStudioHydrating)throw Object.assign(new Error('Guionero está cambiando de proyecto.'),{busy:true});
+ window.GuioneroSaveScriptState?.();await saveCurrent();
+ const activeId=window.__guioneroSafeStorage.getItem(ACTIVE_KEY),previous=currentSnapshot(activeId),blank=makeBlankProject();
+ switchingProject=true;window.__guioneroProjectSwitchInProgress=true;clearTimeout(saveTimer);saveTimer=null;
+ try{
+  let back;
+  try{await applyProjectToStorage(blank,blank.id);await activateProjectInMemory(blank,blank.id);back=await swapLibraries(from,to,isEmpty);}
+  catch(e){await applyProjectToStorage(previous,activeId);await activateProjectInMemory(previous,activeId);throw e;}
+  const next=back.sort((a,b)=>(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0))[0]||null;
+  if(next){await applyProjectToStorage(next,next.id);await activateProjectInMemory(next,next.id);}
+  else await dbPut(blank);
+  dirty=false;await refreshLibrary();renderSelect(window.__guioneroSafeStorage.getItem(ACTIVE_KEY));
+  return back.length;
+ }finally{switchingProject=false;window.__guioneroProjectSwitchInProgress=false;}
+}
 // Small read/write surface for optional integrations (Google Drive). It never bypasses the library's own save paths.
-window.GuioneroProjectLibraryAPI=Object.freeze({ready:()=>libraryReady,activeId:()=>window.__guioneroSafeStorage.getItem(ACTIVE_KEY),isBusy:()=>!!(switchingProject||window.__guioneroProjectSwitchInProgress||window.GuioneroStudioBooting||window.__guioneroStudioHydrating),snapshot:()=>{const id=window.__guioneroSafeStorage.getItem(ACTIVE_KEY);const snap=currentSnapshot(id);const existing=libraryCache.find(p=>p.id===snap.id);snap.createdAt=existing?.createdAt||snap.createdAt;return snap;},contentKey:raw=>snapshotContentKey(raw),projectIds:()=>libraryCache.map(p=>p.id),storedProject:id=>{const r=libraryCache.find(p=>p.id===id);return r?JSON.parse(JSON.stringify(r)):null;},openProject:id=>openProjectRecord(id),importProject:(raw,options)=>importProjectSource(null,raw,options||{}),replaceActiveProject:raw=>replaceActiveProjectData(raw),isDirty:()=>dirty,saveNow:async()=>{await libraryReady;window.GuioneroSaveScriptState?.();return saveCurrent();},saveCloudRecord:raw=>saveCloudRecord(raw),applyLive:raw=>applyActiveLive(raw),removeProject:id=>removeStoredProject(id),deleteProjects:(ids,options)=>deleteStoredProjects(ids,options),askDelete:ids=>askDeleteProjects(ids),clearForNewAccount:()=>clearLibraryForNewAccount()});
+window.GuioneroProjectLibraryAPI=Object.freeze({ready:()=>libraryReady,activeId:()=>window.__guioneroSafeStorage.getItem(ACTIVE_KEY),isBusy:()=>!!(switchingProject||window.__guioneroProjectSwitchInProgress||window.GuioneroStudioBooting||window.__guioneroStudioHydrating),snapshot:()=>{const id=window.__guioneroSafeStorage.getItem(ACTIVE_KEY);const snap=currentSnapshot(id);const existing=libraryCache.find(p=>p.id===snap.id);snap.createdAt=existing?.createdAt||snap.createdAt;return snap;},contentKey:raw=>snapshotContentKey(raw),projectIds:()=>libraryCache.map(p=>p.id),storedProject:id=>{const r=libraryCache.find(p=>p.id===id);return r?JSON.parse(JSON.stringify(r)):null;},openProject:id=>openProjectRecord(id),importProject:(raw,options)=>importProjectSource(null,raw,options||{}),replaceActiveProject:raw=>replaceActiveProjectData(raw),isDirty:()=>dirty,saveNow:async()=>{await libraryReady;window.GuioneroSaveScriptState?.();return saveCurrent();},saveCloudRecord:raw=>saveCloudRecord(raw),applyLive:raw=>applyActiveLive(raw),removeProject:id=>removeStoredProject(id),deleteProjects:(ids,options)=>deleteStoredProjects(ids,options),askDelete:ids=>askDeleteProjects(ids),findProject:id=>findStoredProject(id),libraryAccount:()=>libraryAccount(),setLibraryAccount:uid=>setLibraryAccount(uid),switchAccount:(from,to,isEmpty)=>switchLibraryAccount(from,to,isEmpty)});
 async function createNewProject(){if(switchingProject)return;await libraryReady;const answer=await chooseDialog({title:'Crear un nuevo guion',message:'El guion abierto se guarda en tus proyectos. ¿Qué vas a escribir ahora?',buttons:[...(window.GuioneroYouTube?.choices?.()||[{label:'Guion clásico',value:'classic',primary:true}]),{label:'Cancelar',value:'cancel'}]});if(answer==='cancel')return;const previousId=window.__guioneroSafeStorage.getItem(ACTIVE_KEY);let previous=libraryCache.find(x=>x.id===previousId);switchingProject=true;window.__guioneroProjectSwitchInProgress=true;oldNew&&(oldNew.disabled=true);showBusy('Guardando el proyecto actual y creando uno nuevo…');clearTimeout(saveTimer);saveTimer=null;let blank=null;try{markCloudBindingBeforeSwitch(previousId);const savedPrevious=await saveCurrent();if(savedPrevious)previous=savedPrevious;await flushStudioPersistence();blank=makeBlankProject(answer);try{await dbPut(blank);}catch(e){if(!saveFallback(blank))throw new Error('No se pudo guardar el nuevo proyecto en la biblioteca. '+(e?.message||e));}try{
    await applyProjectToStorage(blank,blank.id);
    await activateProjectInMemory(blank,blank.id);
@@ -4156,7 +4201,7 @@ body.android-device #paintToolbar {scrollbar-width:thin}
 <script src="./guionero-paint-freeform.js?v=20261227b" defer></script>
 <script src="./guionero-config.js?v=20261220d" defer></script>
 <script src="./guionero-google-drive.js?v=20261223a" defer></script>
-<script src="./guionero-account.js?v=20261229a" defer></script>
+<script src="./guionero-account.js?v=20261229b" defer></script>
 <script src="./guionero-production.js?v=20261229a" defer></script>
 <script src="./guionero-editor-copy.js?v=20261227a" defer></script>
 <script src="./guionero-comments.js?v=20261227a" defer></script>

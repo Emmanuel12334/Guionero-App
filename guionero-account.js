@@ -9,6 +9,8 @@
  *     users/{uid}/mediaIndex/{proyecto}/{h}  qué imágenes hay y cuándo se subieron
  * - El navegador sigue guardando todo como antes (biblioteca local). La nube se actualiza menos de
  *   un segundo después de dejar de escribir, y el otro dispositivo recibe el cambio al momento.
+ * - Cada cuenta tiene sus propios guiones también en el dispositivo: al entrar con otra, los de la anterior se
+ *   guardan aparte y vuelven al entrar de nuevo con ella. Cambiar de cuenta nunca borra ni mezcla guiones.
  * - Si dos dispositivos escriben en el mismo guion a la vez, se queda el último cambio.
  * - Sin configuración de Firebase, o en una dirección que no está en signInHosts, no hace nada.
  */
@@ -145,7 +147,8 @@
     const title = String(record?.title || '').trim();
     const studio = record?.studio || {};
     const hasMedia = (studio.images || []).length > 0 || (studio.boards || []).some(b => b.data || (b.objects || []).length || (b.layers || []).some(l => l.data));
-    return (!title || title === DEFAULT_TITLE) && !blocks.some(b => String(b?.text || '').trim()) && !hasMedia;
+    const hasNodes = (studio.utilityNodes || []).length > 0 || (studio.backgrounds || []).length > 0 || (studio.pages || []).some(p => (p?.blocks || []).some(b => String(b?.text || '').trim()));
+    return (!title || title === DEFAULT_TITLE) && !blocks.some(b => String(b?.text || '').trim()) && !hasMedia && !hasNodes && !(record?.localState?.comments?.threads || []).length;
   }
 
   /* ---------- Conexión con Firebase ---------- */
@@ -576,8 +579,10 @@
     await applyRemoteDeletes();
     const activeId = api.activeId(), known = links();
     for (const [pid, entry] of Object.entries(indexMap)) {
-      if (!entry || !entry.hash || known[pid]?.hash === entry.hash || isPendingDelete(pid)) continue;
-      if (entry.writer === DEVICE && known[pid]) continue;
+      if (!entry || !entry.hash || isPendingDelete(pid)) continue;
+      // Haberlo sincronizado antes no basta: si la copia ya no está en este dispositivo, se baja otra vez.
+      const here = pid === activeId || !!api.storedProject(pid) || !!(await api.findProject(pid).catch(() => null));
+      if (here && (known[pid]?.hash === entry.hash || (entry.writer === DEVICE && known[pid]))) continue;
       if (pid === activeId) { await applyRemoteToActive(pid); continue; }
       const local = api.storedProject(pid);
       const pulled = await pullRecord(pid);
@@ -705,24 +710,75 @@
     clearTimeout(pushIdleTimer); clearTimeout(pushMaxTimer); pushIdleTimer = pushMaxTimer = null;
   }
 
-  async function adoptAccount(user) {
-    const previous = owner();
-    if (previous?.uid && previous.uid !== user.uid) {
-      const choice = await ask({
-        title: 'Este dispositivo tiene guiones de otra cuenta',
-        message: ['Los guiones guardados aquí son de ' + (previous.email || 'otra cuenta de Google') + '. Para no mezclarlos, no se suben a ' + (user.email || 'tu cuenta') + '.', 'Si los borras de este dispositivo, la otra cuenta los conserva en la nube, salvo los cambios que no llegaron a subirse.'],
-        buttons: [{ label: 'Volver a entrar con la otra cuenta', value: 'back' }, { label: 'Borrarlos de este dispositivo y seguir', value: 'clear', danger: true, id: 'gaccClearOtherBtn' }],
-        cancelValue: 'back'
-      });
-      if (choice !== 'clear') { await backend.signOut(); return false; }
-      await libraryApi()?.clearForNewAccount?.();
-    }
-    writeJson(OWNER_KEY, { uid: user.uid, email: user.email || '' });
-    return true;
+  /* Google Drive es de cada cuenta: al cambiar, la conexión de una no pasa a la otra. */
+  const DRIVE_KEYS = ['guionero_gdrive_settings_v1', 'guionero_gdrive_links_v1'], DRIVE_TOKEN_KEY = 'guionero_gdrive_token_v1';
+  const DRIVE_SHELF_KEY = 'guionero_account_drive_v1';
+  function parkDrive(uid) {
+    const kept = {};
+    for (const key of DRIVE_KEYS) { const value = storage().getItem(key); if (value != null) kept[key] = value; }
+    writeJson(DRIVE_SHELF_KEY, { ...readJson(DRIVE_SHELF_KEY, {}), [uid]: kept });
+    for (const key of [...DRIVE_KEYS, DRIVE_TOKEN_KEY]) storage().removeItem(key);
+  }
+  function unparkDrive(uid) {
+    const all = readJson(DRIVE_SHELF_KEY, {});
+    if (!all[uid]) return;
+    for (const [key, value] of Object.entries(all[uid])) if (storage().getItem(key) == null) storage().setItem(key, value);
+    delete all[uid]; writeJson(DRIVE_SHELF_KEY, all);
   }
 
-  async function onAuthChange(user) {
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const SWITCHED_KEY = 'guionero_account_switched_v1';
+  async function adoptAccount(user) {
+    const api = libraryApi(), saved = owner();
+    // Lo anotado junto a los guiones manda: dice de quién son aunque se cerrara Guionero a mitad del cambio.
+    let from = null;
+    try { from = await api.libraryAccount(); } catch (_) {}
+    from = from || saved?.uid || null;
+    const email = saved?.uid === from ? saved?.email || '' : '';
+    const switched = !!from && from !== user.uid;
+    if (switched) {
+      setGateNote('Abriendo los guiones de ' + (user.email || 'tu cuenta') + '…');
+      await Promise.race([chain, wait(8000)]); // Que termine lo que estuviera a medias con la cuenta anterior.
+      try {
+        parkDrive(from);
+        for (let tries = 0; ; tries++) {
+          try { await api.switchAccount(from, user.uid, isEmptyDefault); break; }
+          catch (err) { if (!err?.busy || tries >= 40) throw err; await wait(250); }
+        }
+      } catch (err) {
+        console.warn('Guionero cuenta: no se cambió de cuenta', err);
+        unparkDrive(from);
+        setGateNote('');
+        await ask({
+          title: 'No se cambió de cuenta',
+          message: ['Este navegador no pudo guardar aparte los guiones de ' + (email || 'la otra cuenta') + ', y Guionero no los borra. Siguen aquí, sin cambios.', 'Libera espacio en el dispositivo e inténtalo otra vez, o entra con la otra cuenta en una ventana privada.'],
+          buttons: [{ label: 'Entendido', value: 'ok', primary: true }]
+        });
+        await backend.signOut();
+        return false;
+      }
+    }
+    unparkDrive(user.uid);
+    writeJson(OWNER_KEY, { uid: user.uid, email: user.email || '' });
+    if (!switched) { try { await api.setLibraryAccount(user.uid); } catch (_) {} return true; }
+    if (owner()?.uid !== user.uid) return true;
+    // Se empieza de cero con la cuenta nueva: nada de la anterior queda en memoria (deshacer, Drive, comentarios).
+    try { sessionStorage.setItem(SWITCHED_KEY, email || 'la otra cuenta'); } catch (_) {}
+    location.reload();
+    return false;
+  }
+  function tellSwitched() {
+    let other = '';
+    try { other = sessionStorage.getItem(SWITCHED_KEY) || ''; sessionStorage.removeItem(SWITCHED_KEY); } catch (_) {}
+    if (other) toast('Los guiones de ' + other + ' siguen guardados. Vuelven cuando entres con esa cuenta.');
+  }
+
+  // Los avisos de Google se atienden de uno en uno: un cambio de cuenta no se cruza con otro.
+  let authChain = Promise.resolve();
+  const onAuthChange = user => (authChain = authChain.catch(() => {}).then(() => handleAuthChange(user)));
+  async function handleAuthChange(user) {
     if (user && currentUser?.uid === user.uid) return;
+    if (user && currentUser) { stopSync(); currentUser = null; lockApp(true); }
     if (!user) {
       stopSync();
       currentUser = null;
@@ -742,6 +798,7 @@
     const footer = $('sidebarSaveFooter'); if (footer) footer.textContent = 'Se guarda en tu cuenta de Google y en este navegador.';
     renderSettingsAccount();
     keepStorage();
+    tellSwitched();
     startSync();
   }
 
