@@ -18,8 +18,24 @@ button{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--a
 button:disabled{opacity:.7;cursor:default}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 </style>
+<!-- Al abrir Guionero se ve la misma pantalla de carga que en index.html, para que no haya saltos entre las dos. -->
+<script>(function(){var c=document.documentElement.classList;try{if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)c.add('gsp-app');var t=/"theme":"(dark|light)"/.exec(localStorage.getItem('guionero_local_v1')||'');if(t&&t[1]==='dark')c.add('gsp-oscuro');}catch(e){}})();if(new URLSearchParams(location.search).has('abrir'))document.documentElement.classList.add('gsp-abriendo');</script>
+<style>.gsp{--gsp-bg:#f3f4f6;--gsp-ink:#5233d1;position:fixed;inset:0;z-index:2147483600;display:grid;place-items:center;background:var(--gsp-bg);color:var(--gsp-ink);opacity:1;transition:opacity .22s ease}
+.gsp-oscuro .gsp{--gsp-bg:#101216;--gsp-ink:#a69bff}
+.gsp-app .gsp{--gsp-bg:#5233d1;--gsp-ink:#fff}
+.gsp-out{opacity:0;pointer-events:none}
+.gsp-g{width:54px;height:64px;grid-area:1/1}
+.gsp-ring{width:132px;height:132px;grid-area:1/1;animation:gsp-gira 1s linear infinite}
+.gsp-ring circle{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
+.gsp-ring .a{opacity:.18}.gsp-ring .b{stroke-dasharray:96 400}
+.gsp p{grid-area:1/1;margin:220px 20px 0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center;opacity:.85}
+@keyframes gsp-gira{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.gsp-ring{animation:none}.gsp{transition:none}}
+@media print{.gsp{display:none}}
+html:not(.gsp-abriendo) .gsp,.gsp-abriendo main,.gsp p[hidden]{display:none}</style>
 </head>
 <body>
+<div class="gsp" role="status"><svg class="gsp-g" viewBox="123 116 238 282" aria-hidden="true"><path fill="currentColor" d="M268 116c-88 0-145 58-145 143 0 84 51 139 133 139 42 0 79-15 105-42V235H251v53h49v41c-12 9-26 13-43 13-44 0-71-33-71-84 0-52 30-86 78-86 28 0 52 10 71 30l36-42c-28-29-64-44-103-44z"/></svg><svg class="gsp-ring" viewBox="0 0 132 132" aria-hidden="true"><circle class="a" cx="66" cy="66" r="63"/><circle class="b" cx="66" cy="66" r="63"/></svg><p id="waiting" hidden>Guardando lo que tenías en la otra pestaña…</p></div>
 <main>
 <h1 id="title">Guionero está abierto en otra pestaña</h1>
 <p id="text">Se usa en una sola pestaña a la vez para que un guion no se guarde encima de otro. Lo que escribiste aquí quedó guardado.</p>
@@ -58,8 +74,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
   button.addEventListener('click', open);
   if (new URLSearchParams(location.search).has('abrir')) {
     document.title = 'Guionero';
-    document.getElementById('title').textContent = 'Abriendo Guionero…';
-    document.getElementById('text').textContent = 'Guardando lo que tenías en la otra pestaña.';
+    setTimeout(() => { document.getElementById('waiting').hidden = false; }, 1200);
     open();
   }
 })();

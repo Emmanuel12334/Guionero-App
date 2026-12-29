@@ -35,7 +35,8 @@ La lógica todavía está repartida entre varios bloques JavaScript dentro de `i
 
 ## Características
 
-- Dos tipos de guion a elegir: de YouTube y clásico.
+- Formato clásico de guion para todo, también para YouTube. Quien quiera puede escribir por partes (gancho, a cámara, voz en off y B-roll).
+- Se instala en el teléfono o la computadora, abre sin internet y avisa cuando hay una versión nueva.
 - Editor Script con bloques de escena, acción, personaje, parentética, diálogo, transición e intro.
 - Espacios de trabajo Node y Paint.
 - Biblioteca de proyectos, cambio de proyecto, importación y exportación `.guionero`.

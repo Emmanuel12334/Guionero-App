@@ -68,6 +68,7 @@ async function run(browserType, options, label) {
     const inside = await page.evaluate(() => [...document.querySelectorAll('#guionStart button')].every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.height >= 43; }));
     assert.ok(inside, label + ': los botones para elegir caben');
 
+    assert.equal(await page.locator('#guionStart button.primary').textContent(), 'Guion clásico', label + ': el formato clásico es el predeterminado');
     // Clásico: escribir de corrido. Los botones se van y la primera frase no queda como encabezado.
     await press('#script > .script-line');
     await page.keyboard.type('Hola a todos, bienvenidos a mi canal');
@@ -79,7 +80,8 @@ async function run(browserType, options, label) {
     // Un guion nuevo de YouTube.
     await panel('proyecto');
     await press('#newScriptBtn');
-    await press(page.getByRole('button', { name: /^Video de YouTube/ }));
+    assert.match(await page.evaluate(() => document.activeElement.textContent), /^Guion clásico/, label + ': al crear, lo primero es el formato clásico');
+    await press(page.getByRole('button', { name: /^Por partes/ }));
     await page.waitForFunction(() => window.GuioneroStudio.getGuionMode() === 'youtube' && !window.GuioneroProjectLibraryAPI.isBusy());
     await panel('', false);
     assert.deepEqual(await lines(page), ['SCENE: GANCHO', 'DIALOGUE: '], label);

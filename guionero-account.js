@@ -568,7 +568,7 @@
       if (appliedBaseline?.pid !== pid || dirty || api.activeId() !== pid || api.isBusy()) return;
       appliedBaseline = { pid, hash: (await packProject(api.snapshot())).hash };
     }), APPLY_QUIET_MS + 100);
-    setSyncState(connected ? 'synced' : 'offline');
+    setSyncState(restState());
   }
 
   async function handleIndex() {
@@ -599,7 +599,7 @@
       await api.saveCloudRecord(pulled.record);
       setLink(currentUser.uid, pid, { hash: pulled.hash });
     }
-    setSyncState(connected ? 'synced' : 'offline');
+    setSyncState(restState());
   }
 
   async function initialMerge() {
@@ -644,13 +644,13 @@
     if (api.isBusy()) { schedulePush(1200); return; }
     const snap = api.snapshot();
     const pid = snap.id;
-    if (isEmptyDefault(snap) && !indexMap[pid]) { dirty = false; return; }
+    if (isEmptyDefault(snap) && !indexMap[pid]) { dirty = false; setSyncState(restState()); return; }
     const known = links()[pid], entry = indexMap[pid];
     if (entry?.deleted) { await handleIndex(); return; }
     if (entry && known && entry.hash !== known.hash && entry.writer !== DEVICE && !dirty) { await applyRemoteToActive(pid); return; }
     dirty = false;
     await pushRecord(pid, snap, { skipHash: appliedBaseline?.pid === pid ? appliedBaseline.hash : null });
-    setSyncState(connected ? 'synced' : 'offline');
+    setSyncState(restState());
   }
   let flushQueued = null;
   function flushActive() {
@@ -685,18 +685,27 @@
     return n;
   }
 
+  // Al abrir, Firebase dice «sin conexión» un instante mientras conecta: solo se muestra si de verdad tarda.
+  let offlineTimer = null, graceUntil = 0;
+  const restState = () => connected ? 'synced' : Date.now() < graceUntil ? 'checking' : 'offline';
   function startSync() {
     stopSync();
     setSyncState('checking');
+    graceUntil = navigator.onLine === false ? 0 : Date.now() + 5000;
+    const merge = () => exclusive(async () => {
+      if (mergeDone) return;
+      await initialMerge();
+      setSyncState(restState());
+    });
     unsubConnected = backend.onConnected(on => {
       connected = on;
-      if (!on) setSyncState('offline');
-      else if (syncState === 'offline') { setSyncState('saving'); exclusive(pushActive); }
+      clearTimeout(offlineTimer);
+      if (!on) { setSyncState(restState()); offlineTimer = setTimeout(() => { if (!connected) setSyncState('offline'); }, Math.max(0, graceUntil - Date.now())); return; }
+      graceUntil = 0; // Ya conectó una vez: si se vuelve a caer, se dice enseguida.
+      if (!mergeDone) { if (syncState !== 'checking') setSyncState('saving'); merge(); } // Se abrió sin internet: ahora se une con la cuenta.
+      else if (syncState === 'offline' || syncState === 'checking') { setSyncState('saving'); exclusive(pushActive); }
     });
-    exclusive(async () => {
-      await initialMerge();
-      setSyncState(connected ? 'synced' : 'offline');
-    });
+    merge();
     unsubIndex = backend.onValue(base() + '/index', val => {
       indexMap = val || {};
       exclusive(() => handleIndex());
@@ -707,7 +716,7 @@
     try { unsubConnected?.(); } catch (_) {}
     unsubIndex = unsubConnected = null;
     mergeDone = false; indexMap = {}; dirty = false; appliedBaseline = null; mediaKnown.clear();
-    clearTimeout(pushIdleTimer); clearTimeout(pushMaxTimer); pushIdleTimer = pushMaxTimer = null;
+    clearTimeout(pushIdleTimer); clearTimeout(pushMaxTimer); clearTimeout(offlineTimer); pushIdleTimer = pushMaxTimer = null;
   }
 
   /* Google Drive es de cada cuenta: al cambiar, la conexión de una no pasa a la otra. */
@@ -812,6 +821,12 @@
     finally { btn.disabled = false; }
   }
 
+  // Vuelve internet y Google no se había podido cargar: se intenta otra vez sin recargar; si no se puede, se guarda y se recarga.
+  async function reconnect() {
+    try { backend = await loadBackend(); listen(); }
+    catch (_) { try { await libraryApi()?.saveNow?.(); location.reload(); } catch (_) { window.addEventListener('online', reconnect, { once: true }); } }
+  }
+  const listen = () => backend.onAuth(user => { onAuthChange(user).catch(err => { showGateError(err); lockApp(true); }); });
   async function boot() {
     attachGate();
     placeButton();
@@ -824,7 +839,7 @@
       backend = await loadBackend();
     } catch (err) {
       console.warn('Guionero cuenta: no se pudo cargar Firebase', err);
-      if (known) { setSyncState('offline', 'sin conexión'); window.addEventListener('online', () => location.reload(), { once: true }); return; }
+      if (known) { setSyncState('offline', 'sin conexión'); window.addEventListener('online', reconnect, { once: true }); return; }
       $('gaccSignInBtn').disabled = false;
       setGateNote('');
       showGateError({ code: 'auth/network-request-failed' });
@@ -833,7 +848,7 @@
     }
     setGateNote('');
     $('gaccSignInBtn').disabled = false;
-    backend.onAuth(user => { onAuthChange(user).catch(err => { showGateError(err); lockApp(true); }); });
+    listen();
   }
 
   for (const id of ['script', 'mainTitle', 'sidebarTitle']) $(id)?.addEventListener('input', noteChange);
@@ -854,7 +869,7 @@
     const map = pendingDeletes(uid); for (const pid of ids) map[pid] = Date.now();
     setPendingDeletes(uid, map);
     if (!currentUser || !mergeDone) return; // Al terminar de entrar se borran de la cuenta.
-    exclusive(async () => { await flushDeletes(); setSyncState(connected ? 'synced' : 'offline'); });
+    exclusive(async () => { await flushDeletes(); setSyncState(restState()); });
   });
   // «Descartar cambios» al cambiar de guion: lo descartado ya se había subido, así que se sube la versión guardada.
   window.addEventListener('guionero-project-discarded', e => {

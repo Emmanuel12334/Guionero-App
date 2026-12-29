@@ -18,7 +18,9 @@
   const claim = () => { try { store.setItem(OWNER_KEY, id); } catch (_) {} };
   const release = () => { if (owner() === id) try { store.removeItem(OWNER_KEY); } catch (_) {} };
 
-  if (owner()) { window.stop?.(); location.replace(PAGE + '?abrir'); return; } // stop() va antes: si no, cancela el cambio de página.
+  // En la pantalla de inicio del iPhone Guionero tiene su propio almacén y una sola ventana: si quedó un turno anotado
+  // es de cuando el teléfono cerró la app, no de otra pestaña.
+  if (owner() && navigator.standalone !== true) { window.stop?.(); location.replace(PAGE + '?abrir'); return; } // stop() va antes: si no, cancela el cambio de página.
   claim();
   // El navegador suelta este candado si la pestaña se cierra o falla: así la siguiente sabe que no hay a quién esperar.
   try { navigator.locks?.request('guionero-tab', () => new Promise(() => {})).catch(() => {}); } catch (_) {}

@@ -1,6 +1,7 @@
 /* Guionero · guiones para video de YouTube (2026-12-29).
  *
- * Cada guion es «clásico» o «de YouTube». Lo elige quien escribe: al crear el guion, en la hoja en blanco o en
+ * Todo guion empieza en formato clásico, también los de YouTube. Quien quiera escribir por partes (gancho, a cámara,
+ * voz en off, B-roll) lo elige: al crear el guion, en la hoja en blanco o en
  * Proyecto → Tipo de guion. Se guarda con el guion (GuioneroStudio.getGuionMode) y se puede cambiar sin perder nada.
  *
  * No hay tipos de línea nuevos: cada parte del video es una de las líneas de siempre, así que el PDF, el teleprompter,
@@ -221,11 +222,11 @@
 
   /* ---------- elegir el tipo de guion ---------- */
   const choices = () => [
-    { label: T('Video de YouTube', 'YouTube video'), hint: T('Empieza por el gancho y sigue a tu manera.', 'Start with the hook, then do it your way.'), value: 'youtube', primary: true, wide: true },
+    { label: T('Guion clásico', 'Classic script'), hint: T('Escenas, personajes y diálogos: YouTube, cortos, cine.', 'Scenes, characters and dialogue: YouTube, shorts, film.'), value: 'classic', primary: true, wide: true },
+    { label: T('Por partes', 'By parts'), hint: T('Gancho, a cámara, voz en off y B-roll.', 'Hook, to camera, voice-over and B-roll.'), value: 'youtube' },
     { label: 'Short', hint: T('Gancho, desarrollo y remate.', 'Hook, build and payoff.'), value: 'short' },
     { label: 'Tutorial', hint: T('Promesa, pasos y resultado.', 'Promise, steps and result.'), value: 'tutorial' },
-    { label: 'Vlog', hint: T('Un día con principio y final.', 'A day with a start and an end.'), value: 'vlog' },
-    { label: T('Guion clásico', 'Classic script'), hint: T('Escenas y personajes: cortos, sketches, cine.', 'Scenes and characters: shorts, sketches, film.'), value: 'classic' }
+    { label: 'Vlog', hint: T('Un día con principio y final.', 'A day with a start and an end.'), value: 'vlog' }
   ];
   const localTemplate = kind => template(kind, en());
   const isBlank = () => { const all = lines(); return all.length === 1 && !textOf(all[0]).trim(); };
@@ -267,7 +268,7 @@
     const language = en() ? 'en' : 'es';
     if (card.dataset.language !== language) {
       card.dataset.language = language;
-      const title = doc.createElement('p'); title.textContent = T('¿Qué vas a escribir?', 'What will you write?');
+      const title = doc.createElement('p'); title.textContent = T('¿Cómo quieres escribir?', 'How do you want to write?');
       const row = doc.createElement('div');
       for (const c of choices()) { const b = doc.createElement('button'); b.type = 'button'; b.dataset.kind = c.value; b.textContent = c.label; b.title = c.hint; if (c.primary) b.className = 'primary'; row.append(b); }
       card.replaceChildren(title, row);
@@ -283,7 +284,7 @@
     if (!home || $('guionModeSwitch')) return;
     const box = doc.createElement('div');
     box.id = 'guionModeSwitch'; box.setAttribute('role', 'radiogroup'); box.dataset.translationProtect = 'true';
-    box.innerHTML = '<button type="button" role="radio" data-mode="youtube"></button><button type="button" role="radio" data-mode="classic"></button>';
+    box.innerHTML = '<button type="button" role="radio" data-mode="classic"></button><button type="button" role="radio" data-mode="youtube"></button>';
     box.addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b && (b.dataset.mode === 'youtube') !== active()) choose(b.dataset.mode); });
     box.addEventListener('keydown', e => { if (!/^Arrow/.test(e.key)) return; e.preventDefault(); const other = box.querySelector('[aria-checked="false"]'); other.click(); other.focus(); });
     home.append(box);
@@ -312,7 +313,7 @@
       box?.setAttribute('aria-label', T('Tipo de guion', 'Script type'));
       box?.querySelectorAll('button').forEach(b => {
         const mine = (b.dataset.mode === 'youtube') === on;
-        b.textContent = b.dataset.mode === 'youtube' ? 'YouTube' : T('Clásico', 'Classic');
+        b.textContent = b.dataset.mode === 'youtube' ? T('Por partes', 'By parts') : T('Clásico', 'Classic');
         b.setAttribute('aria-checked', String(mine)); b.tabIndex = mine ? 0 : -1;
       });
       doc.querySelectorAll('[data-script-part]').forEach(b => { const p = parts().find(x => x.key === b.dataset.scriptPart); b.title = p.hint; b.setAttribute('aria-label', p.label); b.querySelector('.mobile-tool-label').textContent = p.label; });
@@ -371,8 +372,6 @@
     ...core, active, parts, applyPart, nextType, renderPicker, partTime, hookLabel, choices, choose, refresh,
     template: localTemplate,
     partNames: () => Object.keys(GUIDE).map(p => en() ? EN_PART[p] : p),
-    // Un guion de YouTube pegado en una hoja en blanco donde todavía no se eligió el tipo.
-    pastedVideo: () => { if (!active() && !dismissed()) { dismiss(); studio()?.setGuionMode?.('youtube'); refresh(); } },
     projectCreated: (kind, id) => { dismiss(id); refresh(); }
   });
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', install, { once: true }); else install();
