@@ -69,6 +69,13 @@ async function run(browserType, options, label) {
     assert.ok(inside, label + ': los botones para elegir caben');
 
     assert.equal(await page.locator('#guionStart button.primary').textContent(), 'Guion clásico', label + ': el formato clásico es el predeterminado');
+    // Pegar un guion en la hoja en blanco: los botones se quitan y sigue en formato clásico. Luego se vuelve a la hoja vacía.
+    await press('#script > .script-line');
+    await page.evaluate(() => { const d = new DataTransfer(); d.setData('text/plain', 'INT. COCINA - DÍA\n\nLEO\nEsta licuadora me odia.\n\nB-roll: la tapa vuela'); document.querySelector('#script .script-line').dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); });
+    await page.waitForFunction(() => document.querySelectorAll('#script > .script-line').length > 2 && document.getElementById('guionStart').hidden);
+    assert.equal(await mode(page), 'classic', label + ': lo pegado sigue en formato clásico');
+    await page.evaluate(async () => { const api = window.GuioneroProjectLibraryAPI, all = api.projectIds(); await api.saveNow(); await api.deleteProjects([...all, api.activeId()]); });
+    await page.locator('#guionStart').waitFor({ state: 'visible' });
     // Clásico: escribir de corrido. Los botones se van y la primera frase no queda como encabezado.
     await press('#script > .script-line');
     await page.keyboard.type('Hola a todos, bienvenidos a mi canal');

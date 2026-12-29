@@ -340,6 +340,9 @@
   function install() {
     if (!script()) return;
     script().addEventListener('input', later);
+    // Lo pegado o puesto por la app no avisa con «input»: se mira la hoja misma para quitar los botones de elegir.
+    new MutationObserver(later).observe(script(), { childList: true });
+    root.addEventListener('guionero-script-dirty', later);
     root.addEventListener('guionero-script-rendered', later);
     root.addEventListener('guionero-project-activated', later);
     root.addEventListener('guionero-mode', later);

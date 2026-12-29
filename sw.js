@@ -6,7 +6,7 @@
  * - La versión nueva espera. guionero-app.js la activa al abrir Guionero o cuando se toca «Actualizar».
  */
 'use strict';
-const VERSION = '2026-12-29-ff7d5a61';
+const VERSION = '2026-12-29-ed9a7cbf';
 const FILES = {
   "./guionero-account.js?v=20261229c": "7a6bc039fe05c5e4fd99f6e9df6b8578edd342c451702671c388dd1bf0b9e53f",
   "./guionero-app.js?v=20261229c": "da6da8e2e957146863573035ad92110809dfb19a1296f790172f3d839ff06f9e",
@@ -32,7 +32,7 @@ const FILES = {
   "./guionero-undo.js?v=20261223c": "d371df0e40eaa87a56b627529bdd5549bbe2b1f9b12006d691dc56f4a980da4c",
   "./guionero-writing-aids.js?v=20261229a": "b0681225c517d056a70eb6eacb87f2115576d7db8c22acba1a173552e4d6f678",
   "./guionero-youtube.css?v=20261229a": "fb029020f489894e233d86e5c80826170b3f023301ae1c22849b5372f69105fe",
-  "./guionero-youtube.js?v=20261229c": "16f833be2d38f3823a212b5847b5980b6918e53ca8edddc09e7ef71ea4454c41",
+  "./guionero-youtube.js?v=20261229c": "e88624947adc8d31bf027771e1504d4bedcfb10a33d0ece3d0d174930c09302a",
   "./iconos/icono-192.png": "b91323c2a908f74fa93040fb253d09216b5d657201d2eaa65afeb66fbd3642d0",
   "./index.html": "3578b382d0ee53874d95085d2191e44f53a4f6029d8a34cc5581d43d9284f451",
   "./manifest.webmanifest": "8ac1a75c8b21ded836e591a0b6d5886413ee12ae1e677955d4a4dc007ba34e71",
