@@ -220,6 +220,14 @@ async function run() {
     await pc.page.locator('#guioneroSettingsClose').click();
     console.log('PASS Configuración → Cuenta: correo, tamaño, idioma y cancelar');
 
+    // 6c2) Palabras omitidas en el corrector: van con la cuenta a los otros dispositivos, y al volver a marcarlas también.
+    const omitted = page => page.evaluate(() => window.GuioneroOrtografia.omitted().join());
+    await android.page.evaluate(() => window.GuioneroOrtografia.setWord('Ashh', true));
+    await waitFor(async () => (await omitted(pc.page)) === 'ashh' && (await omitted(iphone.page)) === 'ashh', 'la palabra omitida en Android llega a la computadora y al iPhone');
+    await pc.page.evaluate(() => window.GuioneroOrtografia.setWord('ashh', false));
+    await waitFor(async () => (await omitted(android.page)) === '' && (await omitted(iphone.page)) === '', 'y se vuelve a marcar en todos');
+    console.log('PASS Palabras omitidas: van con la cuenta');
+
     // 6d) Borrar guiones: se van de la cuenta y de los otros dispositivos, y no vuelven.
     const index = () => db.get('users/uid-enma/index') || {};
     const local = page => page.evaluate(() => window.GuioneroProjectLibraryAPI.projectIds().sort());

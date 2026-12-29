@@ -1,0 +1,400 @@
+/* Guionero · corrector de palabras.
+ *
+ * - Revisa todo el guion, no solo la línea donde se escribe, y vuelve a mirar cada línea cuando cambia.
+ * - Acepta palabras en español y en inglés. Los diccionarios (ortografia/) se guardan con la app: funciona sin internet
+ *   y nada de lo escrito sale del dispositivo.
+ * - Al tocar una palabra subrayada salen las correcciones y «Omitir». Lo omitido se guarda en la cuenta (guionero-account.js)
+ *   y se puede volver a marcar en Configuración.
+ * - No marca encabezados de escena, nombres de personajes, transiciones, nombres propios ni siglas cortas.
+ * - El subrayado se pinta con la API CSS Highlight: el texto del guion no cambia. Si el navegador no la tiene, se queda
+ *   el corrector del propio teléfono o navegador.
+ *
+ * Las reglas funcionan también en Node (module.exports) para probarlas sin navegador.
+ */
+(function (root) {
+  'use strict';
+
+  /* ---------- diccionario: grafo de palabras (formato en scripts/ortografia/crear.py) ---------- */
+  function openDict(buffer) {
+    const view = new DataView(buffer), n = view.getUint16(4, true), letters = [];
+    if (view.getUint32(0, false) !== 0x47445731) throw new Error('Diccionario dañado');
+    for (let i = 0; i < n; i++) letters.push(String.fromCharCode(view.getUint16(6 + i * 2, true)));
+    let at = 6 + n * 2; if (at % 4) at += 4 - at % 4;
+    const edges = new Uint32Array(buffer, at + 4, view.getUint32(at, true)), code = new Map(letters.map((c, i) => [c, i]));
+    function has(word) {
+      let node = 1, last = 0;
+      for (const ch of word) {
+        const c = code.get(ch);
+        if (c === undefined || !node) return false;
+        let e = node;
+        for (;;) { const v = edges[e]; if ((v & 127) === c) { last = v; break; } if (v & 128) return false; e++; }
+        node = last >>> 9;
+      }
+      return !!(last & 256);
+    }
+    return { has, edges, letters };
+  }
+
+  const flat = w => w.normalize('NFD').replace(/\u0301/g, '').normalize('NFC');
+  const lower = w => w.toLocaleLowerCase('es');
+  const tidy = w => w.normalize('NFC').replace(/[’‘`´]/g, "'");
+  const capital = w => w.charAt(0).toLocaleUpperCase('es') + w.slice(1);
+  const isCaps = w => w.length > 1 && w === w.toLocaleUpperCase('es') && w !== lower(w);
+
+  /* ---------- palabras de un texto ---------- */
+  const WORD = /[\p{L}\p{M}]+(?:['’][\p{L}\p{M}]+)*['’]?/gu;
+  // Direcciones, @cuentas, #etiquetas y mezclas con números no son palabras que corregir.
+  const NOT_TEXT = /[@#/\\_\d]|\p{L}\.\p{L}/u;
+  function words(text) {
+    const out = [];
+    for (const chunk of text.matchAll(/\S+/g)) {
+      const odd = NOT_TEXT.test(chunk[0].replace(/\.{2,}/g, ' '));
+      for (const m of chunk[0].matchAll(WORD)) {
+        const start = chunk.index + m.index, before = text.slice(0, start);
+        out.push({ raw: m[0], word: tidy(m[0]), start, end: start + m[0].length, odd, first: !/[^\s¿¡"«“‘'([—–-]/u.test(before) || /[.!?…:]["»”’')\]]*\s+[¿¡"«“‘'([—–-]*$/u.test(before) });
+      }
+    }
+    return out;
+  }
+
+  /* ---------- reglas ---------- */
+  const PRONOUNS = /^(?:me|te|se|nos|os|lo|la|le|los|las|les){1,2}$/, SHORT_VERBS = new Set(['pon', 'da', 'di', 'haz', 'sal', 'ten', 'ven', 've', 'del', 'den']);
+  // Dos palabras que suelen escribirse juntas. Algunas existen de verdad («osea», de osear), pero nadie las usa así.
+  const SPLIT = { osea: 'o sea', aveces: 'a veces', enserio: 'en serio', asique: 'así que', derepente: 'de repente', derrepente: 'de repente', almenos: 'al menos', alomejor: 'a lo mejor', atravez: 'a través', atraves: 'a través', nose: 'no sé', yase: 'ya sé', talves: 'tal vez', aver: 'a ver' };
+  const LAUGH = /^(?:a?(?:j[aeiou]){2,}j?|(?:h[aei]){2,}h?|(?:k){3,}|(?:x[dD])+)$/;
+  function create(dicts, lists) {
+    const { es, en, vos } = dicts;
+    const rank = { es: new Map(lists.es.map((w, i) => [w, i])), en: new Map(lists.en.map((w, i) => [w, i])) }, doubt = new Set(lists.doubt);
+
+    // «Vámonos», «olvídelo», «mantenlo»: verbo con pronombres pegados y la tilde donde va.
+    function withPronouns(w) {
+      for (let i = 2; i < w.length - 1; i++) {
+        const tail = w.slice(i); if (!PRONOUNS.test(tail)) continue;
+        const stem = w.slice(0, i), plain = flat(stem);
+        if (stem !== plain) { if (es.has(plain) || (/^(?:nos|se)/.test(tail) && es.has(plain + 's'))) return true; continue; }
+        if (SHORT_VERBS.has(stem) || (/[aei]r$/.test(stem) && es.has(stem))) return true;
+        if (stem.endsWith('n') && [...'aeiou'].some((v, k) => stem[i - 2] === v && es.has(stem.slice(0, i - 2) + 'áéíóú'[k] + 'n'))) return true;
+      }
+      return false;
+    }
+    // «Gatito», «amiguito», «grandote», «golpazo».
+    function sized(w) {
+      const m = /^(.{2,}?)(?:(?:ec|c)?it|ot|az)(?:[oa]s?|es?)$/.exec(w);
+      if (!m) return false;
+      const b = m[1], alt = b.endsWith('gu') ? b.slice(0, -1) : b.endsWith('qu') ? b.slice(0, -2) + 'c' : b.endsWith('c') ? b.slice(0, -1) + 'z' : b;
+      return [b, alt].some(x => ['o', 'a', 'e', ''].some(e => (x + e).length > 2 && es.has(x + e)));
+    }
+    const spanish = w => es.has(w) || withPronouns(w) || sized(w);
+    const english = w => en.has(w) || (w.endsWith("'s") && en.has(w.slice(0, -2))) || (w.endsWith("in'") && en.has(w.slice(0, -1) + 'g')) || (w.endsWith("'") && en.has(w.slice(0, -1)));
+    // Idioma de una palabra suelta: 'es', 'en', 'los dos' o ''.
+    const cache = new Map();
+    function language(word) {
+      let r = cache.get(word);
+      if (r === undefined) {
+        const w = lower(word), a = spanish(w), b = english(w) || en.has(capital(w)) || en.has(word) || en.has(w.toUpperCase());
+        r = a && b ? 'ambos' : a || es.has(capital(w)) ? 'es' : b ? 'en' : '';
+        cache.set(word, r);
+      }
+      return r;
+    }
+    function lineLanguage(list, except) {
+      let n = 0;
+      for (const t of list) if (t !== except && !t.odd && t.word.length > 1) { const l = language(t.word); if (l === 'es') n++; else if (l === 'en' && !doubt.has(lower(t.word))) n--; }
+      return n;
+    }
+    /* ¿Está bien escrita? list: todas las palabras de la línea. env: { ignored, names: Set en minúsculas, vos: bool } */
+    function correct(t, list, env) {
+      const word = t.word, w = lower(word);
+      if (t.odd || w.replace(/'/g, '').length < 2 || env?.ignored?.has(w) || env?.names?.has(w)) return true;
+      const caps = isCaps(word);
+      if (caps && word.length <= 4) return true;
+      if (!caps && !t.first && word.charAt(0) !== w.charAt(0)) return true; // En medio de la frase, con mayúscula: un nombre.
+      if (LAUGH.test(w)) return true;
+      if (Object.hasOwn(SPLIT, w)) return w === 'nose' && lineLanguage(list, t) < 0;
+      const lang = language(word);
+      if (lang === 'en' && doubt.has(w)) return lineLanguage(list, t) < 0; // «precision»: en una línea en español le falta la tilde.
+      if (lang) return true;
+      if (vos.has(w)) return w !== flat(w) || !!env?.vos;
+      // «Nooo», «holaaa», «ashhh»: letras alargadas al hablar.
+      if (/(.)\1\1/u.test(w)) for (const r of [w.replace(/(.)\1{2,}/gu, '$1'), w.replace(/(.)\1{2,}/gu, '$1$1')]) if (r.length < 2 || language(r) || LAUGH.test(r)) return true;
+      return false;
+    }
+
+    /* ---------- sugerencias ---------- */
+    const NEAR = {}; // teclas vecinas y letras que suenan igual
+    for (const [row, up] of [['qwertyuiop', ''], ['asdfghjklñ', 'qwertyuiop'], ['zxcvbnm', 'asdfghjkl']]) [...row].forEach((c, i) => { for (const o of [row[i - 1], row[i + 1], up[i], up[i + 1]]) if (o) { (NEAR[c] = NEAR[c] || {})[o] = .75; (NEAR[o] = NEAR[o] || {})[c] = .75; } });
+    for (const pair of ['bv', 'sc', 'sz', 'cz', 'gj', 'yl', 'ck', 'qk', 'xs', 'mn']) { const [a, b] = pair; (NEAR[a] = NEAR[a] || {})[b] = .5; (NEAR[b] = NEAR[b] || {})[a] = .5; }
+    function change(a, b) {
+      if (a === b) return 0;
+      const x = flat(a), y = flat(b);
+      if (x === y || (x === 'n' && b === 'ñ') || (a === 'ñ' && y === 'n') || (x === 'u' && b === 'ü')) return .3;
+      return NEAR[x]?.[y] ?? 1;
+    }
+    function near(dict, w, limit, add) {
+      const L = w.length, first = new Float32Array(L + 1);
+      for (let i = 1; i <= L; i++) first[i] = first[i - 1] + (w[i - 1] === 'h' ? .5 : 1);
+      const { edges, letters } = dict, low = letters.map(lower);
+      (function walk(node, row, above, prev, text) {
+        for (let e = node; ; e++) {
+          const v = edges[e], ch = low[v & 127], next = new Float32Array(L + 1);
+          const insert = ch === 'h' || ch === prev ? .5 : 1;
+          next[0] = row[0] + insert;
+          let best = next[0];
+          for (let i = 1; i <= L; i++) {
+            const drop = w[i - 1] === 'h' || w[i - 1] === w[i - 2] ? .5 : 1;
+            let c = Math.min(row[i] + insert, next[i - 1] + drop, row[i - 1] + change(w[i - 1], ch));
+            if (above && i > 1 && w[i - 1] === prev && w[i - 2] === ch) c = Math.min(c, above[i - 2] + .7);
+            next[i] = c; if (c < best) best = c;
+          }
+          if (best <= limit) {
+            const t = text + letters[v & 127];
+            if ((v & 256) && next[L] <= limit) add(t, next[L]);
+            if (v >>> 9) walk(v >>> 9, next, row, ch, t);
+          }
+          if (v & 128) break;
+        }
+      })(1, first, null, '', '');
+    }
+    const useful = (map, w) => { const r = map.get(w) ?? map.get(lower(w)); return r === undefined ? 2.1 : Math.log10(r + 12) * .36; };
+    function suggest(t, list, max = 3) {
+      const w = lower(t.word), found = new Map(), lang = lineLanguage(list || [t], t);
+      const limit = w.length <= 3 ? 1 : w.length <= 5 ? 1.6 : 2.1;
+      const collect = (map, extra) => (s, cost) => {
+        const key = lower(s); if (key === w) return;
+        const score = cost + useful(map, s) + extra + (flat(key)[0] === flat(w)[0] ? 0 : .3) + (s === key ? 0 : .5);
+        if (!(found.get(key)?.score <= score)) found.set(key, { text: s, score });
+      };
+      near(es, w, limit, collect(rank.es, lang < 0 ? .6 : 0));
+      near(en, w, limit, (s, c) => { if (!doubt.has(lower(s)) || lang < 0) collect(rank.en, lang < 0 ? 0 : .6)(s, c); });
+      // «Porfavor», «aveces», «osea»: dos palabras juntas.
+      for (let i = 1; i < w.length; i++) {
+        const a = w.slice(0, i), b = w.slice(i), ra = a.length === 1 ? ('aeoy'.includes(a) ? 5 : undefined) : rank.es.get(a), rb = rank.es.get(b);
+        if (ra !== undefined && rb !== undefined && ra < 700 && rb < 900) { const score = 1.3 + Math.log10(Math.max(ra, rb) + 12) * .36; found.set(a + ' ' + b, { text: a + ' ' + b, score }); }
+      }
+      if (Object.hasOwn(SPLIT, w)) found.set(SPLIT[w], { text: SPLIT[w], score: -1 });
+      const long = w.replace(/(.)\1{2,}/gu, '$1'); if (long !== w && language(long)) found.set(long, { text: long, score: 0 });
+      const shape = s => isCaps(t.word) ? s.toLocaleUpperCase('es') : t.word.charAt(0) !== w.charAt(0) ? capital(s) : s;
+      return [...found.values()].sort((a, b) => a.score - b.score).map(f => shape(f.text)).filter((s, i, all) => all.indexOf(s) === i).slice(0, max);
+    }
+    const mistakes = (text, env) => { const list = words(text); return list.filter(t => !correct(t, list, env)); };
+    return { correct, suggest, mistakes, language };
+  }
+  const readLists = text => { const [es, en, doubt] = text.split('\n').map(l => l.split(' ').filter(Boolean)); return { es, en, doubt }; };
+
+  const core = { openDict, create, words, readLists, tidy, lower };
+  if (typeof module === 'object' && module.exports) module.exports = core;
+  if (!root || !root.document) return;
+
+  /* ---------- navegador ---------- */
+  const doc = root.document, $ = id => doc.getElementById(id), script = $('script');
+  const can = !!script && !!root.CSS?.highlights && typeof root.Highlight === 'function';
+  const en = () => doc.documentElement.lang === 'en', T = (a, b) => en() ? b : a;
+  const store = () => root.__guioneroSafeStorage || root.localStorage;
+  const TYPES = /^(?:DIALOGUE|ACTION|PARENTHETICAL|INTRO)$/;
+
+  /* Palabras omitidas: { palabra: fecha }. Una fecha negativa es una que se volvió a marcar: así, al unir dos
+     dispositivos, vale lo último que se hizo en cualquiera de los dos. */
+  const WORDS_KEY = 'guionero_palabras_omitidas_v1';
+  const readWords = () => { try { const v = JSON.parse(store().getItem(WORDS_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } };
+  const omitted = () => Object.entries(readWords()).filter(([, at]) => at > 0).sort((a, b) => b[1] - a[1]).map(([w]) => w);
+  function setWord(word, on) {
+    const all = readWords(), w = lower(tidy(word)); all[w] = on ? Date.now() : -Date.now();
+    try { store().setItem(WORDS_KEY, JSON.stringify(all)); } catch (_) {}
+    refreshWords(); root.dispatchEvent(new CustomEvent('guionero-words-changed'));
+  }
+  // Une lo de la cuenta con lo de aquí. Devuelve lo que a la cuenta le falta.
+  function mergeWords(remote) {
+    const mine = readWords(), missing = {}; let changed = false;
+    for (const [w, at] of Object.entries(remote || {})) if (typeof at === 'number' && Math.abs(at) > Math.abs(mine[w] || 0)) { mine[w] = at; changed = true; }
+    for (const [w, at] of Object.entries(mine)) if (at !== remote?.[w]) missing[w] = at;
+    if (changed) { try { store().setItem(WORDS_KEY, JSON.stringify(mine)); } catch (_) {} refreshWords(); }
+    return missing;
+  }
+
+  let engine = null, enabled = true, highlight = null, env = { ignored: new Set(), names: new Set(), vos: false };
+  const marks = new Map(); // línea → [{ range, token }]
+  const pending = new Set();
+  let working = 0, editing = null;
+  const lines = () => [...script.children].filter(el => el.classList.contains('script-line'));
+
+  function readLine(line) {
+    const nodes = [], walker = doc.createTreeWalker(line, NodeFilter.SHOW_TEXT); let text = '', n;
+    while ((n = walker.nextNode())) { nodes.push([n, text.length]); text += n.nodeValue; }
+    return { text: text.replace(/[\u00a0\u200b\ufeff]/g, ' '), nodes };
+  }
+  function rangeOf(nodes, start, end) {
+    const place = (at, close) => { for (let i = nodes.length - 1; i >= 0; i--) if (close ? nodes[i][1] < at : nodes[i][1] <= at) return [nodes[i][0], at - nodes[i][1]]; return [nodes[0][0], 0]; };
+    const r = doc.createRange(); r.setStart(...place(start, false)); r.setEnd(...place(end, true)); return r;
+  }
+  function caretIn(line, nodes, t) {
+    const sel = root.getSelection();
+    if (editing !== line || doc.activeElement !== script || !sel?.isCollapsed || !sel.anchorNode) return false;
+    const hit = nodes.find(([n]) => n === sel.anchorNode); if (!hit) return false;
+    const at = hit[1] + sel.anchorOffset; return at > t.start && at <= t.end;
+  }
+  function clearLine(line) { for (const m of marks.get(line) || []) highlight.delete(m.range); marks.delete(line); }
+  let waitingWord = false;
+  function checkLine(line) {
+    clearLine(line);
+    if (!enabled || !line.isConnected || !TYPES.test(line.dataset.type || '')) return;
+    const { text, nodes } = readLine(line); if (!nodes.length || !text.trim()) return;
+    const list = words(text), found = [];
+    for (const t of list) {
+      if (engine.correct(t, list, env)) continue;
+      if (caretIn(line, nodes, t)) { waitingWord = true; continue; } // Todavía se está escribiendo.
+      const range = rangeOf(nodes, t.start, t.end); highlight.add(range); found.push({ range, token: t, list });
+    }
+    if (found.length) marks.set(line, found);
+  }
+  // Primero lo que se ve; el resto, a ratos, para no frenar el teclado.
+  function work() {
+    working = 0;
+    if (!engine) return;
+    const start = performance.now(), h = root.innerHeight;
+    const near = pending.size > 40 ? [...pending].filter(l => { const r = l.getBoundingClientRect(); return r.bottom > -200 && r.top < h + 400; }) : [];
+    for (const line of [...near, ...pending]) { if (!pending.delete(line)) continue; checkLine(line); if (performance.now() - start > 9) break; }
+    if (pending.size) plan(16);
+  }
+  function plan(ms = 60) { if (!working) working = root.setTimeout(work, ms); }
+  function checkAll() { for (const l of [...marks.keys()]) if (!l.isConnected) clearLine(l); for (const l of lines()) pending.add(l); plan(0); }
+  function refreshWords() { env.ignored = new Set(omitted()); if (engine) checkAll(); renderOmitted(); }
+  // Los nombres del guion no son faltas: ni en el diálogo ni al empezar una frase.
+  let castKey = '', castTimer = 0;
+  function readCast() {
+    castTimer = 0;
+    const names = new Set(); let vos = false;
+    for (const l of lines()) {
+      const text = l.textContent;
+      if (l.dataset.type === 'CHARACTER') for (const t of words(text)) names.add(lower(t.word));
+      else if (TYPES.test(l.dataset.type || '')) {
+        if (!vos && /(?:^|[^\p{L}])(?:vos|sos|tenés|querés|podés|sabés|boludo)(?![\p{L}])/iu.test(text)) vos = true;
+        for (const t of words(text)) if (!t.first && !isCaps(t.word) && t.word.charAt(0) !== lower(t.word).charAt(0)) names.add(lower(t.word));
+      }
+    }
+    const key = [...names].sort().join(' ') + vos;
+    if (key !== castKey) { castKey = key; env.names = names; env.vos = vos; checkAll(); }
+  }
+  const planCast = () => { root.clearTimeout(castTimer); castTimer = root.setTimeout(readCast, 700); };
+
+  function watch() {
+    new MutationObserver(list => {
+      const lineOf = n => { let el = n?.nodeType === 1 ? n : n?.parentElement; while (el && el.parentElement !== script) el = el.parentElement; return el; };
+      for (const m of list) {
+        if (m.target === script) { for (const n of m.addedNodes) if (n.nodeType === 1) pending.add(n); for (const n of m.removedNodes) { pending.delete(n); if (marks.has(n)) clearLine(n); } }
+        else { const l = lineOf(m.target); if (l) pending.add(l); }
+      }
+      closeIfGone(); plan(); planCast();
+    }).observe(script, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-type'] });
+    script.addEventListener('input', () => { const n = root.getSelection()?.anchorNode; let el = n?.nodeType === 1 ? n : n?.parentElement; while (el && el.parentElement !== script) el = el.parentElement; editing = el || null; });
+    const done = () => { if (!waitingWord || !editing) return; waitingWord = false; pending.add(editing); plan(30); };
+    doc.addEventListener('selectionchange', done);
+    script.addEventListener('blur', () => { if (editing) { const l = editing; editing = null; waitingWord = false; pending.add(l); plan(30); } });
+  }
+
+  /* ---------- tocar una palabra marcada ---------- */
+  let popup = null, open = null;
+  function markAt(x, y) {
+    for (const [, list] of marks) for (const m of list) for (const r of m.range.getClientRects()) if (x >= r.left - 3 && x <= r.right + 3 && y >= r.top - 3 && y <= r.bottom + 5) return m;
+    return null;
+  }
+  function close() { if (popup) popup.hidden = true; open = null; }
+  function closeIfGone() { if (open && (!open.range.startContainer.isConnected || open.range.collapsed)) close(); }
+  function place() {
+    if (!open) return;
+    const r = open.range.getBoundingClientRect(), vv = root.visualViewport, top0 = Math.max(vv?.offsetTop || 0, $('workspace')?.getBoundingClientRect().top || 0), bottom0 = (vv ? vv.offsetTop + vv.height : root.innerHeight);
+    if (r.bottom < top0 || r.top > bottom0) { popup.style.visibility = 'hidden'; return; }
+    popup.style.visibility = '';
+    const w = popup.offsetWidth, h = popup.offsetHeight, above = r.top - h - 8;
+    popup.style.left = Math.round(Math.max(8, Math.min(r.left + r.width / 2 - w / 2, root.innerWidth - w - 8))) + 'px';
+    popup.style.top = Math.round(above >= top0 + 4 ? above : Math.min(r.bottom + 10, bottom0 - h - 6)) + 'px';
+  }
+  function button(text, cls, act) {
+    const b = doc.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = text;
+    let used = false;
+    // Sin perder el teclado del teléfono: el toque no quita el cursor de la hoja.
+    b.addEventListener('pointerdown', e => e.preventDefault()); b.addEventListener('mousedown', e => e.preventDefault());
+    const go = e => { e.preventDefault(); if (used) return; used = true; act(); };
+    b.addEventListener('touchend', go, { passive: false }); b.addEventListener('click', go);
+    return b;
+  }
+  function show(mark) {
+    if (!popup) { popup = doc.createElement('div'); popup.id = 'guioneroSpellPopup'; popup.setAttribute('role', 'menu'); popup.dataset.translationProtect = 'true'; doc.body.appendChild(popup); }
+    open = mark;
+    popup.setAttribute('aria-label', T('Corregir «', 'Fix “') + mark.token.raw + T('»', '”'));
+    const row = doc.createElement('div'); row.className = 'gsp-row';
+    const found = engine.suggest(mark.token, mark.list);
+    for (const s of found) row.append(button(s, 'gsp-fix', () => replace(mark, s)));
+    if (!found.length) { const p = doc.createElement('span'); p.textContent = T('Sin sugerencias', 'No suggestions'); row.append(p); }
+    popup.replaceChildren(row, button(T('Omitir', 'Ignore'), 'gsp-skip', () => skip(mark)));
+    popup.hidden = false; place();
+  }
+  function replace(mark, text) {
+    close();
+    const r = mark.range; if (!r.startContainer.isConnected) return;
+    script.focus({ preventScroll: true });
+    const sel = root.getSelection(); sel.removeAllRanges(); sel.addRange(r.cloneRange());
+    root.GuioneroScriptUndo?.mark?.(); // Al deshacer se vuelve aquí, no al final del guion.
+    editing = null;
+    doc.execCommand('insertText', false, text); // Como si se escribiera: se guarda, se sincroniza y se puede deshacer.
+  }
+  function skip(mark) {
+    close(); setWord(mark.token.word, true);
+    const el = $('toast'); if (!el) return;
+    el.textContent = T('«' + mark.token.raw + '» ya no se marcará.', '“' + mark.token.raw + '” will no longer be marked.');
+    el.classList.add('show'); root.clearTimeout(el._timer); el._timer = root.setTimeout(() => el.classList.remove('show'), 2600);
+  }
+  function listen() {
+    script.addEventListener('click', e => {
+      const sel = root.getSelection(); if (sel && !sel.isCollapsed) { close(); return; }
+      const m = markAt(e.clientX, e.clientY); if (m) show(m); else close();
+    });
+    // Clic derecho en una palabra marcada: sus correcciones; en el resto, el menú de siempre.
+    script.addEventListener('contextmenu', e => { if (root.__guioneroMobileTouchDevice === true) return; const m = markAt(e.clientX, e.clientY); if (!m) { close(); return; } e.preventDefault(); e.stopImmediatePropagation(); show(m); }, true);
+    doc.addEventListener('pointerdown', e => { if (open && !popup.contains(e.target) && !script.contains(e.target)) close(); }, true);
+    doc.addEventListener('keydown', e => { if (!open) return; if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); } close(); }, true);
+    $('workspace')?.addEventListener('scroll', place, { passive: true, capture: true });
+    root.addEventListener('resize', place); root.visualViewport?.addEventListener('resize', place); root.visualViewport?.addEventListener('scroll', place);
+    root.addEventListener('guionero-project-activated', () => { close(); castKey = ''; readCast(); });
+  }
+
+  /* ---------- Configuración ---------- */
+  function renderOmitted() {
+    const box = $('guioneroOmittedWords'); if (!box) return;
+    const all = omitted(); box.hidden = !can || !all.length || !enabled; if (box.hidden) return;
+    const was = box.querySelector('details')?.open, d = doc.createElement('details'), s = doc.createElement('summary'), row = doc.createElement('div');
+    d.open = !!was; s.textContent = T('Palabras omitidas (', 'Ignored words (') + all.length + ')';
+    for (const w of all) { const b = doc.createElement('button'); b.type = 'button'; b.textContent = w; b.setAttribute('aria-label', T('Volver a marcar «', 'Mark “') + w + T('»', '” again')); b.addEventListener('click', () => setWord(w, false)); row.append(b); }
+    const hint = doc.createElement('p'); hint.className = 'setting-hint'; hint.textContent = T('Toca una para que se vuelva a marcar.', 'Tap one to mark it again.');
+    d.append(s, hint, row); box.replaceChildren(d);
+  }
+  root.addEventListener('guionero-settings-rendered', renderOmitted);
+
+  function setEnabled(on) {
+    enabled = on !== false;
+    if (!can) return;
+    if (enabled) { load(); if (engine) checkAll(); } else { close(); for (const l of [...marks.keys()]) clearLine(l); pending.clear(); }
+    renderOmitted();
+  }
+  let loading = null;
+  function load() {
+    if (loading) return loading;
+    loading = (async () => {
+      const get = async (f, kind) => { const r = await fetch('./ortografia/' + f); if (!r.ok) throw new Error(f + ' ' + r.status); return r[kind](); };
+      const [es, eng, vos, lists] = await Promise.all([get('es.bin', 'arrayBuffer'), get('en.bin', 'arrayBuffer'), get('vos.bin', 'arrayBuffer'), get('frecuentes.txt', 'text')]);
+      engine = create({ es: openDict(es), en: openDict(eng), vos: openDict(vos) }, readLists(lists));
+      highlight = new root.Highlight(); root.CSS.highlights.set('guionero-ortografia', highlight);
+      script.spellcheck = false; // El del teléfono solo mira la línea donde se escribe y no conoce lo omitido.
+      env.ignored = new Set(omitted()); watch(); listen(); readCast(); checkAll();
+    })().catch(err => { loading = null; console.warn('Guionero: el corrector no pudo abrir sus diccionarios', err); });
+    return loading;
+  }
+
+  root.GuioneroOrtografia = Object.freeze({
+    ...core, setEnabled, mergeWords, omitted, setWord,
+    // Con el corrector propio en marcha, el del navegador se apaga para no subrayar dos veces.
+    active: () => !!engine,
+    marked: () => [...script.querySelectorAll('.script-line')].flatMap(l => (marks.get(l) || []).map(m => m.token.raw)),
+    busy: () => !engine || pending.size > 0 || !!castTimer
+  });
+  if (can) { const start = () => { let on = true; try { on = JSON.parse(store().getItem('guionero_app_preferences_v1') || '{}').spellcheck !== false; } catch (_) {} setEnabled(on); }; if ($('guioneroSplash')) root.addEventListener('guionero-listo', () => root.setTimeout(start, 50), { once: true }); else start(); }
+})(typeof window !== 'undefined' ? window : null);

@@ -17,6 +17,7 @@ El comportamiento del almacenamiento puede variar con el navegador, el modo priv
 - `guionero-tabs.js` y `otra-pestana.html`: Guionero se usa en una sola pestaña a la vez, para no mezclar guiones.
 - `guionero-print.js`: hojas de papel y PDF del guion.
 - `guionero-brushes.js`: pinceles artísticos de Paint.
+- `guionero-ortografia.js` y `ortografia/`: corrector en español e inglés. Los diccionarios se crean con `scripts/ortografia/crear.py`.
 - `guionero-panel.css` y `guionero-panel.js`: iconos y panel lateral por secciones.
 - `guionero-undo.js`: deshacer y rehacer en el guion.
 - `guionero-google-drive.js`: guardado automático opcional en Google Drive.

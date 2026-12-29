@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## Corrector propio: todo el guion, dos idiomas y omitir — 2026-12-29
+
+- Guionero revisa el guion entero al abrirlo, no solo la línea donde se escribe.
+- Acepta palabras en español y en inglés, los nombres del guion, risas y letras alargadas («nooo», «ashhh»).
+- Al tocar una palabra subrayada salen hasta tres correcciones y **Omitir**. Lo omitido va con la cuenta a los otros dispositivos y se puede volver a marcar en **Configuración → Palabras omitidas**.
+- Los diccionarios van dentro de la app: funciona sin internet y nada de lo escrito sale del dispositivo. Licencias en `ortografia/LICENCIAS.md`.
+- Deshacer una corrección vuelve a esa palabra en vez de saltar al final del guion.
+
 ## Un solo formato y corrector de palabras — 2026-12-29
 
 - **Corrector.** Las palabras mal escritas se subrayan y se corrigen tocándolas, con el corrector del propio teléfono o navegador. En la computadora, un segundo clic derecho abre sus sugerencias. No marca escenas, nombres de personajes ni transiciones, y se apaga en Configuración.

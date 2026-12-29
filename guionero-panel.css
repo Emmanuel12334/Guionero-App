@@ -207,3 +207,23 @@ html body .top-actions .export-menu button:is(:hover,:focus-visible){background:
 .export-menu small{font-size:12px;font-weight:450;opacity:.75}
 #exportFileBtn{--gi:var(--gi-save)}
 @media print{.export-menu{display:none!important}}
+
+/* Corrector (guionero-ortografia.js): subrayado, sugerencias y palabras omitidas. */
+::highlight(guionero-ortografia){text-decoration-line:underline;text-decoration-style:dotted;text-decoration-color:#ff5a52;text-decoration-thickness:.16em}
+#guioneroSpellPopup{position:fixed;z-index:1000060;box-sizing:border-box;max-width:calc(100vw - 16px);border-radius:14px;background:#1f2229;color:#fff;box-shadow:0 0 0 1px #ffffff24,0 14px 38px #0008;overflow:hidden;font:500 16px/1.2 system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none}
+#guioneroSpellPopup[hidden]{display:none}
+#guioneroSpellPopup .gsp-row{display:flex;overflow-x:auto;scrollbar-width:none}
+#guioneroSpellPopup button{min-height:46px;padding:0 17px;border:0;background:transparent;color:inherit;font:inherit;white-space:nowrap;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#guioneroSpellPopup .gsp-fix{flex:1 0 auto}
+#guioneroSpellPopup .gsp-fix+.gsp-fix{box-shadow:inset 1px 0 #ffffff24}
+#guioneroSpellPopup .gsp-row span{flex:1;padding:14px 17px;color:#b9bfca;white-space:nowrap}
+#guioneroSpellPopup .gsp-skip{display:block;width:100%;box-shadow:inset 0 1px #ffffff24;color:#c9c0ff;font-weight:650}
+#guioneroSpellPopup button:is(:hover,:active,:focus-visible){background:#ffffff14;outline:none}
+#guioneroSettingsModal .guionero-production-toggle .setting-hint{font-size:11px;font-weight:400;line-height:1.45;color:var(--muted)}
+#guioneroOmittedWords summary{min-height:36px;display:flex;align-items:center;font-size:12px;font-weight:700;cursor:pointer}
+#guioneroOmittedWords details>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#guioneroOmittedWords button{min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);font:600 13px/1.2 system-ui,sans-serif;cursor:pointer}
+#guioneroOmittedWords button::after{content:" ×";color:var(--muted)}
+#guioneroOmittedWords .setting-hint{margin:0;font-size:11px;color:var(--muted)}
+.guionero-mobile-device #guioneroOmittedWords button,.guionero-mobile-device #guioneroOmittedWords summary{min-height:44px}
+@media print{#guioneroSpellPopup{display:none}}

@@ -88,29 +88,6 @@ async function run(browserType, options, label) {
     assert.match(spoken, /Hoy te enseño tres trucos/); assert.doesNotMatch(spoken, /B-ROLL/, label + ': las indicaciones no se leen');
     await press('#gtpClose');
 
-    // Corrector del teléfono o del navegador: encendido en lo que se escribe, apagado en escenas y nombres.
-    const spell = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#script > .script-line')].map(el => [el.dataset.type, el.spellcheck])));
-    const marks = await spell();
-    assert.deepEqual([marks.DIALOGUE, marks.ACTION, marks.SCENE, marks.CHARACTER], [true, true, false, false], label + ': qué líneas se corrigen');
-    if (!touch) {
-      const at = await page.locator('#script > .script-line[data-type="DIALOGUE"]').first().boundingBox(), x = at.x + 30, y = at.y + 8;
-      await page.evaluate(() => { window.__menus = []; document.addEventListener('contextmenu', e => window.__menus.push(e.defaultPrevented)); });
-      await page.mouse.click(x, y, { button: 'right' });
-      assert.match(await page.locator('#scriptLineContextMenu').textContent(), /Clic derecho otra vez/);
-      await page.mouse.click(x, y, { button: 'right' });
-      assert.deepEqual(await page.evaluate(() => window.__menus), [true, false], label + ': el segundo clic derecho abre el menú del navegador');
-      assert.equal(await page.locator('#scriptLineContextMenu.visible').count(), 0, label + ': sin dos menús a la vez');
-      await page.keyboard.press('Escape');
-    }
-    await panel('cuenta');
-    await press('#guioneroSettingsBtn');
-    await press('#prefSpellcheck');
-    assert.equal((await spell()).DIALOGUE, false, label + ': se apaga en Configuración');
-    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('guionero_app_preferences_v1')).spellcheck), false, label + ': y se recuerda');
-    await press('#prefSpellcheck');
-    assert.equal((await spell()).DIALOGUE, true, label + ': se vuelve a encender');
-    await press('#guioneroSettingsClose');
-
     // Un guion del antiguo formato por partes, tal como quedó guardado.
     const OLD = ['SCENE: GANCHO', 'DIALOGUE: Este video cambia todo.', 'CHARACTER: VOZ EN OFF', 'DIALOGUE: Lo digo sin salir.', 'ACTION: B-ROLL: la caja se abre.', 'CHARACTER: A CÁMARA', 'DIALOGUE: Ya volví.', 'SCENE: PASO 1', 'DIALOGUE: Abre la caja.'];
     await page.evaluate(async list => {
