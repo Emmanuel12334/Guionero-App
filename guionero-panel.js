@@ -69,5 +69,23 @@
   if ($('gpTools')) watch.observe($('gpTools'), { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
   sync();
 
+  // Menú Exportar.
+  const host = $('exportMenuHost'), button = $('exportBtn'), menu = $('exportMenu');
+  if (host && button && menu) {
+    const open = on => { menu.hidden = !on; button.setAttribute('aria-expanded', String(on)); if (on) menu.querySelector('button').focus({ preventScroll: true }); };
+    button.addEventListener('click', () => open(menu.hidden));
+    menu.addEventListener('click', e => { if (e.target.closest('button')) open(false); });
+    $('exportFileBtn')?.addEventListener('click', () => $('projectSaveAsBtn')?.click());
+    document.addEventListener('pointerdown', e => { if (!menu.hidden && !host.contains(e.target)) open(false); }, true);
+    host.addEventListener('keydown', e => {
+      if (menu.hidden) return;
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); open(false); button.focus(); return; }
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      e.preventDefault();
+      const items = [...menu.querySelectorAll('button')], at = items.indexOf(document.activeElement);
+      items[(at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+    });
+  }
+
   window.GuioneroPanel = Object.freeze({ show, current: () => sidebar.dataset.gp });
 })();

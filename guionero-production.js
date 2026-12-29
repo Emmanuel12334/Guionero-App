@@ -36,7 +36,7 @@
     return ['SCENE', 'ACTION', 'CHARACTER', 'PARENTHETICAL', 'DIALOGUE', 'TRANSITION', 'INTRO'].includes(t) ? t : 'ACTION';
   };
 
-  // Voces de un guion de YouTube: valen hasta el final de su parte (guionero-youtube.js).
+  // Voces que no son una persona («VOZ EN OFF», «A CÁMARA»): valen hasta el final de su escena.
   const VOICE = /^(?:VOZ EN OFF|VOICE OVER|A C[ÁA]MARA|EN C[ÁA]MARA|ON CAMERA)$/;
 
   function hash(text) {
@@ -102,10 +102,10 @@
     return sections;
   }
 
-  // Lo que se dice después de una acción. En un guion de YouTube habla quien lo escribió.
-  function saidNext(next, en, video) {
+  // Lo que se dice después de una acción.
+  function saidNext(next, en) {
     const who = next.character || '', open = en ? '"' : '«', close = en ? '"' : '»', quote = open + next.preview + close;
-    if (video && (!who || VOICE.test(who))) return (/OFF|OVER/.test(who) ? (en ? 'Then, voice over: ' : 'Después, en voz en off: ') : (en ? 'Then you say: ' : 'Después dices: ')) + quote;
+    if (VOICE.test(who)) return (/OFF|OVER/.test(who) ? (en ? 'Then, voice over: ' : 'Después, en voz en off: ') : (en ? 'Then you say: ' : 'Después dices: ')) + quote;
     return en ? 'Then ' + (who || 'someone') + ' says: ' + quote : 'Después ' + (who || 'alguien') + ' dice: ' + quote;
   }
 
@@ -127,13 +127,13 @@
     }
     for (const section of groupSections(items)) {
       const label = section.heading
-        ? (o.video ? (en ? 'PART ' : 'PARTE ') : en ? 'SCENE ' : 'ESCENA ') + section.sceneNumber + ' · ' + section.heading
+        ? (en ? 'SCENE ' : 'ESCENA ') + section.sceneNumber + ' · ' + section.heading
         : (en ? 'BEFORE THE FIRST SCENE' : 'ANTES DE LA PRIMERA ESCENA');
       out.push('== ' + label + ' ==');
       for (const item of section.items) {
         out.push((done[item.key] ? '[x] ' : '[ ] ') + item.number + '. ' + item.text);
         if (item.next) {
-          out.push('      ' + saidNext(item.next, en, o.video));
+          out.push('      ' + saidNext(item.next, en));
         }
       }
       out.push('');
@@ -187,10 +187,10 @@
     const writeJSON = (key, value) => { try { store().setItem(key, JSON.stringify(value)); } catch (_) {} };
     const lang = () => { const p = readJSON('guionero_app_preferences_v1', {}); return p.language === 'en' ? 'en' : 'es'; };
     const T = (es, en) => (lang() === 'en' ? en : es);
-    const isVideo = () => !!win.GuioneroYouTube?.active?.();
     const isPhone = () => win.matchMedia ? win.matchMedia('(max-width: 650px)').matches : false;
 
-    let settings = Object.assign({ teleprompter: false, editList: false }, readJSON(SETTINGS_KEY, {}));
+    // Están a mano desde el principio; quien no las quiera las quita en Configuración.
+    let settings = Object.assign({ teleprompter: true, editList: true }, readJSON(SETTINGS_KEY, {}));
 
     /* ---------- datos del guion actual ---------- */
     function lineText(el) {
@@ -220,7 +220,7 @@
     function getItems() { const done = doneMap(); return fromBlocks(currentBlocks()).map(item => Object.assign({}, item, { done: !!done[item.key] })); }
     function title() { return clean(($('mainTitle') || {}).value || '') || T('Guion sin título', 'Untitled script'); }
     function today() { try { return new Date().toLocaleDateString(lang() === 'en' ? 'en-US' : 'es-DO'); } catch (_) { return new Date().toISOString().slice(0, 10); } }
-    function listText() { return toText(fromBlocks(currentBlocks()), { title: title(), date: today(), language: lang(), done: doneMap(), video: isVideo() }); }
+    function listText() { return toText(fromBlocks(currentBlocks()), { title: title(), date: today(), language: lang(), done: doneMap() }); }
     function fileName() {
       const base = title().replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'guion';
       return base + T(' - lista de edicion.txt', ' - editing list.txt');
@@ -325,8 +325,7 @@
       const tp = $('guioneroTeleprompterBtn'), el = $('guioneroEditListBtn');
       tp.textContent = T('Teleprompter', 'Teleprompter');
       el.textContent = T('Lista de edición', 'Editing list');
-      // En un guion de YouTube el teleprompter y la lista están siempre a mano.
-      const video = !!win.GuioneroYouTube?.active?.(), showTp = !!settings.teleprompter || video, showList = !!settings.editList || video;
+      const showTp = !!settings.teleprompter, showList = !!settings.editList;
       tp.hidden = !showTp;
       el.hidden = !showList;
       row.hidden = !showTp && !showList;
@@ -411,7 +410,7 @@
         const group = doc.createElement('section');
         group.className = 'guionero-edit-section';
         const h = doc.createElement('h3');
-        h.textContent = section.heading ? (isVideo() ? T('Parte ', 'Part ') : T('Escena ', 'Scene ')) + section.sceneNumber + ' · ' + section.heading : T('Antes de la primera escena', 'Before the first scene');
+        h.textContent = section.heading ? T('Escena ', 'Scene ') + section.sceneNumber + ' · ' + section.heading : T('Antes de la primera escena', 'Before the first scene');
         group.appendChild(h);
         const ol = doc.createElement('ol');
         for (const item of section.items) {
@@ -429,7 +428,7 @@
           if (item.next) {
             const next = doc.createElement('div');
             next.className = 'guionero-edit-next';
-            next.textContent = saidNext(item.next, lang() === 'en', isVideo());
+            next.textContent = saidNext(item.next, lang() === 'en');
             li.appendChild(next);
           }
           ol.appendChild(li);

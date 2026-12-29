@@ -1,5 +1,14 @@
 # Registro de cambios
 
+## Un solo formato y corrector de palabras — 2026-12-29
+
+- **Corrector.** Las palabras mal escritas se subrayan y se corrigen tocándolas, con el corrector del propio teléfono o navegador. En la computadora, un segundo clic derecho abre sus sugerencias. No marca escenas, nombres de personajes ni transiciones, y se apaga en Configuración.
+
+- **Se quitó escribir «por partes»** y sus plantillas (Short, Tutorial, Vlog). Todo guion usa el formato clásico y al crear uno ya no hay que elegir nada.
+- Los guiones que se escribieron por partes se abren en formato clásico con todo su texto. Lo pegado con gancho, voz en off o B-roll se sigue ordenando solo.
+- El teleprompter y la lista de edición están a mano desde el principio. Quien no los quiera los quita en Configuración.
+- Cada escena muestra en su tarjeta cuánto se habla en ella.
+
 ## Guionero como app: sin saltos al abrir, sin internet y con actualizaciones — 2026-12-29
 
 - **Pantalla de carga.** Al abrir se ve el logo y, cuando todo está en su sitio, el guion. Ya no aparecen la pantalla de la otra pestaña ni los botones a medio colocar. En la pantalla de inicio del iPhone abre directo.

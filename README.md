@@ -15,7 +15,6 @@ El comportamiento del almacenamiento puede variar con el navegador, el modo priv
 - `index.html`: documento principal, interfaz, estilos generales y la mayor parte de la lógica de la aplicación.
 - `guionero-mobile-crossplatform.css` y `guionero-mobile-crossplatform.js`: estilos y adaptación de interacción para navegadores móviles táctiles. Ambos archivos se cargan desde `index.html`.
 - `guionero-tabs.js` y `otra-pestana.html`: Guionero se usa en una sola pestaña a la vez, para no mezclar guiones.
-- `guionero-youtube.js` y `guionero-youtube.css`: guion de YouTube (partes, voz en off, B-roll, plantillas), elegir el tipo de guion y menú Exportar.
 - `guionero-print.js`: hojas de papel y PDF del guion.
 - `guionero-brushes.js`: pinceles artísticos de Paint.
 - `guionero-panel.css` y `guionero-panel.js`: iconos y panel lateral por secciones.
@@ -35,7 +34,7 @@ La lógica todavía está repartida entre varios bloques JavaScript dentro de `i
 
 ## Características
 
-- Formato clásico de guion para todo, también para YouTube. Quien quiera puede escribir por partes (gancho, a cámara, voz en off y B-roll).
+- Formato clásico de guion para todo, también para YouTube.
 - Se instala en el teléfono o la computadora, abre sin internet y avisa cuando hay una versión nueva.
 - Editor Script con bloques de escena, acción, personaje, parentética, diálogo, transición e intro.
 - Espacios de trabajo Node y Paint.

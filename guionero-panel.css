@@ -190,3 +190,20 @@ html body.guionero-mobile-device.guionero-keyboard-script #guioneroMobileScriptT
 .guionero-update button:disabled{opacity:.6}
 .guionero-update button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media print{.guionero-update{display:none}}
+
+/* Cuánto se habla en cada escena, en su tarjeta. */
+.nav-item .nav-time{margin-left:auto;padding-left:6px;color:var(--muted);font-size:11px;font-weight:650}
+
+/* ---------- Exportar ---------- */
+.export-menu-host{position:relative;display:inline-flex}
+#exportBtn{--gi:var(--gi-share);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+#exportBtn::before{content:"";flex:0 0 auto;width:17px;height:17px;background:currentColor;-webkit-mask:var(--gi) center/contain no-repeat;mask:var(--gi) center/contain no-repeat}
+.export-menu{position:absolute;z-index:12000;right:0;top:calc(100% + 7px);width:min(292px,calc(100vw - 20px));box-sizing:border-box;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);box-shadow:0 14px 40px #0003}
+.export-menu[hidden]{display:none!important}
+html body .top-actions .export-menu button{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;height:auto;min-height:54px;margin:0;padding:8px 11px;border:0;border-radius:8px;background:transparent;color:inherit;text-align:left;cursor:pointer}
+html body .top-actions .export-menu button:is(:hover,:focus-visible){background:var(--accent-soft);color:var(--guionero-selected-ink,inherit);outline:none}
+.export-menu button::before{content:"";flex:0 0 auto;width:21px;height:21px;background:currentColor;-webkit-mask:var(--gi) center/contain no-repeat;mask:var(--gi) center/contain no-repeat}
+.export-menu strong,.export-menu small{display:block;font:650 14px/1.3 system-ui,sans-serif}
+.export-menu small{font-size:12px;font-weight:450;opacity:.75}
+#exportFileBtn{--gi:var(--gi-save)}
+@media print{.export-menu{display:none!important}}
