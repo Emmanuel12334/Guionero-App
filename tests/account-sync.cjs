@@ -297,21 +297,90 @@ async function run() {
     for (const d of [android, iphone]) await waitFor(async () => (await activeOf(d.page)) === mainId, d.label + ': queda abierto el guion que no se borró');
     console.log('PASS Borrar sin conexión, y escribir después de un borrado');
 
-    // 7) Cerrar sesión desde Configuración → Cuenta y entrar con otra cuenta en el mismo teléfono.
-    await iphone.page.evaluate(() => document.getElementById('guioneroSettingsBtn').click());
-    await iphone.page.locator('#guioneroSettingsSignOutBtn').click();
-    await iphone.page.locator('#gaccSignOutConfirmBtn').click();
-    await waitFor(() => gateVisible(iphone.page), 'iPhone: al cerrar sesión vuelve la pantalla de entrada');
-    await open(iphone.page);
-    assert.equal(await gateVisible(iphone.page), true, 'iPhone: después de cerrar sesión, al volver a abrir se pide entrar desde el principio');
-    await waitFor(() => iphone.page.locator('#gaccSignInBtn').isEnabled(), 'iPhone: el botón de Google debe activarse');
-    await iphone.page.evaluate(() => { window.__fakeNextUser = { uid: 'uid-otra', email: 'otra@example.com', name: 'Otra' }; });
-    await iphone.page.locator('#gaccSignInBtn').click();
-    await iphone.page.locator('#gaccClearOtherBtn').waitFor({ state: 'visible' });
-    await iphone.page.getByRole('button', { name: 'Volver a entrar con la otra cuenta' }).click();
-    await waitFor(() => gateVisible(iphone.page), 'iPhone: si no se borran, vuelve a pedir entrar');
-    assert.equal(db.get('users/uid-otra'), null, 'los guiones de una cuenta no se suben a otra');
-    console.log('PASS Cerrar sesión y otra cuenta: no mezcla guiones');
+    // 7) Cambiar de cuenta en el mismo dispositivo no borra ni mezcla nada, y al volver está todo.
+    for (const d of [iphone, android, pc]) {
+      const page = d.page, tag = 'cambio-' + d.label.replace(/\W+/g, '').toLowerCase();
+      const signOut = async () => {
+        await page.evaluate(() => document.getElementById('guioneroSettingsBtn').click());
+        await page.locator('#guioneroSettingsSignOutBtn').click();
+        await page.locator('#gaccSignOutConfirmBtn').click();
+        await waitFor(() => gateVisible(page), d.label + ': al cerrar sesión vuelve la pantalla de entrada');
+        await open(page);
+        assert.equal(await gateVisible(page), true, d.label + ': después de cerrar sesión, al volver a abrir se pide entrar');
+      };
+      const enter = async user => {
+        await waitFor(() => page.locator('#gaccSignInBtn').isEnabled(), d.label + ': el botón de Google debe activarse');
+        await page.evaluate(u => { window.__fakeNextUser = u; }, user);
+        await page.locator('#gaccSignInBtn').click();
+        await waitFor(() => page.evaluate(uid => window.GuioneroAccount?.user?.()?.uid === uid && window.GuioneroAccount.state() === 'synced', user.uid).catch(() => false), d.label + ': entra con ' + user.email, 20000);
+        await page.evaluate(() => window.GuioneroProjectLibraryAPI.ready());
+      };
+      const enma = { uid: 'uid-enma', email: 'enma@example.com', name: 'Enma' }, otra = { uid: 'uid-otra', email: 'otra@example.com', name: 'Otra' };
+      const texts = () => page.evaluate(() => { const api = window.GuioneroProjectLibraryAPI; return Object.fromEntries(api.projectIds().map(id => [id, api.storedProject(id).title])); });
+
+      await addScript(page, tag, 'Guion de ' + d.label);
+      await open(page);
+      await waitFor(() => index()[tag]?.hash, d.label + ': el guion nuevo se sube a la cuenta', 15000);
+      // Uno que nunca llegó a la nube: solo existe en este dispositivo.
+      await page.evaluate(() => localStorage.setItem('guionero_gdrive_settings_v1', JSON.stringify({ enabled: true, email: 'enma@example.com' })));
+      await signOut();
+      await addScript(page, tag + '-sin-subir', 'Sin subir');
+      const before = await texts();
+      const cloud = JSON.stringify(db.get('users/uid-enma'));
+
+      await enter(otra);
+      const seen = await texts();
+      for (const id of Object.keys(before)) assert.ok(!(id in seen), d.label + ': la otra cuenta no ve los guiones de la primera');
+      assert.equal(JSON.stringify(db.get('users/uid-enma')), cloud, d.label + ': la nube de la primera cuenta no se toca');
+      for (const id of Object.keys(before)) assert.ok(!db.get('users/uid-otra/index/' + id), d.label + ': los guiones de una cuenta no se suben a otra');
+      assert.ok(!(await page.evaluate(() => JSON.parse(localStorage.getItem('guionero_gdrive_settings_v1') || '{}').enabled)), d.label + ': la otra cuenta no hereda el Drive de la primera');
+      await page.fill('#mainTitle', 'De la otra ' + tag);
+      await waitFor(() => Object.values(db.get('users/uid-otra/index') || {}).some(e => e.title === 'De la otra ' + tag), d.label + ': la otra cuenta guarda lo suyo', 15000);
+
+      for (const id of Object.keys(before)) assert.ok(!db.get('users/uid-otra/index/' + id), d.label + ': la otra cuenta solo guarda sus propios guiones');
+
+      await signOut();
+      await enter(enma);
+      await waitFor(async () => { const now = await texts(); return Object.keys(before).every(id => now[id] === before[id]); }, d.label + ': al volver a la primera cuenta están todos sus guiones', 15000);
+      await waitFor(() => index()[tag + '-sin-subir']?.hash, d.label + ': y el que faltaba por subir llega a la nube', 15000);
+      assert.ok(!Object.values(await texts()).some(t => t.startsWith('De la otra')), d.label + ': sin guiones de la otra cuenta');
+      assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('guionero_gdrive_settings_v1') || '{}').enabled), true, d.label + ': recupera su Drive');
+
+      // Aunque el dispositivo pierda su copia (la borró una versión anterior o el navegador), se baja otra vez de la nube.
+      await page.evaluate(async () => { const api = window.GuioneroProjectLibraryAPI; for (const id of api.projectIds()) await api.removeProject(id); });
+      assert.equal((await local(page)).length, 1, d.label + ': solo queda el que está abierto');
+      await open(page);
+      await waitFor(async () => { const now = await texts(); return Object.keys(before).every(id => now[id] === before[id]); }, d.label + ': los guiones que faltan se bajan de la nube', 15000);
+      console.log('PASS ' + d.label + ': cambiar de cuenta y volver conserva todos los guiones');
+    }
+
+    // 8) Si el dispositivo no puede guardar aparte los guiones, no se cambia de cuenta y no se toca nada.
+    for (const d of [iphone, android]) {
+      const page = d.page, titles = () => page.evaluate(() => { const api = window.GuioneroProjectLibraryAPI; return api.projectIds().map(id => api.storedProject(id).title).sort(); });
+      await page.evaluate(() => document.getElementById('guioneroSettingsBtn').click());
+      await page.locator('#guioneroSettingsSignOutBtn').click();
+      await page.locator('#gaccSignOutConfirmBtn').click();
+      await waitFor(() => gateVisible(page), d.label + ': sesión cerrada');
+      const before = await titles(), cloud = JSON.stringify(db.root);
+      await page.evaluate(() => {
+        const put = IDBObjectStore.prototype.put; let left = 1; // Guarda uno y falla en el segundo: a mitad del cambio.
+        IDBObjectStore.prototype.put = function (value) { if (String(value?.id).includes('guardado|') && left-- <= 0) throw new DOMException('Sin espacio', 'QuotaExceededError'); return put.call(this, value); };
+        window.__fakeNextUser = { uid: 'uid-tercera', email: 'tercera@example.com', name: 'Tercera' };
+      });
+      await waitFor(() => page.locator('#gaccSignInBtn').isEnabled(), d.label + ': el botón de Google debe activarse');
+      await page.locator('#gaccSignInBtn').click();
+      const dialog = page.locator('.gacc-dialog');
+      await dialog.waitFor({ state: 'visible' });
+      assert.match(await dialog.textContent(), /no los borra/, d.label + ': explica que los guiones siguen ahí');
+      await dialog.getByRole('button', { name: 'Entendido' }).click();
+      await waitFor(() => gateVisible(page), d.label + ': vuelve a la pantalla de entrada');
+      await open(page);
+      assert.deepEqual(await titles(), before, d.label + ': los guiones siguen todos en el dispositivo');
+      assert.equal(JSON.stringify(db.root), cloud, d.label + ': la nube no se toca');
+      await signIn(d);
+      assert.deepEqual(await titles(), before, d.label + ': y al volver a la cuenta están todos');
+      console.log('PASS ' + d.label + ': sin espacio para cambiar de cuenta, no se pierde nada');
+    }
   } finally {
     for (const d of devicesOpen) await d.browser.close().catch(() => {});
     server.close();

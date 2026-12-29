@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## Cambiar de cuenta ya no quita guiones — 2026-12-29
+
+- **Error grave corregido:** al entrar con otra cuenta en el mismo dispositivo y volver a la primera, la lista salía vacía. Los guiones seguían en la nube, pero Guionero creía que ya los tenía y no los bajaba. Ahora, si falta la copia de un guion en el dispositivo, se baja siempre. Quien los vio desaparecer los recupera al abrir Guionero con su cuenta.
+- **Cada cuenta con lo suyo.** Al cambiar de cuenta ya no se pregunta si borrar: los guiones de la anterior se guardan aparte en el dispositivo, incluido lo que no se había subido, y vuelven al entrar con ella. No se mezclan ni se suben a la otra.
+- El cambio se hace en una sola operación: si el dispositivo no tiene espacio, no se cambia de cuenta y los guiones quedan como estaban.
+- Google Drive va con cada cuenta: la conexión de una no pasa a la otra.
+- Un guion que solo tiene notas en Node o comentarios ya no se toma por un guion vacío.
+
 ## Guion de YouTube, primera frase, guiones largos y menú Exportar — 2026-12-29
 
 - **Guion de YouTube.** Cada quien elige: en la hoja en blanco, al crear un guion o en **Proyecto** (YouTube / Clásico). Los guiones de antes siguen como estaban y se puede cambiar sin perder texto.

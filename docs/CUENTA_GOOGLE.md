@@ -45,7 +45,8 @@ Si tu app de Google Cloud está **en prueba**, solo pueden entrar los correos de
 - Al eliminar un proyecto de la lista se borra de la cuenta y de todos tus dispositivos. No se puede deshacer. En la cuenta queda solo una marca con la fecha, para que un dispositivo que estaba apagado no lo vuelva a subir. Si en otro dispositivo se siguió escribiendo en él después de borrarlo, se conserva.
 - Las imágenes y las capas de Paint se guardan una sola vez por contenido; el historial de deshacer de Paint se queda en cada dispositivo.
 - Se entra una sola vez por dispositivo: la sesión sigue abierta aunque cierres el navegador. Se pierde si borras los datos del sitio o si el navegador está configurado para borrarlos al cerrar.
-- **Configuración → Cuenta → Cerrar sesión** (o el botón **Cuenta** de arriba) cierra la sesión en ese dispositivo. Si después entra otra cuenta, Guionero no mezcla los guiones: pregunta si quieres borrar los del dispositivo o volver a entrar con la otra cuenta.
+- **Configuración → Cuenta → Cerrar sesión** (o el botón **Cuenta** de arriba) cierra la sesión en ese dispositivo. Cada cuenta tiene sus propios guiones: si después entra otra, los de la primera se guardan aparte en el dispositivo (también lo que no llegó a subirse) y vuelven al entrar de nuevo con ella. Cambiar de cuenta nunca borra ni mezcla guiones, y cada cuenta usa su propia conexión de Google Drive.
+- Si a un dispositivo le falta la copia de un guion que está en la cuenta, se baja otra vez.
 - Google Drive sigue disponible como copia aparte en tu Drive.
 - En otras direcciones (un archivo abierto en tu equipo, pruebas automáticas) Guionero no pide cuenta. Se cambia con `signInHosts` en `guionero-config.js`.
 
