@@ -122,7 +122,7 @@
     // Otro guion, o cambios que llegaron de otro dispositivo: se empieza de nuevo para no pisarlos.
     window.addEventListener('guionero-project-activated', () => reset());
     window.GuioneroProjectLibraryAPI?.ready?.().then(() => { if (!undo.length) reset(); });
-    window.GuioneroScriptUndo = Object.freeze({ undo: doUndo, redo: doRedo, canUndo: () => undo.length > 0, canRedo: () => redo.length > 0 });
+    window.GuioneroScriptUndo = Object.freeze({ mark: () => { if (!busy() && script) { if (!now) now = capture(); else now.caret = caret() || now.caret; } }, undo: doUndo, redo: doRedo, canUndo: () => undo.length > 0, canRedo: () => redo.length > 0 });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, { once: true }); else install();
 })();

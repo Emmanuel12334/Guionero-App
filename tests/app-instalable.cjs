@@ -14,7 +14,7 @@ execFileSync(process.execPath, [path.join(root, 'scripts/crear-sw.js'), '--compr
 
 // Copia de la app que hace de «servidor publicado»: se pueden publicar versiones nuevas en ella.
 const site = fs.mkdtempSync(path.join(os.tmpdir(), 'guionero-app-'));
-const reset = () => { for (const f of fs.readdirSync(root)) if (/^(guionero-.*|index\.html|otra-pestana\.html|manifest\.webmanifest|CHANGELOG\.md|sw\.js|iconos|scripts)$/.test(f)) fs.cpSync(path.join(root, f), path.join(site, f), { recursive: true }); };
+const reset = () => { for (const f of fs.readdirSync(root)) if (/^(guionero-.*|index\.html|otra-pestana\.html|manifest\.webmanifest|CHANGELOG\.md|sw\.js|iconos|ortografia|scripts)$/.test(f)) fs.cpSync(path.join(root, f), path.join(site, f), { recursive: true }); };
 const publish = (name, { half = false } = {}) => {
   fs.writeFileSync(path.join(site, 'index.html'), fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace('<title>', '<meta name="prueba-version" content="' + name + '"><title>'));
   execFileSync(process.execPath, [path.join(site, 'scripts/crear-sw.js')]);
@@ -138,6 +138,7 @@ async function run() {
       await open(page);
       assert.match(await text(page), /INT\. CUARTO - NOCHE/, d.label + ': sin internet se ve el guion');
       await noJumps('sin internet');
+      await waitFor(() => page.evaluate(() => window.GuioneroOrtografia.active()), d.label + ': el corrector funciona sin internet');
       await page.keyboard.press('Escape');
       await type(page, ' SIN SEÑAL');
       await page.evaluate(() => window.GuioneroSaveProject());

@@ -69,6 +69,8 @@ jobs:
           node --check guionero-undo.js
           node --check guionero-panel.js
           node --check guionero-app.js
+          node --check guionero-ortografia.js
+          node --check tests/ortografia.cjs
           node --check sw.js
           node --check tests/app-instalable.cjs
           node --check tests/guion-clasico.cjs
@@ -95,6 +97,10 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/guion-clasico.cjs
+      - name: Run spelling tests (whole script, Spanish and English, fix, ignore; desktop, Android, iPhone)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: node tests/ortografia.cjs
       - name: Run installable app tests (loading screen, offline, updates; desktop, Android, iPhone)
         if: ${{ !cancelled() }}
         timeout-minutes: 5

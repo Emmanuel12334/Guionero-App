@@ -706,12 +706,25 @@
       else if (syncState === 'offline' || syncState === 'checking') { setSyncState('saving'); exclusive(pushActive); }
     });
     merge();
+    unsubWords = backend.onValue(base() + '/words', val => { cloudWords = val || {}; pushWords(); }, () => {});
     unsubIndex = backend.onValue(base() + '/index', val => {
       indexMap = val || {};
       exclusive(() => handleIndex());
     }, err => reportError(err));
   }
+  /* Palabras omitidas del corrector (guionero-ortografia.js): users/{uid}/words/{palabra} = fecha, negativa si se volvió a marcar. */
+  let unsubWords = null, cloudWords = {};
+  function pushWords() {
+    const missing = window.GuioneroOrtografia?.mergeWords?.(cloudWords) || {}, patch = {};
+    for (const [w, at] of Object.entries(missing)) if (!/[.#$/[\]]/.test(w)) patch['words/' + w] = at;
+    if (!Object.keys(patch).length || !currentUser || !backend) return;
+    cloudWords = { ...cloudWords, ...missing };
+    Promise.resolve(backend.update(base(), patch)).catch(() => {}); // Siguen guardadas aquí: se reintenta al volver a entrar.
+  }
+  window.addEventListener('guionero-words-changed', () => { if (currentUser) pushWords(); });
   function stopSync() {
+    try { unsubWords?.(); } catch (_) {}
+    unsubWords = null; cloudWords = {};
     try { unsubIndex?.(); } catch (_) {}
     try { unsubConnected?.(); } catch (_) {}
     unsubIndex = unsubConnected = null;
@@ -719,8 +732,8 @@
     clearTimeout(pushIdleTimer); clearTimeout(pushMaxTimer); clearTimeout(offlineTimer); pushIdleTimer = pushMaxTimer = null;
   }
 
-  /* Google Drive es de cada cuenta: al cambiar, la conexión de una no pasa a la otra. */
-  const DRIVE_KEYS = ['guionero_gdrive_settings_v1', 'guionero_gdrive_links_v1'], DRIVE_TOKEN_KEY = 'guionero_gdrive_token_v1';
+  /* Google Drive y las palabras omitidas son de cada cuenta: al cambiar, lo de una no pasa a la otra. */
+  const DRIVE_KEYS = ['guionero_gdrive_settings_v1', 'guionero_gdrive_links_v1', 'guionero_palabras_omitidas_v1'], DRIVE_TOKEN_KEY = 'guionero_gdrive_token_v1';
   const DRIVE_SHELF_KEY = 'guionero_account_drive_v1';
   function parkDrive(uid) {
     const kept = {};
