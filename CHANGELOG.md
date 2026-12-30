@@ -1,11 +1,19 @@
 # Registro de cambios
 
+## Buscar y reemplazar, versiones anteriores y un solo botón para abrir — 2026-12-30
+
+- **Buscar y reemplazar** en **Herramientas**, o con Ctrl+F y Ctrl+H. No distingue mayúsculas ni tildes, y al cambiar respeta cómo estaba escrito: MARTA → LUCÍA, Marta → Lucía. «Cambiar todo» se deshace de una vez. En **Personajes**, cada nombre abierto tiene **Cambiar nombre**.
+- **Versiones anteriores** en **Herramientas**. Se guarda sola una copia del texto cada 10 minutos mientras se escribe, al salir, antes de un «Cambiar todo» y si se borra mucho de golpe. Se lee antes de volver a ella, y volver también se deshace. Quedan en el dispositivo, sin imágenes ni dibujos.
+- **Duración y teleprompter:** lo que se habla de corrido ya no deja de contar porque otra parte del guion tenga personajes. Si hay texto suelto justo antes de un diálogo, un botón junto a la duración ofrece contarlo.
+- «Buscar archivo» e «Importar proyecto» hacían lo mismo: ahora hay un solo botón, **Abrir archivo**.
+- Archivos nuevos: `guionero-buscar.js` y `guionero-versiones.js`. Los prueba `tests/buscar-versiones.cjs`.
+
 ## Escribir seguido ya saca un guion con formato, y Fountain — 2026-12-30
 
 - **Se reconoce lo que se escribe.** Al pulsar Enter, «INT. COCINA - DÍA» pasa a escena; «MARTA», en mayúsculas, o un personaje que ya existe, a personaje; «CORTE A:» a transición, y «(asustada)» debajo de un nombre a parentética. Antes quedaban como acción, y a los nombres se les ponía punto. Un tipo elegido a mano no se cambia.
 - **Primera frase:** deja de verse como encabezado mientras se escribe, sin esperar al Enter.
 - **Error corregido:** en la computadora, cambiar el tipo de una línea con Tab borraba su texto, y las letras escritas con el selector abierto se perdían.
-- **Fountain:** en Exportar, para abrir el guion en Final Draft y otros programas. **Importar proyecto** abre también guiones `.fountain` y `.txt` como proyecto nuevo (`guionero-fountain.js`).
+- **Fountain:** en Exportar, para abrir el guion en Final Draft y otros programas. **Abrir archivo** abre también guiones `.fountain` y `.txt` como proyecto nuevo (`guionero-fountain.js`).
 - Un guion nuevo se llama «Mi guion», y Node muestra los tipos de línea en español.
 
 ## Personajes: en qué páginas sale cada uno — 2026-12-30

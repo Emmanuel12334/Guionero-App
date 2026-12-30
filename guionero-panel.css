@@ -51,7 +51,7 @@
 [data-script-type="TRANSITION"],[data-pick="TRANSITION"]{--gi:var(--gi-transition)}
 [data-gp-tab="proyecto"]{--gi:var(--gi-project)}[data-gp-tab="escenas"]{--gi:var(--gi-scenes)}[data-gp-tab="personajes"]{--gi:var(--gi-people)}
 [data-gp-tab="herramientas"]{--gi:var(--gi-tools)}[data-gp-tab="cuenta"]{--gi:var(--gi-account)}
-#newScriptBtn{--gi:var(--gi-new)}.guionero-project-trigger{--gi:var(--gi-library)}#savedScriptsBrowseBtn{--gi:var(--gi-browse)}#projectImportBtn{--gi:var(--gi-import)}
+#newScriptBtn{--gi:var(--gi-new)}.guionero-project-trigger{--gi:var(--gi-library)}#projectImportBtn{--gi:var(--gi-browse)}#guioneroBuscarBtn{--gi:var(--gi-search)}#guioneroVersionesBtn{--gi:var(--gi-library)}
 #projectSaveBtn{--gi:var(--gi-save)}#projectSaveAsBtn{--gi:var(--gi-export)}#googleDriveBtn{--gi:var(--gi-cloud)}
 #guioneroStructureBtn{--gi:var(--gi-structure)}#guioneroTeleprompterBtn{--gi:var(--gi-prompter)}#guioneroEditListBtn{--gi:var(--gi-checklist)}#editorCopyBtn{--gi:var(--gi-share)}
 #gpAccountBtn,#guioneroAccountBtn{--gi:var(--gi-account)}#guioneroSettingsBtn{--gi:var(--gi-settings)}
@@ -239,3 +239,47 @@ html body .top-actions .export-menu button:is(:hover,:focus-visible){background:
 #guioneroOmittedWords .setting-hint{margin:0;font-size:11px;color:var(--muted)}
 .guionero-mobile-device #guioneroOmittedWords button,.guionero-mobile-device #guioneroOmittedWords summary{min-height:44px}
 @media print{#guioneroSpellPopup{display:none}}
+
+/* Cambiar el nombre de un personaje, dentro de su lista. */
+#sidebar .nav-rename{min-height:38px;padding:6px 8px;border:0;background:transparent;color:var(--accent);font-size:12.5px;font-weight:650;text-align:left}
+#sidebar .nav-rename:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+body.guionero-mobile-device #sidebar .nav-rename{min-height:44px;font-size:14px}
+
+/* Buscar y reemplazar (guionero-buscar.js). */
+.gb-bar{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:9px 16px;border-bottom:1px solid var(--line);background:var(--panel);color:var(--ink);box-sizing:border-box}
+.gb-bar[hidden]{display:none}
+.gb-row{display:flex;align-items:center;gap:6px;flex:1 1 330px;min-width:0}
+.gb-bar input[type="text"]{flex:1 1 120px;min-width:0;height:36px;padding:0 11px;border:1px solid var(--line);border-radius:9px;background:var(--app);color:var(--ink);font-size:14px;box-sizing:border-box}
+.gb-bar input[type="text"]:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.gb-bar button{flex:0 0 auto;min-width:36px;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);font-size:13px;font-weight:600}
+.gb-bar button:hover{background:var(--hover)}.gb-bar button:disabled{opacity:.45}
+.gb-bar #gbAll{border-color:var(--accent);color:var(--accent)}
+#gbCount{flex:0 1 auto;color:var(--muted);font-size:12px}
+.gb-whole{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12.5px}
+body.guionero-mobile-device .gb-bar{padding:8px 10px;gap:6px 10px}
+body.guionero-mobile-device .gb-bar input[type="text"]{height:44px;font-size:16px}
+body.guionero-mobile-device .gb-bar button{min-width:44px;height:44px}
+body.guionero-mobile-device .gb-whole{min-height:32px}
+body:has(.gb-bar:not([hidden])) #guioneroMobileScriptToolbar{display:none!important} /* Buscando no se eligen tipos: deja sitio al guion. */
+::highlight(guionero-buscar){background:rgba(255,214,79,.42)}
+::highlight(guionero-buscar-actual){background:#ff9d2e;color:#1b1204}
+
+/* Versiones anteriores (guionero-versiones.js). */
+.gv-overlay{position:fixed;inset:0;z-index:1000001;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(4,8,18,.58);box-sizing:border-box}
+.gv-dialog{display:flex;flex-direction:column;width:min(100%,560px);max-height:calc(100dvh - 32px);border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);box-shadow:0 24px 70px rgba(0,0,0,.3);overflow:hidden}
+.gv-dialog header{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 12px 18px;border-bottom:1px solid var(--line)}
+.gv-dialog h2{margin:0;font-size:17px}
+.gv-x{width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:var(--ink);font-size:22px}
+.gv-body{display:flex;flex-direction:column;gap:8px;min-height:0;padding:14px 18px 18px;overflow:auto}
+.gv-hint{margin:0 0 4px;color:var(--muted);font-size:13px;line-height:1.45}
+.gv-row{display:flex;flex-direction:column;flex:0 0 auto;gap:2px;width:100%;min-height:52px;padding:9px 13px;border:1px solid var(--line);border-radius:10px;background:var(--app);color:var(--ink);font-size:14px;text-align:left}
+.gv-row:hover{border-color:var(--accent)}.gv-row small{color:var(--muted);font-size:12px}
+.gv-dialog button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.gv-page{flex:1 1 auto;min-height:160px;max-height:56dvh;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--app);font:13px/1.45 "Courier New",Courier,monospace;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.gv-page p{min-height:1em;margin:0 0 9px}
+.gv-page [data-t="SCENE"],.gv-page [data-t="CHARACTER"],.gv-page [data-t="TRANSITION"]{font-weight:700;text-transform:uppercase}
+.gv-page [data-t="CHARACTER"]{margin:0 0 0 34%}.gv-page [data-t="PARENTHETICAL"]{margin:0 0 0 24%}.gv-page [data-t="DIALOGUE"]{margin:0 12% 9px 14%}.gv-page [data-t="TRANSITION"]{text-align:right}
+.gv-actions{display:flex;justify-content:space-between;gap:10px}
+.gv-actions button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font-size:14px;font-weight:600}
+.gv-actions .gv-use{border-color:var(--accent);background:var(--accent);color:#fff}
+@media print{.gb-bar,.gv-overlay{display:none!important}}

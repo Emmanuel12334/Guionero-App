@@ -12,9 +12,10 @@
  *    PARENTÉTICA pasa a mayúscula. Solo esa letra y solo al escribirla: lo pegado, lo que
  *    ya estaba escrito y los demás tipos de línea no se tocan.
  * 5. Duración estimada: cuenta las palabras habladas (diálogos) y calcula cuánto
- *    dura el video a un ritmo de YouTube. Si el guion no tiene ningún diálogo, cuenta el texto
- *    corrido (las acciones): es lo que escribe quien no eligió tipos de línea. Las indicaciones
- *    con nombre («B-ROLL: …») o entre corchetes no se cuentan.
+ *    dura el video a un ritmo de YouTube. También cuenta el texto corrido (las acciones) de las
+ *    partes donde nadie tiene diálogo y que no son una escena de cine: es lo que escribe quien no
+ *    eligió tipos de línea (ver spokenBlocks). Las indicaciones con nombre («B-ROLL: …») o entre
+ *    corchetes no se cuentan. El teleprompter usa la misma regla.
  *
  * Las funciones de texto funcionan también en Node (module.exports) para probarlas
  * sin navegador. La parte del navegador se engancha al editor #script sin cambiar
@@ -82,16 +83,49 @@
   // Indicaciones de producción escritas como acción: no se dicen.
   const NOTE = /^\s*(?:B[ -]?ROLL|TOMAS? DE APOYO|TEXTO(?: EN PANTALLA)?|ON[ -]SCREEN TEXT|R[ÓO]TULO|GR[ÁA]FICO|M[ÚU]SICA|MUSIC|SONIDO|SFX|EFECTO|VISUAL(?:ES)?|EDICI[ÓO]N|CORTE|ZOOM)\s*:/iu;
 
+  const BRACKETS = /^\s*(?:\[.*\]|\(.*\))\s*$/s;
+  const FILM = /^\s*(?:INT|EXT)\b|\s[-–—]\s*\p{L}+(?:\s+\p{L}+)?\s*$/iu; // «INT. CASA», «COCINA - DÍA»
+  const VIDEO_PART = /^\s*(?:GANCHO|HOOK|INTRO|DESARROLLO|PASO|PARTE|PUNTO|TEMA|TRUCO|CONSEJO|CIERRE|CONCLUSI[ÓO]N|DESPEDIDA|OUTRO|CTA|LLAMADA)/iu;
+  const MIN_LOOSE = 8, MIN_OFFER = 15;
+  const isLoose = b => b.type === 'ACTION' && !NOTE.test(b.text || '') && !BRACKETS.test(b.text || '') && spokenWords(b.text) > 0;
+
+  /* Las partes del guion, separadas por escenas: de dónde a dónde, su encabezado y si alguien tiene diálogo. */
+  function parts(blocks) {
+    const out = [{ from: 0, to: 0, heading: null, voices: false }];
+    (blocks || []).forEach((b, i) => {
+      if (b?.type === 'SCENE' && String(b.text || '').trim()) out.push({ from: i, to: i, heading: b.text, voices: false });
+      const part = out[out.length - 1]; part.to = i + 1;
+      if (b && /^(?:DIALOGUE|CHARACTER)$/.test(b.type) && String(b.text || '').trim()) part.voices = true;
+    });
+    return out;
+  }
+  /* Lo que se dice: los diálogos y, en las partes que no son de cine y donde nadie tiene diálogo, el texto corrido. */
+  function spokenBlocks(blocks) {
+    const list = blocks || [], all = parts(list), voices = all.some(p => p.voices || p.heading && /^\s*(?:INT|EXT)\b/i.test(p.heading)), out = list.slice();
+    for (const p of all) {
+      if (p.voices || p.heading && FILM.test(p.heading) && voices) continue;
+      if (voices && p.heading && !VIDEO_PART.test(p.heading)) continue;
+      const mine = []; for (let i = p.from; i < p.to; i++) if (list[i] && isLoose(list[i])) mine.push(i);
+      if (voices && !p.heading && mine.reduce((n, i) => n + spokenWords(list[i].text), 0) < MIN_LOOSE) continue;
+      for (const i of mine) out[i] = { ...list[i], type: 'DIALOGUE', loose: true };
+    }
+    return out;
+  }
+  /* Texto corrido antes del primer diálogo de una parte que no es de cine: puede ser lo que se dice o acción. No se
+     adivina: se ofrece pasarlo a diálogo. Devuelve sus posiciones. */
+  function looseBeforeDialogue(blocks) {
+    const list = blocks || [], found = [];
+    for (const p of parts(list)) {
+      if (!p.voices || p.heading && !VIDEO_PART.test(p.heading)) continue;
+      for (let i = p.from; i < p.to && !/^(?:DIALOGUE|CHARACTER)$/.test(list[i]?.type); i++) if (list[i] && isLoose(list[i])) found.push(i);
+    }
+    return found.reduce((n, i) => n + spokenWords(list[i].text), 0) >= MIN_OFFER ? found : [];
+  }
+
   // blocks: [{type, text}] → {words, seconds, label}
   function estimateDuration(blocks, wpm = WORDS_PER_MINUTE) {
-    let words = 0, loose = 0, voices = false; // voices: guion con personajes o con escenas de cine (INT./EXT.)
-    for (const b of blocks || []) {
-      if (!b) continue;
-      if (b.type === 'DIALOGUE') words += spokenWords(b.text);
-      else if (b.type === 'CHARACTER' && String(b.text || '').trim() || b.type === 'SCENE' && /^\s*(?:INT|EXT)\b/i.test(b.text || '')) voices = true;
-      else if (b.type === 'ACTION' && !NOTE.test(b.text || '')) loose += spokenWords(b.text);
-    }
-    if (!words && !voices) words = loose;
+    let words = 0;
+    for (const b of spokenBlocks(blocks)) if (b?.type === 'DIALOGUE') words += spokenWords(b.text);
     const seconds = words ? Math.max(1, Math.round(words * 60 / wpm)) : 0;
     return { words, seconds, label: formatDuration(seconds) };
   }
@@ -163,7 +197,7 @@
     return unique.slice(0, MAX_SUGGESTIONS);
   }
 
-  const api = { needsPeriod, withPeriod, spokenWords, estimateDuration, formatDuration, characterSuggestions, sceneSuggestions, fold, WORDS_PER_MINUTE };
+  const api = { needsPeriod, withPeriod, spokenWords, spokenBlocks, looseBeforeDialogue, estimateDuration, formatDuration, characterSuggestions, sceneSuggestions, fold, WORDS_PER_MINUTE };
 
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (!root || typeof root.document === 'undefined') return;
@@ -538,7 +572,15 @@
     bar.id = 'scriptDuration';
     bar.className = 'script-duration';
     bar.setAttribute('role', 'status');
-    bar.innerHTML = '<span class="script-duration-icon" aria-hidden="true">⏱</span><span class="script-duration-text"></span>';
+    bar.innerHTML = '<span class="script-duration-icon" aria-hidden="true">⏱</span><span class="script-duration-text"></span><button type="button" class="script-duration-loose" hidden></button>';
+    const offer = bar.querySelector('.script-duration-loose');
+    offer.title = 'Lo que escribiste antes del primer diálogo pasa a Diálogo: cuenta en la duración y sale en el teleprompter. Ctrl+Z lo deshace.';
+    offer.addEventListener('click', () => {
+      const all = lines(), blocks = all.map(el => ({ type: el.dataset.type, text: lineText(el) })), list = looseBeforeDialogue(blocks);
+      root.GuioneroScriptUndo?.mark();
+      list.forEach(i => root.GuioneroSetScriptLineMeta(all[i], 'DIALOGUE'));
+      if (list.length) notifyEdit();
+    });
     const paper = doc.getElementById('paper');
     if (paper && paper.parentNode) paper.parentNode.insertBefore(bar, paper);
     const side = doc.createElement('span');
@@ -552,6 +594,9 @@
       const words = d.words === 1 ? '1 palabra hablada' : d.words + ' palabras habladas';
       bar.querySelector('.script-duration-text').textContent = 'Duración estimada: ' + d.label + ' · ' + words;
       bar.title = 'Calculada con las palabras que se dicen, a unas ' + WORDS_PER_MINUTE + ' palabras por minuto. No cuenta lo que va entre corchetes o paréntesis.';
+      const loose = looseBeforeDialogue(blocks).reduce((n, i) => n + spokenWords(blocks[i].text), 0);
+      offer.hidden = !loose;
+      if (loose) offer.textContent = '¿El texto suelto también se dice? Contarlo (' + loose + ' palabras)';
       bar.dataset.seconds = String(d.seconds);
       bar.dataset.words = String(d.words);
       side.textContent = '⏱ ' + d.label;
@@ -568,10 +613,12 @@
       style.id = 'guioneroWritingAidsStyle';
       style.textContent = [
         '.script-duration{display:flex;align-items:center;justify-content:flex-end;gap:6px;max-width:880px;margin:0 auto 8px;padding:0 4px;color:var(--muted);font:700 11px/1.3 system-ui,sans-serif;box-sizing:border-box}',
-        '.script-duration-icon{font-size:12px}',
+        '.script-duration{flex-wrap:wrap}.script-duration-icon{font-size:12px}',
+        '.script-duration-loose{order:3;flex:0 0 auto;min-height:32px;margin-left:auto;padding:4px 10px;border:1px solid var(--accent);border-radius:16px;background:var(--accent-soft);color:var(--accent);font:inherit}.script-duration-loose[hidden]{display:none}',
         '.writing-aid-suggestion{display:flex!important;align-items:center;justify-content:space-between;gap:10px;min-height:40px!important;font-weight:700}',
         '.writing-aid-hint{color:var(--muted);font-weight:500;font-size:11px;white-space:nowrap}',
         '@media(max-width:650px){.script-duration{font-size:10px;margin-bottom:6px}.writing-aid-suggestion{min-height:44px!important;font-size:14px}}',
+        'body.guionero-mobile-device .script-duration-loose{min-height:44px}',
         '@media print{.script-duration,.writing-aid-suggestions{display:none!important}}'
       ].join('\n');
       doc.head.appendChild(style);

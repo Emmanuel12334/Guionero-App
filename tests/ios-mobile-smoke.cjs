@@ -122,7 +122,7 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.locator('#projectManagementDock').evaluate(el => el.closest('#sidebar')?.id), 'sidebar');
     assert.equal(await page.locator('#projectManagementDock').evaluate(el => !!el.closest('#paneScript')), false);
     assert.equal(await page.locator('#androidProjectManagementToggle').count(), 0, 'Old accordion must not be recreated');
-    for (const [section, id] of [['proyecto','#newScriptBtn'],['proyecto','#savedScriptsBrowseBtn'],['proyecto','#savedScriptSelect'],['proyecto','#projectImportBtn'],['proyecto','#projectSaveBtn'],['proyecto','#projectSaveAsBtn'],['herramientas','#guioneroStructureBtn'],['cuenta','#guioneroSettingsBtn'],['proyecto','#sidebarTitle']]) {
+    for (const [section, id] of [['proyecto','#newScriptBtn'],['proyecto','#savedScriptSelect'],['proyecto','#projectImportBtn'],['proyecto','#projectSaveBtn'],['proyecto','#projectSaveAsBtn'],['herramientas','#guioneroStructureBtn'],['cuenta','#guioneroSettingsBtn'],['proyecto','#sidebarTitle']]) {
       await page.locator('[data-gp-tab="' + section + '"]').tap();
       assert.ok(await page.locator(id).isVisible(), id + ' must be accessible from the iPhone drawer');
     }
