@@ -142,15 +142,12 @@
   }
 
   // Indicaciones que no se dicen: «B-ROLL: …», [zoom], (música).
-  const NOTE = /^(?:B[ -]?ROLL|TOMAS? DE APOYO|TEXTO(?: EN PANTALLA)?|ON[ -]SCREEN TEXT|R[ÓO]TULO|GR[ÁA]FICO|M[ÚU]SICA|MUSIC|SONIDO|SFX|EFECTO|VISUAL(?:ES)?|EDICI[ÓO]N|CORTE|ZOOM)\s*:|^\[.*\]$|^\(.*\)$/i;
 
   /* Lo que se lee en el teleprompter: diálogos, con el nombre cuando cambia quien habla. */
   function teleprompterFromBlocks(blocks) {
-    let list = Array.isArray(blocks) ? blocks : [];
-    // Sin ningún diálogo, personaje ni escena de cine (INT./EXT.), lo escrito de corrido es lo que se va a decir.
-    if (!list.some(b => b && clean(b.text) && (/^(DIALOGUE|CHARACTER)$/.test(normType(b.type)) || normType(b.type) === 'SCENE' && /^(INT|EXT)\b/i.test(clean(b.text))))) {
-      list = list.map(b => b && normType(b.type) === 'ACTION' && !NOTE.test(clean(b.text)) ? { type: 'DIALOGUE', text: b.text } : b);
-    }
+    // Lo escrito de corrido donde nadie tiene diálogo también se dice: la misma regla que la duración.
+    const aids = typeof module === 'object' && module.exports ? require('./guionero-writing-aids.js') : self.GuioneroWritingAids;
+    const list = aids.spokenBlocks((Array.isArray(blocks) ? blocks : []).map(b => ({ type: normType(b && b.type), text: clean(b && b.text) })));
     const out = [];
     let speaker = '', lastShown = null;
     for (const block of list) {

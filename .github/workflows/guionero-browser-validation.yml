@@ -74,6 +74,9 @@ jobs:
           node --check sw.js
           node --check tests/app-instalable.cjs
           node --check tests/guion-clasico.cjs
+          node --check guionero-buscar.js
+          node --check guionero-versiones.js
+          node --check tests/buscar-versiones.cjs
           node --check guionero-print.js
           node --check guionero-brushes.js
           node --check tests/print-paper.cjs
@@ -97,6 +100,10 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: node tests/guion-clasico.cjs
+      - name: Run find and replace, previous versions and spoken time tests (desktop, Android, iPhone)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: node tests/buscar-versiones.cjs
       - name: Run spelling tests (whole script, Spanish and English, fix, ignore; desktop, Android, iPhone)
         if: ${{ !cancelled() }}
         timeout-minutes: 5

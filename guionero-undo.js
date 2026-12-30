@@ -93,6 +93,21 @@
     } finally { restoring = false; }
     now = capture(); now.caret = target.caret; lastKind = ''; kind = '';
   }
+  // Cambia todo el guion por estas líneas ({t, h, c}) en un solo paso de Ctrl+Z. Lo usan las versiones anteriores.
+  function apply(want) {
+    record();
+    if (busy() || !want?.length) return false;
+    undo.push(now); if (undo.length > LIMIT) undo.shift();
+    redo = []; restoring = true;
+    try {
+      restore({ lines: want.map(l => ({ t: l.t, h: l.h, c: l.c || '', p: '' })) });
+      const event = new InputEvent('input', { bubbles: true, inputType: 'insertReplacementText' });
+      event.__guioneroWritingAids = true;
+      script.dispatchEvent(event);
+    } finally { restoring = false; }
+    now = capture(); lastKind = ''; kind = '';
+    return true;
+  }
   const doUndo = () => step(undo, redo, 'historyUndo');
   const doRedo = () => step(redo, undo, 'historyRedo');
 
@@ -122,7 +137,7 @@
     // Otro guion, o cambios que llegaron de otro dispositivo: se empieza de nuevo para no pisarlos.
     window.addEventListener('guionero-project-activated', () => reset());
     window.GuioneroProjectLibraryAPI?.ready?.().then(() => { if (!undo.length) reset(); });
-    window.GuioneroScriptUndo = Object.freeze({ mark: () => { if (!busy() && script) { if (!now) now = capture(); else now.caret = caret() || now.caret; } }, undo: doUndo, redo: doRedo, canUndo: () => undo.length > 0, canRedo: () => redo.length > 0 });
+    window.GuioneroScriptUndo = Object.freeze({ mark: () => { if (!busy() && script) { if (!now) now = capture(); else now.caret = caret() || now.caret; } }, undo: doUndo, redo: doRedo, apply, canUndo: () => undo.length > 0, canRedo: () => redo.length > 0 });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, { once: true }); else install();
 })();

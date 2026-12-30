@@ -19,6 +19,8 @@ El comportamiento del almacenamiento puede variar con el navegador, el modo priv
 - `guionero-brushes.js`: pinceles artísticos de Paint.
 - `guionero-ortografia.js` y `ortografia/`: corrector en español e inglés. Los diccionarios se crean con `scripts/ortografia/crear.py`.
 - `guionero-panel.css` y `guionero-panel.js`: iconos y panel lateral por secciones.
+- `guionero-buscar.js`: buscar y reemplazar en el guion.
+- `guionero-versiones.js`: versiones anteriores del guion, guardadas en el dispositivo.
 - `guionero-undo.js`: deshacer y rehacer en el guion.
 - `guionero-google-drive.js`: guardado automático opcional en Google Drive.
 - `guionero-comments.js` y `guionero-comments.css`: comentarios en las líneas del guion.

@@ -75,7 +75,7 @@ try {
   await menuButton.tap();
   assert.ok(await sidebar.evaluate(el=>el.classList.contains('open')),'The hamburger button must open the sidebar drawer');
   // Cada cosa está en su sección del panel (2026-12-27).
-  for (const [section,id] of [['proyecto','#newScriptBtn'],['proyecto','#savedScriptsBrowseBtn'],['proyecto','#savedScriptSelect'],['proyecto','#projectImportBtn'],['proyecto','#projectSaveBtn'],['proyecto','#projectSaveAsBtn'],['herramientas','#guioneroStructureBtn'],['cuenta','#guioneroSettingsBtn'],['escenas','#sceneNav'],['personajes','#characterNav'],['proyecto','#sidebarTitle']]) {
+  for (const [section,id] of [['proyecto','#newScriptBtn'],['proyecto','#savedScriptSelect'],['proyecto','#projectImportBtn'],['proyecto','#projectSaveBtn'],['proyecto','#projectSaveAsBtn'],['herramientas','#guioneroStructureBtn'],['cuenta','#guioneroSettingsBtn'],['escenas','#sceneNav'],['personajes','#characterNav'],['proyecto','#sidebarTitle']]) {
     await page.locator('[data-gp-tab="'+section+'"]').tap();
     assert.ok(await page.locator(id).isVisible(), id+' must be accessible from the hamburger drawer');
   }
@@ -94,7 +94,7 @@ try {
   // Browse/open files uses the original native file picker.
   await menuButton.tap();
   const browsePickerPromise=page.waitForEvent('filechooser');
-  await page.locator('#savedScriptsBrowseBtn').tap();
+  await page.locator('#projectImportBtn').tap();
   const browsePicker=await browsePickerPromise;
   await browsePicker.setFiles([]);
   assert.equal(await sidebar.evaluate(el=>el.classList.contains('open')),false,'Browse files should close the drawer');

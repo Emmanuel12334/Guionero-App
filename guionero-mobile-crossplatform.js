@@ -106,7 +106,7 @@
     // que detiene el bubbling; por eso el cierre se delega en document en fase de captura.
     document.addEventListener('click', event => {
       const action = event.target.closest?.(
-        '#newScriptBtn,#savedScriptsBrowseBtn,#projectImportBtn,#projectSaveBtn,' +
+        '#newScriptBtn,#projectImportBtn,#projectSaveBtn,' +
         '#projectSaveAsBtn,#guioneroStructureBtn,#guioneroSettingsBtn,.nav-item:not([aria-expanded]),.nav-page'
       );
       if (action && mobileSidebar.contains(action)) closeDrawer();

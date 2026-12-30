@@ -59,10 +59,10 @@ async function boot(page, label) {
 
 // El panel tiene una tira de secciones a la izquierda y al lado la sección abierta, que baja entera.
 const SECTIONS = {
-  proyecto:['#sidebarTitle','#newScriptBtn','.guionero-project-trigger','#savedScriptsBrowseBtn','#projectImportBtn','#projectSaveBtn','#projectSaveAsBtn','#googleDriveBtn','#scriptSaveIndicator','#sidebarSaveFooter'],
+  proyecto:['#sidebarTitle','#newScriptBtn','.guionero-project-trigger','#projectImportBtn','#projectSaveBtn','#projectSaveAsBtn','#googleDriveBtn','#scriptSaveIndicator','#sidebarSaveFooter'],
   escenas:['#navSearch','#sceneNav .nav-item'],
   personajes:['#navSearch','#characterNav .nav-item'],
-  herramientas:['#guioneroStructureBtn','#editorCopyBtn'],
+  herramientas:['#guioneroBuscarBtn','#guioneroVersionesBtn','#guioneroStructureBtn','#editorCopyBtn'],
   cuenta:['#guioneroSettingsBtn']
 };
 function measure(selectors) {
