@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## Escribir seguido ya saca un guion con formato, y Fountain — 2026-12-30
+
+- **Se reconoce lo que se escribe.** Al pulsar Enter, «INT. COCINA - DÍA» pasa a escena; «MARTA», en mayúsculas, o un personaje que ya existe, a personaje; «CORTE A:» a transición, y «(asustada)» debajo de un nombre a parentética. Antes quedaban como acción, y a los nombres se les ponía punto. Un tipo elegido a mano no se cambia.
+- **Primera frase:** deja de verse como encabezado mientras se escribe, sin esperar al Enter.
+- **Error corregido:** en la computadora, cambiar el tipo de una línea con Tab borraba su texto, y las letras escritas con el selector abierto se perdían.
+- **Fountain:** en Exportar, para abrir el guion en Final Draft y otros programas. **Importar proyecto** abre también guiones `.fountain` y `.txt` como proyecto nuevo (`guionero-fountain.js`).
+- Un guion nuevo se llama «Mi guion», y Node muestra los tipos de línea en español.
+
 ## Personajes: en qué páginas sale cada uno — 2026-12-30
 
 - En **Personajes**, cada nombre se abre con un toque y muestra las páginas donde está («JEFF · Página 1», «JEFF · Página 3»), una sola vez cada una. Otro toque lo cierra. Tocar una página lleva a ese personaje en ella.

@@ -29,7 +29,7 @@
   const PUSH_MAX_WAIT_MS = 2500;
   const APPLY_QUIET_MS = 1500;
   const MEDIA_GC_AGE_MS = 10 * 60 * 1000;
-  const DEFAULT_TITLE = 'Mi guion para YouTube';
+  const DEFAULT_TITLES = new Set(['Mi guion', 'Mi guion para YouTube']); // El segundo, hasta el 2026-12-30.
 
   function firebaseSettings() {
     const fb = config().firebase;
@@ -148,7 +148,7 @@
     const studio = record?.studio || {};
     const hasMedia = (studio.images || []).length > 0 || (studio.boards || []).some(b => b.data || (b.objects || []).length || (b.layers || []).some(l => l.data));
     const hasNodes = (studio.utilityNodes || []).length > 0 || (studio.backgrounds || []).length > 0 || (studio.pages || []).some(p => (p?.blocks || []).some(b => String(b?.text || '').trim()));
-    return (!title || title === DEFAULT_TITLE) && !blocks.some(b => String(b?.text || '').trim()) && !hasMedia && !hasNodes && !(record?.localState?.comments?.threads || []).length;
+    return (!title || DEFAULT_TITLES.has(title)) && !blocks.some(b => String(b?.text || '').trim()) && !hasMedia && !hasNodes && !(record?.localState?.comments?.threads || []).length;
   }
 
   /* ---------- Conexión con Firebase ---------- */

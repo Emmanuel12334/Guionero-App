@@ -151,7 +151,7 @@ async function run(browserType, options, label, phone) {
     await boot(page);
     const left = await ids(page);
     assert.ok(left.length === 1 && !/^viejo/.test(left[0]) && left[0] !== activeId, label + ': los borrados no vuelven ' + left);
-    assert.equal(await page.inputValue('#mainTitle'), 'Mi guion para YouTube');
+    assert.equal(await page.inputValue('#mainTitle'), 'Mi guion');
     assert.deepEqual(errors, [], label + ': errores de JavaScript: ' + errors.join(' | '));
     console.log('PASS ' + label + ': lista de proyectos, ×, casillas y arrastre');
   } finally { await browser.close(); }

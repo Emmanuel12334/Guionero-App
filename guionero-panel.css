@@ -56,7 +56,7 @@
 #guioneroStructureBtn{--gi:var(--gi-structure)}#guioneroTeleprompterBtn{--gi:var(--gi-prompter)}#guioneroEditListBtn{--gi:var(--gi-checklist)}#editorCopyBtn{--gi:var(--gi-share)}
 #gpAccountBtn,#guioneroAccountBtn{--gi:var(--gi-account)}#guioneroSettingsBtn{--gi:var(--gi-settings)}
 #mobileMenuBtn{--gi:var(--gi-menu)}#mobileMenuBtn[aria-expanded="true"]{--gi:var(--gi-close)}
-#themeBtn{--gi:var(--gi-moon)}body[data-theme="dark"] #themeBtn{--gi:var(--gi-sun)}#pdfBtn{--gi:var(--gi-pdf)}#epubBtn{--gi:var(--gi-book)}
+#themeBtn{--gi:var(--gi-moon)}body[data-theme="dark"] #themeBtn{--gi:var(--gi-sun)}#pdfBtn{--gi:var(--gi-pdf)}#epubBtn{--gi:var(--gi-book)}#fountainBtn{--gi:var(--gi-script)}
 #tabScript{--gi:var(--gi-script)}#tabNote{--gi:var(--gi-node)}#tabPaint{--gi:var(--gi-paint)}.gp-search-icon{--gi:var(--gi-search)}
 
 /* ---------- Barra de arriba, pestañas y selector de tipo ---------- */
