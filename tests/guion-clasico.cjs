@@ -47,9 +47,15 @@ const lines = page => page.evaluate(() => [...document.querySelectorAll('#script
 
 async function run(browserType, options, label) {
   const browser = await browserType.launch({ headless: true });
+  let watchdog = 0;
   try {
     const context = await browser.newContext({ locale: 'es-DO', ...options }), page = await context.newPage(), errors = [], touch = !!options.hasTouch;
     page.on('pageerror', e => errors.push(e.message));
+    // Si algo espera para siempre (un aviso abierto, por ejemplo), dice qué se ve y termina, en vez de colgar la validación.
+    watchdog = setTimeout(async () => {
+      const seen = await Promise.race([page.evaluate(() => ({ dialogs: [...document.querySelectorAll('[role="dialog"]')].filter(d => d.getClientRects().length).map(d => d.innerText), title: document.getElementById('mainTitle')?.value, busy: window.GuioneroProjectLibraryAPI?.isBusy?.(), dirty: window.GuioneroProjectLibraryAPI?.isDirty?.(), lines: document.querySelectorAll('#script > .script-line').length })), new Promise(r => setTimeout(() => r('la página no responde'), 5000))]).catch(e => e.message);
+      console.error('ATASCADO ' + label + ': ' + JSON.stringify(seen)); process.exit(1);
+    }, 80000);
     const press = target => { const l = typeof target === 'string' ? page.locator(target) : target; return touch ? l.tap() : l.click(); };
     const panel = async (tab, open = true) => {
       if (touch && await page.locator('#sidebar').evaluate(el => el.classList.contains('open')) !== open) { await press('#mobileMenuBtn'); await page.waitForTimeout(350); }
@@ -156,7 +162,7 @@ async function run(browserType, options, label) {
     }
     assert.deepEqual(errors, [], label + ': errores');
     console.log('PASS guion clásico ' + label);
-  } finally { await browser.close(); }
+  } finally { clearTimeout(watchdog); await browser.close(); }
 }
 
 (async () => {
