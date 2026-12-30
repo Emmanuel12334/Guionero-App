@@ -11,6 +11,7 @@ const path = require('node:path');
 const { chromium, webkit, devices } = require('playwright');
 const P = require('../guionero-script-paste.js');
 const A = require('../guionero-writing-aids.js');
+const F = require('../guionero-fountain.js');
 
 const root = path.resolve(__dirname, '..');
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
@@ -37,6 +38,9 @@ for (const plain of ['Hoy: comprar pan\nCTA pendiente\nLlamar a mamá', 'Texto: 
 assert.equal(A.estimateDuration([{ type: 'ACTION', text: 'uno dos tres cuatro cinco' }, { type: 'ACTION', text: 'B-ROLL: no se cuenta' }]).words, 5, 'sin diálogos se cuenta el texto corrido');
 assert.equal(A.estimateDuration([{ type: 'SCENE', text: 'INT. CASA' }, { type: 'ACTION', text: 'uno dos' }]).words, 0, 'en una escena de cine las acciones no se dicen');
 assert.equal(A.estimateDuration([{ type: 'ACTION', text: 'uno dos' }, { type: 'DIALOGUE', text: 'tres' }]).words, 1);
+const FOUNTAIN = [['SCENE', 'INT. COCINA - DÍA'], ['ACTION', 'Marta entra.'], ['ACTION', 'BOOM'], ['ACTION', '.punto'], ['CHARACTER', 'MARTA'], ['PARENTHETICAL', '(asustada)'], ['DIALOGUE', '¿Qué hay?'], ['DIALOGUE', 'Otra línea.'], ['TRANSITION', 'CORTE A:'], ['SCENE', 'GANCHO'], ['ACTION', 'Hola a todos.'], ['INTRO', 'El título'], ['CHARACTER', 'JEFF (V.O.)'], ['DIALOGUE', 'Sí.'], ['CHARACTER', 'MARTA'], ['ACTION', 'Se va.']].map(([type, text]) => ({ type, text }));
+assert.deepEqual(F.fromFountain(F.toFountain('Mi corto', FOUNTAIN)), { title: 'Mi corto', blocks: FOUNTAIN }, 'Fountain: sale y vuelve igual');
+assert.deepEqual(shape(F.fromFountain('Title:\n\t_**BRICK**_\nCredit: Written by\n\nEXT. PATIO - DAY #1#\n\nA *gorgeous* day.\n\nSTEEL\n(beat)\nReady!\n\nCUT TO:\n\n# Acto\n\n.FLASH').blocks), ['SCENE: EXT. PATIO - DAY', 'ACTION: A gorgeous day.', 'CHARACTER: STEEL', 'PARENTHETICAL: (beat)', 'DIALOGUE: Ready!', 'TRANSITION: CUT TO:', 'SCENE: FLASH'], 'Fountain de otro programa');
 console.log('PASS reglas de texto');
 
 const lines = page => page.evaluate(() => [...document.querySelectorAll('#script > .script-line')].map(el => el.dataset.type + ': ' + el.textContent.replace(/\u00a0/g, ' ')));
@@ -62,6 +66,25 @@ async function run(browserType, options, label) {
     await page.keyboard.press('Enter');
     assert.equal((await lines(page))[0], 'ACTION: Hola a todos, bienvenidos a mi canal.', label + ': la primera frase no es un encabezado');
     await page.waitForFunction(() => document.getElementById('scriptDuration').dataset.words === '7');
+
+    // Escribir seguido, sin elegir tipos: cada línea se reconoce al pulsar Enter.
+    for (const t of ['hoy abro la caja', 'int. cocina - día', 'Marta entra con una caja', 'MARTA', '(asustada)', '¿hay alguien?', 'PASO 2', 'corte a:']) { await page.keyboard.type(t); await page.keyboard.press('Enter'); }
+    const written = (await lines(page)).slice(1).map(l => l.replace(/^SCENE: .*/, m => m.toLocaleUpperCase('es')));
+    assert.deepEqual(written.filter(l => !/: $/.test(l)), ['ACTION: Hoy abro la caja.', 'SCENE: INT. COCINA - DÍA', 'ACTION: Marta entra con una caja.', 'CHARACTER: MARTA', 'PARENTHETICAL: (Asustada)', 'DIALOGUE: ¿Hay alguien?', 'ACTION: PASO 2.', 'TRANSITION: Corte a:'], label + ': se reconoce lo que se escribe');
+    // Un personaje que ya existe se reconoce también en minúsculas; lo que se elige a mano no se cambia.
+    await page.evaluate(() => window.GuioneroApplyScriptElementType('ACTION'));
+    await page.keyboard.type('JEFF'); await page.keyboard.press('Enter');
+    assert.equal((await lines(page)).at(-2), 'ACTION: JEFF.', label + ': un tipo elegido a mano se respeta');
+    await page.keyboard.type('marta'); await page.keyboard.press('Enter'); await page.keyboard.type('hola'); await page.keyboard.press('Enter');
+    assert.match((await lines(page)).slice(-3, -1).join('|'), /^CHARACTER: marta\|DIALOGUE: Hola\.$/i, label + ': un personaje del guion');
+    // Tab: cambiar el tipo no borra el texto, y seguir escribiendo no pierde letras.
+    if (!touch) {
+      await page.keyboard.type('Lucía'); await page.keyboard.press('Tab');
+      await page.locator('.picker-option[data-pick="CHARACTER"]').click();
+      assert.match((await lines(page)).at(-1), /^CHARACTER: Lucía$/i, label + ': el texto se queda');
+      await page.keyboard.press('Enter'); await page.keyboard.press('Tab'); await page.keyboard.type('Vamos'); await page.keyboard.press('Enter');
+      assert.equal((await lines(page)).at(-2), 'DIALOGUE: Vamos.', label + ': las letras van a la línea');
+    }
 
     // Un guion nuevo: un toque, sin elegir formato.
     await panel('proyecto');
@@ -109,11 +132,21 @@ async function run(browserType, options, label) {
     // Menú Exportar.
     await panel('', false);
     await press('#exportBtn');
-    for (const id of ['#pdfBtn', '#epubBtn', '#exportFileBtn']) assert.ok(await page.locator(id).isVisible(), label + ': ' + id);
+    for (const id of ['#pdfBtn', '#epubBtn', '#fountainBtn', '#exportFileBtn']) assert.ok(await page.locator(id).isVisible(), label + ': ' + id);
     assert.ok(await page.locator('#exportMenu').evaluate(el => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }), label + ': el menú cabe');
     const [file] = await Promise.all([page.waitForEvent('download'), press('#exportFileBtn')]);
     assert.match(file.suggestedFilename(), /\.guionero$/);
     assert.equal(await page.locator('#exportMenu').isVisible(), false, label + ': se cierra al elegir');
+    // Fountain: se exporta y, al importarlo, abre un proyecto nuevo sin tocar los demás.
+    await press('#exportBtn');
+    const [script] = await Promise.all([page.waitForEvent('download'), press('#fountainBtn')]);
+    assert.match(script.suggestedFilename(), /^Uno-de-antes\.fountain$/);
+    const body = fs.readFileSync(await script.path()), known = await page.evaluate(() => window.GuioneroProjectLibraryAPI.projectIds().length);
+    await page.setInputFiles('#projectFileInput', { name: 'otro.fountain', mimeType: 'text/plain', buffer: Buffer.from(body.toString('utf8').replace('Uno de antes', 'Traído')) });
+    await press(page.getByRole('button', { name: 'Importar y abrir' }));
+    await page.waitForFunction(() => document.getElementById('mainTitle').value === 'Traído' && !window.GuioneroProjectLibraryAPI.isBusy());
+    assert.deepEqual((await lines(page)).slice(0, 4), ['SCENE: GANCHO', 'ACTION: Este video cambia todo.', 'CHARACTER: VOZ EN OFF', 'DIALOGUE: Lo digo sin salir.'], label + ': guion importado');
+    assert.equal(await page.evaluate(() => window.GuioneroProjectLibraryAPI.projectIds().length), known + 1, label + ': los demás siguen');
     assert.equal(await page.locator('#syncBtn, #syncBackdrop').count(), 0, label + ': sin el SYNC antiguo');
 
     if (touch) {

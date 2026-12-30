@@ -29,7 +29,7 @@
   const PUSH_MAX_WAIT_MS = 2500;
   const APPLY_QUIET_MS = 1500;
   const MEDIA_GC_AGE_MS = 10 * 60 * 1000;
-  const DEFAULT_TITLE = 'Mi guion para YouTube';
+  const DEFAULT_TITLES = new Set(['Mi guion', 'Mi guion para YouTube']); // El segundo, hasta el 2026-12-30.
 
   function firebaseSettings() {
     const fb = config().firebase;
@@ -148,7 +148,7 @@
     const studio = record?.studio || {};
     const hasMedia = (studio.images || []).length > 0 || (studio.boards || []).some(b => b.data || (b.objects || []).length || (b.layers || []).some(l => l.data));
     const hasNodes = (studio.utilityNodes || []).length > 0 || (studio.backgrounds || []).length > 0 || (studio.pages || []).some(p => (p?.blocks || []).some(b => String(b?.text || '').trim()));
-    return (!title || title === DEFAULT_TITLE) && !blocks.some(b => String(b?.text || '').trim()) && !hasMedia && !hasNodes && !(record?.localState?.comments?.threads || []).length;
+    return (!title || DEFAULT_TITLES.has(title)) && !blocks.some(b => String(b?.text || '').trim()) && !hasMedia && !hasNodes && !(record?.localState?.comments?.threads || []).length;
   }
 
   /* ---------- Conexión con Firebase ---------- */
@@ -269,6 +269,11 @@
   /* ---------- Botón de cuenta ---------- */
   const STATE_TEXT = { checking: 'Cuenta', synced: 'Guardado en tu cuenta', saving: 'Guardando en tu cuenta…', offline: 'Sin conexión: se guarda aquí y se sube al volver', error: 'No se pudo guardar en tu cuenta' };
   let syncState = 'checking', lastError = '';
+  /* Lo que se muestra va más tranquilo que lo que pasa: cada toque o letra sube algo un instante, y enseñarlo
+     hacía parpadear el aviso. «Guardando…» solo sale si de verdad tarda, y entonces no se quita de golpe.
+     Sin conexión y los errores se muestran enseguida. */
+  const SAVING_SHOW_MS = 5000, SAVING_HOLD_MS = 1200;
+  let shownState = 'checking', waitingState = '', showTimer = null;
   const accountBtn = document.createElement('button');
   accountBtn.type = 'button';
   accountBtn.id = 'guioneroAccountBtn';
@@ -284,10 +289,18 @@
   function setSyncState(next, detail) {
     syncState = next;
     if (detail !== undefined) lastError = detail || '';
-    accountBtn.dataset.state = next;
+    const wait = next === shownState ? 0 : next === 'saving' ? SAVING_SHOW_MS : next === 'synced' && shownState === 'saving' ? SAVING_HOLD_MS : 0;
+    if (wait && showTimer && waitingState === next) return; // Ya está contando: no se empieza de nuevo.
+    clearTimeout(showTimer); showTimer = null;
+    if (!wait) { showState(next); return; }
+    waitingState = next;
+    showTimer = setTimeout(() => { showTimer = null; showState(next); }, wait);
+  }
+  function showState(next = shownState) {
+    shownState = next;
+    if (accountBtn.dataset.state !== next) accountBtn.dataset.state = next;
     const label = (STATE_TEXT[next] || 'Cuenta') + (currentUser?.email ? ' · ' + currentUser.email : '');
-    accountBtn.title = label;
-    accountBtn.setAttribute('aria-label', label);
+    if (accountBtn.title !== label) { accountBtn.title = label; accountBtn.setAttribute('aria-label', label); }
     const status = $('gaccPanelStatus'); if (status) status.textContent = STATE_TEXT[next] + (next === 'error' && lastError ? ' (' + lastError + ')' : '');
   }
 
@@ -378,7 +391,7 @@
     if (!navigator.userAgentData || !navigator.storage?.persist) return;
     navigator.storage.persisted().then(on => on || navigator.storage.persist()).catch(() => {});
   }
-  accountBtn.addEventListener('click', () => { setSyncState(syncState); openPanel(); setTimeout(() => setSyncState(syncState), 0); });
+  accountBtn.addEventListener('click', () => { openPanel(); setTimeout(showState, 0); });
 
   async function signOutFlow() {
     try { await flushActive(); } catch (_) {}

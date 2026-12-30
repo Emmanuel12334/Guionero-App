@@ -227,6 +227,7 @@
       if (layer.dataset.labelKey !== labelKey) { layer.replaceChildren(...nodes); layer.dataset.labelKey = labelKey; }
       trimSheetEnd();
       restoreScroll();
+      window.dispatchEvent(new CustomEvent('guionero-hojas-listas')); // La lista de personajes dice en qué hojas sale cada uno.
 
       // Solo si la línea donde escribes pasó a la hoja siguiente, la pantalla la sigue. En el
       // teléfono lo hace guionero-mobile-crossplatform.js (encima del teclado) con este aviso.
@@ -274,7 +275,16 @@
     timer = setTimeout(() => { timer = 0; layout(); }, delay);
   }
 
-  window.GuioneroScriptPages = { layout, schedule, trimSheetEnd };
+  /* En qué hoja está cada línea (1, 2, 3…), con la misma cuenta que los números que se ven en el papel.
+     null si el guion no está a la vista y no se puede medir. */
+  function pagesOf(lines) {
+    const paper = $('paper'), script = $('script');
+    if (!canRun(paper, script)) return null;
+    const H = pageHeight(paper), y0 = paper.getBoundingClientRect().top + paper.clientTop;
+    return lines.map(el => Math.max(0, Math.floor((el.getBoundingClientRect().top - y0 + 1) / H)) + 1);
+  }
+
+  window.GuioneroScriptPages = { layout, schedule, trimSheetEnd, pagesOf };
 
   function install() {
     const script = $('script');

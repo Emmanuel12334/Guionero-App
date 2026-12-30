@@ -795,7 +795,7 @@
     return parts.join(', ');
   }
 
-  const api = { parse, parseText, htmlToMarkdown, summary, looksLikeScript, splitParenthetical, _classify: classify };
+  const api = { parse, parseText, htmlToMarkdown, summary, looksLikeScript, splitParenthetical, isTransition, _classify: classify };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.GuioneroScriptPaste = api;
 })(typeof window !== 'undefined' ? window : null);

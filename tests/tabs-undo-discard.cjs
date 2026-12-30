@@ -61,7 +61,7 @@ async function type(page, value) {
 async function newScript(page) {
   await page.evaluate(() => document.getElementById('newScriptBtn').click());
   await page.getByRole('button', { name: /^Crear guion/ }).click();
-  await page.waitForFunction(() => document.getElementById('mainTitle').value === 'Mi guion para YouTube' && !window.GuioneroProjectLibraryAPI.isBusy());
+  await page.waitForFunction(() => document.getElementById('mainTitle').value === 'Mi guion' && !window.GuioneroProjectLibraryAPI.isBusy());
   await sleep(300);
 }
 async function twoScripts(page) {

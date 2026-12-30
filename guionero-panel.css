@@ -56,7 +56,7 @@
 #guioneroStructureBtn{--gi:var(--gi-structure)}#guioneroTeleprompterBtn{--gi:var(--gi-prompter)}#guioneroEditListBtn{--gi:var(--gi-checklist)}#editorCopyBtn{--gi:var(--gi-share)}
 #gpAccountBtn,#guioneroAccountBtn{--gi:var(--gi-account)}#guioneroSettingsBtn{--gi:var(--gi-settings)}
 #mobileMenuBtn{--gi:var(--gi-menu)}#mobileMenuBtn[aria-expanded="true"]{--gi:var(--gi-close)}
-#themeBtn{--gi:var(--gi-moon)}body[data-theme="dark"] #themeBtn{--gi:var(--gi-sun)}#pdfBtn{--gi:var(--gi-pdf)}#epubBtn{--gi:var(--gi-book)}
+#themeBtn{--gi:var(--gi-moon)}body[data-theme="dark"] #themeBtn{--gi:var(--gi-sun)}#pdfBtn{--gi:var(--gi-pdf)}#epubBtn{--gi:var(--gi-book)}#fountainBtn{--gi:var(--gi-script)}
 #tabScript{--gi:var(--gi-script)}#tabNote{--gi:var(--gi-node)}#tabPaint{--gi:var(--gi-paint)}.gp-search-icon{--gi:var(--gi-search)}
 
 /* ---------- Barra de arriba, pestañas y selector de tipo ---------- */
@@ -146,6 +146,17 @@ body.guionero-mobile-device #sidebar .search-wrap input{min-height:44px}
 #sidebar #characterNav .nav-item{align-items:center;gap:11px;min-height:42px;padding:6px 4px;font-size:13px;font-weight:600}
 #sidebar #characterNav .nav-symbol{flex:0 0 28px;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:12px}
 
+/* Un personaje se abre y se cierra; dentro, las hojas donde sale. */
+#sidebar #characterNav .nav-item::after{content:"";flex:0 0 auto;width:7px;height:7px;margin:-4px 6px 0 auto;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
+#sidebar #characterNav .nav-item[aria-expanded="true"]::after{margin-top:4px;transform:rotate(225deg)}
+#sidebar .nav-pages{display:flex;flex-direction:column;margin:0 0 8px 18px;padding-left:12px;border-left:2px solid var(--line)}
+#sidebar .nav-pages[hidden]{display:none}
+#sidebar .nav-page{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:38px;padding:6px 8px;border:0;border-radius:8px;background:transparent;color:var(--ink);font-size:12.5px;text-align:left;-webkit-tap-highlight-color:transparent}
+#sidebar .nav-page:hover,#sidebar .nav-page:active{background:var(--accent-soft)}
+#sidebar .nav-page:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#sidebar .nav-page-name{min-width:0;overflow-wrap:anywhere;font-weight:600}
+#sidebar .nav-page span:last-child{flex:0 0 auto;color:var(--muted)}
+
 /* ---------- Teléfono ---------- */
 body.guionero-mobile-device .gp-rail .brand{visibility:hidden;flex-basis:60px} /* aquí queda el botón ☰ */
 body.guionero-mobile-device .gp-rail{flex-basis:74px;width:74px;padding-inline:4px}
@@ -161,6 +172,7 @@ body.guionero-mobile-device #sidebar .project-meta{font-size:12px}
 body.guionero-mobile-device #sidebar :is(.gp-cards .nav-label){font-size:13px}
 body.guionero-mobile-device #sidebar .nav-excerpt,body.guionero-mobile-device .gp-hint{font-size:13px}
 body.guionero-mobile-device #sidebar #characterNav .nav-item{min-height:48px;font-size:15px}
+body.guionero-mobile-device #sidebar .nav-page{min-height:44px;font-size:14px}
 body.guionero-mobile-device .gp-foot{padding:12px 16px}
 /* El menú lateral se mueve con transform: la lista de guiones se queda dentro de él. */
 body.guionero-mobile-device #sidebar .guionero-project-menu{left:82px!important;right:8px!important;width:auto!important;min-width:0!important}

@@ -107,7 +107,7 @@
     document.addEventListener('click', event => {
       const action = event.target.closest?.(
         '#newScriptBtn,#savedScriptsBrowseBtn,#projectImportBtn,#projectSaveBtn,' +
-        '#projectSaveAsBtn,#guioneroStructureBtn,#guioneroSettingsBtn,.nav-item'
+        '#projectSaveAsBtn,#guioneroStructureBtn,#guioneroSettingsBtn,.nav-item:not([aria-expanded]),.nav-page'
       );
       if (action && mobileSidebar.contains(action)) closeDrawer();
     }, true);

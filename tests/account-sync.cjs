@@ -62,7 +62,11 @@ async function newDevice(browserType, db, label, options = {}) {
   const browser = await browserType.launch();
   const context = await browser.newContext(options);
   await context.exposeFunction('__fakeDbGet', p => db.get(p));
-  await context.exposeFunction('__fakeDbUpdate', (p, patch) => db.update(p, patch));
+  await context.exposeFunction('__fakeDbUpdate', async (p, patch) => {
+    if (db.slow) await new Promise(r => setTimeout(r, db.slow));
+    if (db.fail) throw new Error('fallo de prueba');
+    return db.update(p, patch);
+  });
   await context.addInitScript(() => {
     window.GUIONERO_CONFIG = { signInHosts: localStorage.getItem('test_no_gate') ? [] : ['127.0.0.1'], accountPushIdleMs: 300 };
   });
@@ -174,10 +178,51 @@ async function run() {
     // 5) Sin rebotes: con todos quietos, nadie vuelve a escribir en la nube.
     await new Promise(r => setTimeout(r, 2500));
     const before = db.docWrites;
+    // Tocar una vez basta para que suba; copiar el guion para subirlo no puede contar como otro cambio (era un ciclo sin fin).
+    for (const d of [pc, android, iphone]) {
+      await d.page.evaluate(() => { window.__cambios = 0; window.addEventListener('guionero-studio-mutated', () => window.__cambios++); });
+      await d.page.locator('#tabScript').click();
+    }
     await new Promise(r => setTimeout(r, 4000));
+    for (const d of [pc, android, iphone]) { const n = await d.page.evaluate(() => window.__cambios); assert.ok(n <= 1, d.label + ': quieto, no se guarda una y otra vez (' + n + ')'); }
     assert.equal(db.docWrites, before, 'con los dispositivos quietos no debe haber escrituras de ida y vuelta');
     assert.equal(Object.keys(db.get('users/uid-enma/index') || {}).length, 1, 'debe haber un solo guion en la cuenta, sin copias de más');
     console.log('PASS Sin escrituras de ida y vuelta, sin copias de más');
+
+    // 5b) El aviso de guardado no parpadea: ni al tocar, ni al escribir. Solo cambia si guardar tarda o falla.
+    for (const d of [pc, android, iphone]) {
+      const { page } = d;
+      await page.evaluate(() => {
+        const cloud = document.getElementById('gpCloud'), dot = document.getElementById('gpSaveDot'), btn = document.getElementById('guioneroAccountBtn');
+        const read = () => [cloud.hidden ? 'oculto' : cloud.textContent.trim(), cloud.dataset.state, dot.dataset.state, btn.dataset.state].join('|');
+        window.__avisos = [read()];
+        new MutationObserver(() => { const now = read(); if (window.__avisos.at(-1) !== now) window.__avisos.push(now); }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-state', 'hidden'] });
+      });
+      const seen = () => page.evaluate(() => window.__avisos), last = async () => (await seen()).at(-1);
+      const saved = 'Guardado en tu cuenta|saved|saved|synced', saving = 'Guardando en tu cuenta…|saving|saving|saving';
+      const menu = page.locator('#mobileMenuBtn');
+      if (await menu.isVisible()) await menu.click();
+      for (const tab of ['escenas', 'proyecto', 'personajes', 'proyecto']) { await page.locator('[data-gp-tab="' + tab + '"]').click(); await new Promise(r => setTimeout(r, 700)); }
+      if (await page.evaluate(() => document.getElementById('sidebar').classList.contains('open'))) await page.evaluate(() => document.getElementById('sidebar').classList.remove('open'));
+      const writes = db.docWrites;
+      await typeInScript(page, ' escribo un rato y el aviso sigue quieto');
+      await waitFor(() => db.docWrites > writes, d.label + ': lo escrito se sube', 15000);
+      await waitFor(() => page.evaluate(() => window.GuioneroAccount.state() === 'synced'), d.label + ': termina de subir', 15000);
+      assert.deepEqual(await seen(), [saved], d.label + ': al tocar y escribir el aviso no cambia');
+      db.slow = 6500;
+      await typeInScript(page, ' lento');
+      await waitFor(async () => (await last()) === saving, d.label + ': si guardar tarda, se avisa', 15000);
+      db.slow = 0;
+      await waitFor(async () => (await last()) === saved, d.label + ': y al terminar dice guardado', 20000);
+      db.fail = true;
+      await typeInScript(page, ' falla');
+      await waitFor(async () => /\|error\|error\|error$/.test(await last()), d.label + ': si falla, se avisa enseguida', 4000);
+      db.fail = false;
+      await typeInScript(page, ' ya');
+      await waitFor(async () => (await last()) === saved, d.label + ': y al lograrlo vuelve a decir guardado', 15000);
+      assert.equal((await seen()).length, 5, d.label + ': cada aviso sale una sola vez: ' + JSON.stringify(await seen()));
+      console.log('PASS ' + d.label + ': el aviso de guardado no parpadea y sí avisa si tarda o falla');
+    }
 
     // 6) El botón de cuenta cabe en los teléfonos.
     for (const d of [android, iphone]) {

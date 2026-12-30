@@ -45,12 +45,12 @@ La lógica todavía está repartida entre varios bloques JavaScript dentro de `i
 - Cuenta de Google con los guiones sincronizados entre dispositivos (Firebase Authentication y Realtime Database).
 - Comentarios en las líneas del guion (globito junto a la línea) con Resolver, Quitar y Responder; se guardan y sincronizan con el guion.
 - Exportación EPUB generada en el navegador.
+- Exportación e importación de Fountain, e importación de guiones `.txt` (`guionero-fountain.js`).
 - Exportación PDF mediante el cuadro de impresión del navegador (**Imprimir / Guardar como PDF**).
 
 ### Límites actuales
 
 - La exportación PDF depende de la paginación y del diálogo de impresión del navegador. El editor muestra una numeración visual propia, pero no implementa un motor PDF con paginación y pies de página controlados por la aplicación.
-- No hay exportador Fountain en esta versión.
 - No hay manifiesto PWA ni service worker; GitHub Pages no ofrece actualmente una instalación PWA ni una caché offline administrada por Guionero.
 - No se usa todavía la File System Access API para mantener un archivo sincronizado directamente con una carpeta elegida por el usuario. La exportación e importación de archivos sigue disponible mediante el selector y las descargas del navegador.
 
