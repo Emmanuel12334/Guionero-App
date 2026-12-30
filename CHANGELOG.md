@@ -1,5 +1,17 @@
 # Registro de cambios
 
+## Personajes: en qué páginas sale cada uno — 2026-12-30
+
+- En **Personajes**, cada nombre se abre con un toque y muestra las páginas donde está («JEFF · Página 1», «JEFF · Página 3»), una sola vez cada una. Otro toque lo cierra. Tocar una página lleva a ese personaje en ella.
+- Cuenta la página donde está su nombre y también la siguiente si su diálogo sigue ahí. Los números son los que se ven en el guion.
+- «JEFF (V.O.)» y «JEFF (CONT'D)» ya no salen como personajes aparte: son JEFF.
+
+## El aviso de guardado ya no parpadea — 2026-12-30
+
+- **La causa:** al copiar el guion para subirlo, Guionero creía que había otro cambio y volvía a guardar, sin parar y sin que nadie tocara nada. Ese ciclo se quitó; también gasta menos batería.
+- Tampoco cambia ya con cada toque o letra: el guion se sigue subiendo igual de rápido, pero «Guardando en tu cuenta…» solo sale si tarda más de 5 segundos.
+- Si no hay conexión o no se pudo guardar, se avisa enseguida, como antes.
+
 ## Corrector propio: todo el guion, dos idiomas y omitir — 2026-12-29
 
 - Guionero revisa el guion entero al abrirlo, no solo la línea donde se escribe.

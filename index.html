@@ -1449,7 +1449,7 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     const scenes=blockElements().filter(el=>el.dataset.type==='SCENE' && cleanText(el));
     $('sidebarSceneCount').textContent=scenes.length+' '+(scenes.length===1?'escena':'escenas');
     $('sceneCount').textContent=scenes.length;
-    const chars=new Set(blockElements().filter(el=>el.dataset.type==='CHARACTER' && cleanText(el)).map(el=>cleanText(el).toUpperCase()));
+    const chars=new Set(blockElements().filter(el=>el.dataset.type==='CHARACTER' && cleanText(el)).map(el=>charKey(cleanText(el))));
     $('characterCount').textContent=chars.size;
   }
   function refreshNavigation() {
@@ -1459,16 +1459,64 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     lines.forEach((line,index)=>{
       const text=cleanText(line);
       if(line.dataset.type==='SCENE' && text) scenes.push({line,index,text});
-      if(line.dataset.type==='CHARACTER' && text) { const key=text.toLocaleUpperCase('es'); if(!charSeen.has(key)){charSeen.add(key);characters.push({line,index,text:key});} }
+      if(line.dataset.type==='CHARACTER' && text) { const key=charKey(text); if(!charSeen.has(key)){charSeen.add(key);characters.push(key);} }
     });
     $('sceneNav').innerHTML=''; $('characterNav').innerHTML='';
     const filteredScenes=scenes.filter(s=>!query || s.text.toLocaleLowerCase('es').includes(query));
-    const filteredChars=characters.filter(c=>!query || c.text.toLocaleLowerCase('es').includes(query));
+    const filteredChars=characters.filter(c=>!query || c.toLocaleLowerCase('es').includes(query));
     if(!filteredScenes.length) $('sceneNav').innerHTML=`<div class="nav-empty">${query?'No hay escenas que coincidan.':'Tus escenas aparecerán aquí cuando escribas sus encabezados.'}</div>`;
     filteredScenes.forEach(s=>addNavItem($('sceneNav'),s.line,String(scenes.indexOf(s)+1),s.text,sceneExcerpt(lines,s.index),sceneTime(lines,s.index)));
     if(!filteredChars.length) $('characterNav').innerHTML=`<div class="nav-empty">${query?'No hay personajes que coincidan.':'Los nombres aparecerán aquí cuando añadas personajes.'}</div>`;
-    filteredChars.forEach(c=>addNavItem($('characterNav'),c.line,c.text.charAt(0),c.text));
+    filteredChars.forEach(addCharacterItem);
+    if(openCharacters.size) refreshCharacterPages();
   }
+  /* Personajes: cada nombre se abre y se cierra, y dentro salen las hojas donde está, una vez cada una.
+     Cuenta la hoja de su nombre y también la siguiente si su diálogo sigue en ella. */
+  const openCharacters=new Set(); let characterPages=new Map();
+  // «JEFF (V.O.)» y «JEFF (CONT'D)» son JEFF. Otros paréntesis se quedan: «MUJER (JOVEN)» puede ser otra persona.
+  function charKey(text){const name=text.toLocaleUpperCase('es');return name.replace(/(?:\s*\((?:V\.?\s?O\.?|O\.?\s?S\.?|O\.?\s?C\.?|OFF|EN OFF|VOZ EN OFF|CONT[’']?D|CONT\.?|FUERA DE CUADRO)\))+$/,'').trim()||name;}
+  function measureCharacterPages(){
+    const lines=blockElements(),pages=window.GuioneroScriptPages?.pagesOf?.(lines);
+    if(!pages) return; // En Node o Paint el guion no se puede medir: vale lo último que se midió.
+    const found=new Map(); let who='';
+    lines.forEach((line,i)=>{
+      const type=line.dataset.type,text=cleanText(line);
+      if(type==='CHARACTER') who=text?charKey(text):''; else if(type!=='DIALOGUE'&&type!=='PARENTHETICAL') who='';
+      if(!who||!text) return;
+      if(!found.has(who)) found.set(who,new Map());
+      if(!found.get(who).has(pages[i])) found.get(who).set(pages[i],line);
+    });
+    characterPages=found;
+  }
+  function refreshCharacterPages(){
+    measureCharacterPages();
+    for(const item of $('characterNav').querySelectorAll('.nav-character')){
+      const name=item.dataset.name,open=openCharacters.has(name),list=item.querySelector('.nav-pages');
+      item.querySelector('.nav-item').setAttribute('aria-expanded',String(open)); list.hidden=!open;
+      const pages=open?[...(characterPages.get(name)?.keys()||[])].sort((a,b)=>a-b):[];
+      if(list.dataset.pages===pages.join()) continue;
+      list.dataset.pages=pages.join();
+      list.replaceChildren(...pages.map(n=>{
+        const btn=document.createElement('button'),who=document.createElement('span'),page=document.createElement('span');
+        btn.type='button'; btn.className='nav-page'; who.className='nav-page-name'; who.dataset.translationProtect='true'; who.textContent=name; page.textContent='Página '+n;
+        btn.append(who,' ',page); btn.addEventListener('click',()=>jumpToCharacter(name,n)); return btn;
+      }));
+    }
+  }
+  function addCharacterItem(name){
+    const item=document.createElement('div'),btn=document.createElement('button'),sym=document.createElement('span'),lab=document.createElement('span'),list=document.createElement('div');
+    item.className='nav-character'; item.dataset.name=name; list.className='nav-pages'; list.hidden=true;
+    btn.type='button'; btn.className='nav-item'; btn.title=name; btn.dataset.translationProtect='true'; btn.setAttribute('aria-expanded','false');
+    sym.className='nav-symbol'; sym.textContent=name.charAt(0); lab.className='nav-label'; lab.textContent=name;
+    btn.append(sym,lab); btn.addEventListener('click',()=>{if(!openCharacters.delete(name))openCharacters.add(name);refreshCharacterPages();});
+    item.append(btn,list); $('characterNav').appendChild(item);
+  }
+  function jumpToCharacter(name,n){
+    const go=()=>{measureCharacterPages();const pages=characterPages.get(name);jumpTo(pages?.get(n)||pages?.values().next().value);};
+    if($('paneScript').classList.contains('active')) { go(); return; }
+    $('tabScript').click(); setTimeout(go,150); // Desde Node o Paint, primero se vuelve al guion.
+  }
+  window.addEventListener('guionero-hojas-listas',()=>{if(openCharacters.size)refreshCharacterPages();});
   // Cuánto se habla en la escena, para su tarjeta. Vacío si nadie habla.
   function sceneTime(lines,index){
     const aids=window.GuioneroWritingAids,blocks=[];
@@ -1715,10 +1763,12 @@ function saveFullStateToIndexedDB(snapshot){const write=()=>paintMediaDatabase()
 function loadFullStateFromIndexedDB(){return paintMediaDatabase().then(db=>new Promise((resolve,reject)=>{const req=db.transaction('projects','readonly').objectStore('projects').get('active');req.onsuccess=()=>{const v=req.result;db.close();resolve(v?.state||null);};req.onerror=()=>{const err=req.error||new Error('No se pudo leer IndexedDB');db.close();reject(err);};}));}
 function reducedLocalState(snapshot){const shell=JSON.parse(JSON.stringify(snapshot));for(const b of shell.boards||[]){b.data=null;for(const l of b.layers||[]){l.data=null;l.undo=[];l.redo=[];}for(const o of b.objects||[])o.data=null;}for(const im of shell.images||[])im.data=null;shell.__indexedDBFallback=true;return shell;}
 function scheduleIndexedDBMirror(snapshot){clearTimeout(idbSaveTimer);idbSaveTimer=setTimeout(()=>{saveFullStateToIndexedDB(snapshot).catch(()=>{/* window.__guioneroSafeStorage remains the primary save while it has room */});},700);}
+/* Copiar el guion para subirlo también pasa por persist(), pero no es un cambio: si avisara, la cuenta volvería a copiar y a subir sin parar. */
+let exportingState=false;
 function persist(notifyCloud=true){
- clearTimeout(idbSaveTimer);const serial=++persistSerial;model.version=7;model.camera={zoom,pan:{...pan}};const snapshot=JSON.parse(JSON.stringify(model));
- try{window.__guioneroSafeStorage.setItem(STORE,JSON.stringify(snapshot));scheduleIndexedDBMirror(snapshot);if(!window.GuioneroStudioBooting)window.GuioneroSetSaveIndicator?.('dirty','No guardado');window.dispatchEvent(new CustomEvent('guionero-studio-mutated'));if(notifyCloud)window.dispatchEvent(new CustomEvent('guionero-studio-change'));}
- catch(e){if(!window.GuioneroStudioBooting)window.GuioneroSetSaveIndicator?.('dirty','No guardado');saveFullStateToIndexedDB(snapshot).then(()=>{if(serial!==persistSerial)return;try{window.__guioneroSafeStorage.setItem(STORE,JSON.stringify(reducedLocalState(snapshot)));}catch(_){/* IndexedDB contains the confirmed full copy; startup will recover it if window.__guioneroSafeStorage is unavailable. */}window.dispatchEvent(new CustomEvent('guionero-studio-mutated'));if(notifyCloud)window.dispatchEvent(new CustomEvent('guionero-studio-change'));}).catch(err=>{if(serial!==persistSerial)return;window.GuioneroSetSaveIndicator?.('error','No guardado');toast('No se pudo guardar Paint ni el proyecto. Exporta el proyecto ahora. '+(err?.message||''));});}
+ const isChange=!exportingState;clearTimeout(idbSaveTimer);const serial=++persistSerial;model.version=7;model.camera={zoom,pan:{...pan}};const snapshot=JSON.parse(JSON.stringify(model));
+ try{window.__guioneroSafeStorage.setItem(STORE,JSON.stringify(snapshot));scheduleIndexedDBMirror(snapshot);if(!window.GuioneroStudioBooting)window.GuioneroSetSaveIndicator?.('dirty','No guardado');if(isChange)window.dispatchEvent(new CustomEvent('guionero-studio-mutated'));if(notifyCloud)window.dispatchEvent(new CustomEvent('guionero-studio-change'));}
+ catch(e){if(!window.GuioneroStudioBooting)window.GuioneroSetSaveIndicator?.('dirty','No guardado');saveFullStateToIndexedDB(snapshot).then(()=>{if(serial!==persistSerial)return;try{window.__guioneroSafeStorage.setItem(STORE,JSON.stringify(reducedLocalState(snapshot)));}catch(_){/* IndexedDB contains the confirmed full copy; startup will recover it if window.__guioneroSafeStorage is unavailable. */}if(isChange)window.dispatchEvent(new CustomEvent('guionero-studio-mutated'));if(notifyCloud)window.dispatchEvent(new CustomEvent('guionero-studio-change'));}).catch(err=>{if(serial!==persistSerial)return;window.GuioneroSetSaveIndicator?.('error','No guardado');toast('No se pudo guardar Paint ni el proyecto. Exporta el proyecto ahora. '+(err?.message||''));});}
 }
 function toast(msg){const t=$('toast');if(!t)return;t.textContent=msg;t.classList.add('show');clearTimeout(toast._timer);toast._timer=setTimeout(()=>t.classList.remove('show'),2500)}
 function safeText(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -2657,7 +2707,7 @@ $('newScriptBtn').addEventListener('click',()=>setTimeout(()=>{const b=readDOMBl
 $('mainTitle').addEventListener('input',persist);$('sidebarTitle').addEventListener('input',persist);
 // Public bridge used by the project library and the account sync; visual state is included without rebuilding the editor.
 function importStudioState(raw,options={}){if(!raw||!Array.isArray(raw.pages)||!Array.isArray(raw.connections))throw new Error('Proyecto Studio incompatible.');model={...model,...raw};model.scriptHistory=normalizeScriptHistory(model.scriptHistory);/* Marca de un formato que ya no existe. */delete model.guionMode;if(!Object.prototype.hasOwnProperty.call(raw,'pageLayoutInitialized'))delete model.pageLayoutInitialized;needsIdbHydration=raw.__indexedDBFallback===true;selectedPaintObjectId=null;paintSnapshot=null;paintDrawing=false;paintPanning=false;paintObjectDrag=null;paintLineStart=null;delete model.__indexedDBFallback;model.pages=Array.isArray(raw.pages)?raw.pages:[];model.images=Array.isArray(raw.images)?raw.images:[];model.boards=Array.isArray(raw.boards)&&raw.boards.length?raw.boards:[{id:'board-1',name:'Lienzo 1',data:null}];model.backgrounds=Array.isArray(raw.backgrounds)?raw.backgrounds:[];model.utilityNodes=Array.isArray(raw.utilityNodes)?raw.utilityNodes:[];model.utilityNodes.forEach(n=>{if(n.enabled===undefined)n.enabled=true;});model.orphanConnections=Array.isArray(raw.orphanConnections)?raw.orphanConnections:[];model.positions=raw.positions&&typeof raw.positions==='object'?raw.positions:{};model.connections=Array.isArray(raw.connections)?raw.connections:[];if(Array.isArray(model.links)){for(const l of model.links){if(l?.imageId&&l?.pageId&&!model.connections.some(c=>c.type==='visual'&&c.fromNode===l.imageId&&c.toNode===l.pageId))model.connections.push({id:makeId('edge'),type:'visual',fromNode:l.imageId,fromPort:'visual-out',toNode:l.pageId,toPort:'visual-in'});}delete model.links;}model.activeBoard=model.boards.some(b=>b.id===raw.activeBoard)?raw.activeBoard:model.boards[0].id;initializePages();migrateLegacyShadingNodes();zoom=model.camera?.zoom||.8;pan={...(model.camera?.pan||{x:55,y:50})};paintZoom=model.paintCamera?.zoom||.38;paintPan={...(model.paintCamera?.pan||{x:24,y:20})};loadBoard();applyPaintCamera();persist(options.notifyCloud!==false);renderNote();renderScriptFromViewer();}
-window.GuioneroStudio={getScriptHistory:()=>JSON.parse(JSON.stringify(normalizeScriptHistory(model.scriptHistory))),setScriptHistory:(value,save=true)=>{model.scriptHistory=normalizeScriptHistory(value);if(save)persist(false);return JSON.parse(JSON.stringify(model.scriptHistory));},exportState:()=>{if($('panePaint')?.classList.contains('active'))saveBoard(false);syncScriptToPages(false);return JSON.parse(JSON.stringify(model));},flushPersistence:()=>{clearTimeout(idbSaveTimer);const snapshot=JSON.parse(JSON.stringify(model));snapshot.version=7;snapshot.camera={zoom,pan:{...pan}};return saveFullStateToIndexedDB(snapshot);},importState:(raw,options={})=>importStudioState(raw,options),getActiveBoardId:()=>model.activeBoard,getPaintView:()=>({zoom:paintZoom,pan:{...paintPan}}),resetPaintView:()=>{const v=$('paintViewport')||paintWork;paintZoom=1;paintPan={x:(v.clientWidth-canvas.width)/2,y:(v.clientHeight-canvas.height)/2};applyPaintCamera();persist(false);},composePaintBoard:()=>composeBoardData(board()),composePaintLayer:layerId=>composeBoardData(board(),layerId),recordPaintUndo,undoPaintAction,redoPaintAction,fitPaintView:()=>{$('paintFit').click();},getPages:()=>JSON.parse(JSON.stringify(model.pages)),
+window.GuioneroStudio={getScriptHistory:()=>JSON.parse(JSON.stringify(normalizeScriptHistory(model.scriptHistory))),setScriptHistory:(value,save=true)=>{model.scriptHistory=normalizeScriptHistory(value);if(save)persist(false);return JSON.parse(JSON.stringify(model.scriptHistory));},exportState:()=>{const before=exportingState;exportingState=true;try{if($('panePaint')?.classList.contains('active'))saveBoard(false);syncScriptToPages(false);}finally{exportingState=before;}return JSON.parse(JSON.stringify(model));},flushPersistence:()=>{clearTimeout(idbSaveTimer);const snapshot=JSON.parse(JSON.stringify(model));snapshot.version=7;snapshot.camera={zoom,pan:{...pan}};return saveFullStateToIndexedDB(snapshot);},importState:(raw,options={})=>importStudioState(raw,options),getActiveBoardId:()=>model.activeBoard,getPaintView:()=>({zoom:paintZoom,pan:{...paintPan}}),resetPaintView:()=>{const v=$('paintViewport')||paintWork;paintZoom=1;paintPan={x:(v.clientWidth-canvas.width)/2,y:(v.clientHeight-canvas.height)/2};applyPaintCamera();persist(false);},composePaintBoard:()=>composeBoardData(board()),composePaintLayer:layerId=>composeBoardData(board(),layerId),recordPaintUndo,undoPaintAction,redoPaintAction,fitPaintView:()=>{$('paintFit').click();},getPages:()=>JSON.parse(JSON.stringify(model.pages)),
 listPaintBoards:()=>{try{if($('panePaint')?.classList.contains('active'))saveBoard(false);}catch(_){}return (model.boards||[]).map((b,index)=>({id:b.id,name:b.name||'Lienzo',data:b.data||b.layers?.find(l=>l.data)?.data||null,updatedAt:Number(b.updatedAt)||Number(b.createdAt)||0,index,active:b.id===model.activeBoard}));},
 openPaintBoard:id=>{if(!model.boards.some(b=>b.id===id))return false;if(model.activeBoard!==id){saveBoard(false);model.activeBoard=id;selectedPaintObjectId=null;loadBoard();persist(false);}return true;},
 setPaintView:(nextZoom,nextPan)=>{paintZoom=Math.max(.04,Math.min(2,Number(nextZoom)||paintZoom));if(nextPan&&Number.isFinite(nextPan.x)&&Number.isFinite(nextPan.y))paintPan={x:nextPan.x,y:nextPan.y};applyPaintCamera();},
@@ -4219,19 +4269,19 @@ body.android-device #paintToolbar {scrollbar-width:thin}
 }
 </style>
 <!-- Iconos y panel lateral por secciones. -->
-<link rel="stylesheet" href="./guionero-panel.css?v=20261229e">
+<link rel="stylesheet" href="./guionero-panel.css?v=20261230a">
 <!-- ?v= evita que el navegador use una copia vieja de estos archivos: cámbialo cuando cambien. -->
-<script src="./guionero-script-pages.js?v=20261226a" defer></script>
+<script src="./guionero-script-pages.js?v=20261230a" defer></script>
 <script src="./guionero-print.js?v=20261229d" defer></script>
 <script src="./guionero-script-paste.js?v=20261229d" defer></script>
 <script src="./guionero-writing-aids.js?v=20261229d" defer></script>
 <script src="./guionero-undo.js?v=20261229e" defer></script>
-<script src="./guionero-mobile-crossplatform.js?v=20261227a" defer></script>
+<script src="./guionero-mobile-crossplatform.js?v=20261230a" defer></script>
 <script src="./guionero-brushes.js?v=20261228a" defer></script>
 <script src="./guionero-paint-freeform.js?v=20261227b" defer></script>
 <script src="./guionero-config.js?v=20261220d" defer></script>
 <script src="./guionero-google-drive.js?v=20261223a" defer></script>
-<script src="./guionero-account.js?v=20261229e" defer></script>
+<script src="./guionero-account.js?v=20261230a" defer></script>
 <script src="./guionero-production.js?v=20261229d" defer></script>
 <script src="./guionero-editor-copy.js?v=20261227a" defer></script>
 <script src="./guionero-comments.js?v=20261227a" defer></script>

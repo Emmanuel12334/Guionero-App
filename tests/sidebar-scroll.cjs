@@ -104,6 +104,35 @@ async function checkSections(page, label, touch) {
   }
 }
 
+// Cada personaje se abre y se cierra; dentro salen las hojas donde está, una vez cada una y las mismas que se ven en el papel.
+async function checkCharacterPages(page, label, press) {
+  await press(page.locator('[data-gp-tab="personajes"]'));
+  const enma = page.locator('.nav-character[data-name="ENMA"]'), luis = page.locator('.nav-character[data-name="LUIS"]');
+  const pagesIn = item => item.locator('.nav-page').evaluateAll(list => list.map(b => b.textContent.trim()));
+  assert.equal(await page.locator('.nav-page').count(), 0, label + ': al principio están cerrados');
+  await press(enma.locator('.nav-item'));
+  const expected = await page.evaluate(() => {
+    const y = el => el.getBoundingClientRect().top, numbers = [...document.querySelectorAll('.script-page-number')], out = new Set();
+    for (const l of document.querySelectorAll('#script .script-line[data-type="CHARACTER"]')) if (l.textContent.trim() === 'ENMA') out.add(Math.max(1, numbers.filter(n => y(n) <= y(l)).length));
+    return [...out].map(n => 'ENMA Página ' + n);
+  });
+  assert.ok(expected.length > 1, label + ': el guion de prueba tiene a ENMA en varias hojas');
+  assert.deepEqual(await pagesIn(enma), expected, label + ': las hojas de ENMA');
+  await press(luis.locator('.nav-item'));
+  assert.ok((await pagesIn(luis)).length >= 1 && (await pagesIn(enma)).length, label + ': se pueden tener varios abiertos');
+  await press(luis.locator('.nav-item'));
+  assert.equal(await luis.locator('.nav-pages').isVisible(), false, label + ': otro toque lo cierra');
+  const fits = await page.evaluate(() => { const m = document.getElementById('gpMain'); return m.scrollWidth - m.clientWidth <= 1 && [...document.querySelectorAll('.nav-page')].every(b => b.scrollWidth <= b.clientWidth + 1); });
+  assert.ok(fits, label + ': las hojas caben a lo ancho');
+  if (process.env.CAPTURAS) await page.screenshot({ path: process.env.CAPTURAS + '/' + label.replace(/\W+/g, '-') + '.png' });
+  // Una hoja lleva a la línea del personaje en esa hoja.
+  await press(enma.locator('.nav-page').last());
+  await page.waitForFunction(n => {
+    const lines = [...document.querySelectorAll('#script .script-line[data-type="CHARACTER"]')].filter(l => l.textContent.trim() === 'ENMA');
+    return lines.some(l => { const r = l.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && window.GuioneroScriptPages.pagesOf([l])[0] === n; });
+  }, Number(expected.at(-1).match(/\d+$/)[0]), { timeout:5000 });
+}
+
 async function runDesktop(width, height) {
   const label = 'Escritorio ' + width + 'x' + height;
   const browser = await chromium.launch({ headless:true });
@@ -116,6 +145,12 @@ async function runDesktop(width, height) {
     await page.locator('[data-gp-tab="proyecto"]').click();
     assert.ok(await page.locator('#projectSaveBtn').isVisible(), label + ': también en Node');
     await page.locator('#tabScript').click();
+
+    await checkCharacterPages(page, label, l => l.click());
+    // También desde Node: vuelve al guion.
+    await page.locator('#tabNote').click();
+    await page.locator('.nav-character[data-name="ENMA"] .nav-page').first().click();
+    await page.waitForFunction(() => document.getElementById('paneScript').classList.contains('active') && [...document.querySelectorAll('#script .script-line[data-type="CHARACTER"]')].some(l => { const r = l.getBoundingClientRect(); return l.textContent.trim() === 'ENMA' && r.top >= 0 && r.bottom <= innerHeight; }), null, { timeout:5000 });
 
     // Las escenas bajan con la rueda del ratón.
     await page.locator('[data-gp-tab="escenas"]').click();
@@ -167,9 +202,8 @@ async function runPhone(browserType, device, label) {
     assert.ok(menu.left >= 0 && menu.right <= menu.side + 1 && menu.bottom <= menu.height + 1, label + ': la lista de guiones cabe en el menú ' + JSON.stringify(menu));
     await page.locator('.guionero-project-trigger').tap();
 
-    // Tocar el último personaje lleva a su línea y cierra el menú.
-    await page.locator('[data-gp-tab="personajes"]').tap();
-    await page.locator('#characterNav .nav-item').last().tap();
+    // Tocar una hoja de un personaje lleva a su línea y cierra el menú.
+    await checkCharacterPages(page, label, l => l.tap());
     await page.waitForFunction(() => !document.getElementById('sidebar').classList.contains('open'), null, { timeout:5000 });
     await open();
     assert.deepEqual(errors, [], label + ': errores de JavaScript: ' + errors.join(' | '));
