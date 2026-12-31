@@ -106,7 +106,7 @@
     return {
       title: t('Tu primer guion', 'Your first script'),
       lead: t('Ponle un nombre y elige cómo empezar.', 'Give it a name and choose how to start.'),
-      last: () => answers.bring ? t('Elegir archivo', 'Choose file') : t('Empezar a escribir', 'Start writing'),
+      last: () => answers.bring ? t('Elegir archivo', 'Choose file') : t('Empezar', 'Start'),
       body: () => {
         const name = make('input', { type: 'text', className: 'gw-name', maxLength: 120, value: answers.name, placeholder: suggested, autocomplete: 'off' });
         name.addEventListener('input', () => { answers.name = name.value; });

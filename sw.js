@@ -6,18 +6,18 @@
  * - La versión nueva espera. guionero-app.js la activa al abrir Guionero o cuando se toca «Actualizar».
  */
 'use strict';
-const VERSION = '2026-12-30-1aa14ba5';
+const VERSION = '2026-12-30-081a0cab';
 const FILES = {
   "./guionero-account.js?v=20261230h": "fd52fae446b56e2aed249ca9246511c773205c6e2edcbec242e8b6bfbb11d691",
   "./guionero-app.js?v=20261230i": "5fd74bbaadfba7acbe24143d0b6de7366f16317a61b516f64a8434102fbc7dd3",
-  "./guionero-bienvenida.css?v=20261230i": "84ea974479f9a7bb848a36f253b4365f7c8af08a574dc50a006ddd69c9e5e815",
-  "./guionero-bienvenida.js?v=20261230i": "25bece3847d2f754ac1db07f844d3d805d22dfbf7d7e61bb5315ce4efd09888b",
+  "./guionero-bienvenida.css?v=20261230i": "5c48cd8ee8c7bf46240e64840a084e705dcf47fcf6e87bca18d6922a195d8dbc",
+  "./guionero-bienvenida.js?v=20261230i": "c4c4f5b08becf30137e557931619c5922efc72455da81649035ba50d9b473276",
   "./guionero-brushes.js?v=20261228a": "2d9ddacf98b4f14cb39e22da4e45c039bc1d19246ff4b32650328cf3e737d346",
   "./guionero-buscar.js?v=20261230b": "0e9f5a78bda99f774b7f981f2c2e3121741ca44e606829aaa409fb34ffb7886f",
   "./guionero-comments.css?v=20261230h": "eb65e4d02248e21182352e3789a2ad93b6441fb981b546e97f5b79a02240a11b",
   "./guionero-comments.js?v=20261230h": "1866e789bb937abb04e41b3a937b04bd65288389d3eb1d40793ff68a69b8799c",
   "./guionero-config.js?v=20261220d": "31a57086aefc54ba8746e10635b9d213e9ce2a77e342455faa4e98f72dc5e905",
-  "./guionero-distribucion.css?v=20261230i": "4a13f8806cbb24fcfe135d997e28fa8b7a0f7e4430d86139656fccb9989b599e",
+  "./guionero-distribucion.css?v=20261230i": "a78d85477a03a822a81a9093fbe5e44c7030b204346cf44d6ac8cddbb0585842",
   "./guionero-distribucion.js?v=20261230i": "25ea93fed61c44911faa760996deeb4739b2339b74f468a0f1945527f065d327",
   "./guionero-editor-copy.js?v=20261227a": "08bd2de5ea4996a3cf8c3bca43a4679e3d3a6007e0330899df58ff091b2a7da7",
   "./guionero-fountain.js?v=20261230a": "cb66c198c08e9711aa2ee725494b6c43a9c7cb8eef2c2b1fb82bf030a5aed71a",
