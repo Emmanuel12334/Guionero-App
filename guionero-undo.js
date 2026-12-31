@@ -1,4 +1,4 @@
-/* Guionero · Deshacer y rehacer en el guion (Ctrl+Z, Ctrl+Y, Ctrl+Mayús+Z; en Mac, con Cmd).
+/* Guionero · Deshacer y rehacer en el guion (Ctrl+Z y Ctrl+Mayús+Z; en Mac, con Cmd).
  *
  * El editor cambia líneas por su cuenta (pegar un guion, Enter, tipos de línea, punto automático) y el historial del
  * navegador no lo sabe: deshacía solo un trozo y dejaba el guion a medias. Aquí se guarda cómo estaba el guion
@@ -121,7 +121,9 @@
       const key = e.key.toLowerCase();
       if ((e.ctrlKey || e.metaKey) && !e.altKey && (key === 'z' || key === 'y')) {
         e.preventDefault(); e.stopPropagation();
-        if (key === 'y' || e.shiftKey) doRedo(); else doUndo();
+        // Ctrl+Y ya no rehace: aquí solo se evita que el navegador abra su historial.
+        if (key === 'y') return;
+        if (e.shiftKey) doRedo(); else doUndo();
         return;
       }
       if (!now) now = capture(); else remember();

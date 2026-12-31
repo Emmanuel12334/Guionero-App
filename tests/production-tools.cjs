@@ -74,7 +74,7 @@ async function run(browser, options, label) {
   const act = locator => mobile ? locator.tap() : locator.click();
   const openMenu = async (section = 'herramientas') => {
     await openDrawer();
-    await act(page.locator('[data-gp-tab="' + section + '"]'));
+    if (await page.evaluate(t => window.GuioneroPanel.current() !== t || !document.getElementById('gpMain').offsetParent, section)) await act(page.locator('[data-gp-tab="' + section + '"]')); // En computadora, tocar la sección abierta la pliega.
   };
   const openDrawer = async () => {
     if (!mobile) return;

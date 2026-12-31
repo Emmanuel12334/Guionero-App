@@ -133,7 +133,11 @@ async function run() {
     await checkGateFits(pc.page, 'Computadora');
     await signIn(pc);
     await waitFor(() => Object.values(db.get('users/uid-enma/index') || {}).some(e => e.title === 'Mi video local'), 'el guion local debe subirse a la cuenta al entrar');
-    assert.ok(await pc.page.locator('#guioneroAccountBtn').isVisible(), 'Computadora: el botón de cuenta debe verse');
+    // En computadora la cuenta está solo en la columna de la izquierda, y desde ahí se abre.
+    assert.equal(await pc.page.locator('#guioneroAccountBtn').isVisible(), false, 'Computadora: la cuenta no se repite arriba');
+    await pc.page.click('[data-gp-tab="cuenta"]'); await pc.page.click('#gpAccountBtn');
+    await pc.page.locator('[role="dialog"]:visible', { hasText: 'Cerrar sesión' }).waitFor({ timeout: 5000 }); await pc.page.keyboard.press('Escape');
+    await pc.page.click('[data-gp-tab="proyecto"]');
     console.log('PASS Computadora: pide entrar, sube el guion que ya tenía y muestra la cuenta');
 
     // 2) Teléfono Android: entra y encuentra el guion.
@@ -286,7 +290,7 @@ async function run() {
     await open(pc.page); // Al entrar se suben los que faltan en la cuenta.
     await waitFor(async () => (await local(android.page)).length === 5 && (await local(iphone.page)).length === 5, 'los guiones nuevos deben llegar a los otros dispositivos', 20000);
     const remove = async (page, picks) => {
-      await page.evaluate(() => { document.querySelector('[data-gp-tab="proyecto"]').click(); if (document.querySelector('.guionero-project-menu').hidden) document.querySelector('.guionero-project-trigger').click(); });
+      await page.evaluate(() => { if (window.GuioneroPanel.current() !== 'proyecto') document.querySelector('[data-gp-tab="proyecto"]').click(); if (document.querySelector('.guionero-project-menu').hidden) document.querySelector('.guionero-project-trigger').click(); });
       for (const id of picks) await page.evaluate(id => document.querySelector('.guionero-project-row[data-value="' + id + '"] .guionero-project-check').click(), id);
       await page.evaluate(() => document.querySelector('.guionero-project-delete-marked').click());
       const dialog = page.locator('.guionero-project-dialog');

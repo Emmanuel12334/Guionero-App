@@ -90,7 +90,7 @@
       ['save', account ? t('Se guarda solo en tu cuenta de Google, en cada pausa.', 'It saves by itself to your Google account, every time you pause.') : t('Se guarda solo en este navegador, mientras escribes.', 'It saves by itself in this browser, as you write.')],
       account && ['cloud', t('Empiezas en la computadora y sigues en el teléfono, con la misma cuenta.', 'Start on your computer and carry on from your phone, with the same account.')],
       ['book', t('Si borras algo sin querer, está en Herramientas → Versiones anteriores.', 'If you delete something by mistake, it is in Tools → Previous versions.')],
-      ['share', t('Con Exportar lo sacas en PDF, EPUB o para Final Draft.', 'Use Export to get it as PDF, EPUB or for Final Draft.')]
+      ['share', document.body.classList.contains('guionero-desk') ? t('En Archivo lo exportas en PDF, EPUB o para Final Draft.', 'Export it from Archivo as PDF, EPUB or for Final Draft.') : t('Con Exportar lo sacas en PDF, EPUB o para Final Draft.', 'Use Export to get it as PDF, EPUB or for Final Draft.')]
     ].filter(Boolean);
     return {
       title: t('A tu gusto, y siempre guardado', 'Your way, and always saved'),

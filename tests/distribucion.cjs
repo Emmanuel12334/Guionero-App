@@ -21,7 +21,7 @@ const fill = page => page.evaluate(() => {
 const geometry = page => page.evaluate(() => {
   const box = s => { const e = document.querySelector(s), r = e?.getBoundingClientRect(); return r && r.width ? { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), b: Math.round(r.bottom) } : null; };
   const cut = [...document.querySelectorAll('.topbar button, .script-rail button:not(.shade-swatch)')].filter(b => b.offsetParent).filter(b => { const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.left < 0 || r.right > innerWidth || !hit || !(b === hit || b.contains(hit)); }).map(b => b.id || b.textContent);
-  return { top: box('.topbar'), menus: box('#guioneroMenubar'), tabs: box('.studio-tabs'), actions: box('.top-actions'), rail: box('#scriptRail'), page: box('#paper'), work: box('#workspace'), side: box('#sidebar'), panel: box('#gpMain'), title: box('#mainTitle'), save: box('#newScriptBtn'), foot: box('.gp-foot'), list: box('#gdProjects'), cut, over: document.documentElement.scrollWidth - innerWidth, h: innerHeight };
+  return { top: box('.topbar'), menus: box('#guioneroMenubar'), tabs: box('.studio-tabs'), actions: box('.top-actions'), rail: box('#scriptRail'), page: box('#paper'), work: box('#workspace'), side: box('#sidebar'), panel: box('#gpMain'), title: box('#mainTitle'), save: box('#newScriptBtn'), foot: box('.gp-foot'), card: box('#sidebar .project-meta'), last: box('#googleDriveBtn') || box('#projectSaveAsBtn'), cut, over: document.documentElement.scrollWidth - innerWidth, h: innerHeight };
 });
 
 async function desktop(width, height) {
@@ -35,7 +35,8 @@ async function desktop(width, height) {
     assert.ok(Math.abs(g.rail.b - g.page.t) <= 1 && Math.abs(g.top.b - g.rail.t) <= 1, at + 'y está pegada entre la fila de arriba y la hoja ' + info);
     assert.ok(Math.abs((g.page.l - g.side.r) - (width - g.page.r)) <= 20, at + 'la hoja queda en el centro ' + info);
     for (const k of ['menus', 'tabs', 'actions']) assert.ok(g[k].t >= g.top.t && g[k].b <= g.top.b, at + k + ' en la fila de arriba ' + info);
-    assert.ok(g.title.b < g.list.t && g.list.b <= g.save.t && g.save.b < g.foot.t && Math.abs(g.foot.b - g.h) <= 1, at + 'panel: nombre, guiones, archivo y guardado, en ese orden ' + info);
+    assert.ok(g.title.b < g.card.t && g.card.b <= g.save.t && g.save.t - g.card.b < 40 && g.last.b <= g.foot.t && Math.abs(g.foot.b - g.h) <= 1, at + 'panel: nombre, nuevo guion y las acciones arriba, el guardado abajo ' + info);
+    assert.equal(await page.getByText('Mis guiones', { exact: true }).count(), 0, at + 'los guiones están solo en Proyectos');
     await page.screenshot({ path: path.join(shots, width + 'x' + height + '.png') });
     await page.evaluate(() => document.getElementById('workspace').scrollTo({ top: 700, behavior: 'instant' }));
     assert.deepEqual((await geometry(page)).rail, g.rail, at + 'al bajar, la barra sigue en su sitio');
@@ -44,6 +45,17 @@ async function desktop(width, height) {
     assert.ok(!g.panel && g.side.r - g.side.l === 66 && Math.abs(g.rail.l - g.page.l) <= 1, at + 'panel cerrado ' + JSON.stringify(g));
     await page.reload(); await booted(page); assert.equal((await geometry(page)).panel, null, at + 'sigue cerrado al volver');
     await page.click('[data-gp-tab="escenas"]'); assert.ok((await geometry(page)).panel, at + 'una sección lo abre');
+    // La misma sección lo pliega y lo vuelve a abrir; otra sección solo cambia lo que se ve.
+    const panel = async () => !!(await geometry(page)).panel;
+    await page.click('[data-gp-tab="escenas"]'); assert.equal(await panel(), false, at + 'la misma sección lo pliega');
+    await page.click('[data-gp-tab="escenas"]'); assert.equal(await panel(), true, at + 'y lo abre otra vez');
+    await page.click('[data-gp-tab="proyecto"]'); assert.equal(await panel(), true, at + 'pasar a otra sección no lo pliega');
+    await page.click('[data-gp-tab="proyecto"]'); assert.equal(await panel(), false, at + 'Proyecto se pliega con otro clic');
+    await page.click('[data-gp-tab="proyecto"]'); assert.equal(await panel(), true);
+    // Proyecto no lleva punto de color, salvo si algo no se pudo guardar.
+    const dot = page.locator('#gpSaveDot'); for (const [state, on] of [['saved', false], ['saving', false], ['error', true]]) { await dot.evaluate((d, s) => { d.dataset.state = s; }, state); assert.equal(await dot.isVisible(), on, at + 'punto: ' + state); }
+    // Exportar y Cuenta no se repiten arriba.
+    assert.deepEqual(await page.locator('.topbar .top-actions button:visible').evaluateAll(b => b.map(x => x.id)), ['themeBtn'], at + 'arriba solo queda el modo claro u oscuro');
     assert.deepEqual(errors, []);
     console.log('PASS ' + at + 'el reparto de la pantalla');
   } catch (e) { await page.screenshot({ path: path.join(shots, 'error.png') }).catch(() => {}); throw e; } finally { await browser.close(); }
@@ -59,6 +71,15 @@ async function menus() {
     await page.evaluate(() => { const l = [...document.querySelectorAll('#script .script-line')].find(x => x.textContent === 'Línea 3 del guion.'); document.getElementById('script').focus(); getSelection().collapse(l.firstChild || l, 4); });
     const type = () => page.evaluate(() => [...document.querySelectorAll('#script .script-line')].find(x => x.textContent === 'Línea 3 del guion.').dataset.type);
     await pickItem('Formato', 'Diálogo'); assert.equal(await type(), 'DIALOGUE'); await pickItem('Editar', 'Deshacer'); assert.equal(await type(), 'ACTION');
+    // Rehacer es Ctrl+Mayús+Z; Ctrl+Y no hace nada.
+    await page.keyboard.press('Control+y'); assert.equal(await type(), 'ACTION'); await page.keyboard.press('Control+Shift+Z'); assert.equal(await type(), 'DIALOGUE'); await page.keyboard.press('Control+z'); assert.equal(await type(), 'ACTION');
+    assert.equal(await page.getAttribute('#scriptRedoBtn', 'title'), 'Rehacer (Ctrl+Shift+Z)');
+    // Exportar desde Archivo sigue sacando el guion.
+    const [file] = await Promise.all([page.waitForEvent('download'), pickItem('Archivo', 'Exportar Fountain')]); assert.match(file.suggestedFilename(), /\.fountain$/);
+    // Estructuras narrativas abre con las tarjetas, sin texto antes ni franja vacía debajo.
+    await pickItem('Herramientas', 'Estructura');
+    assert.deepEqual(await page.evaluate(() => [document.getElementById('guioneroStructureBody').firstElementChild.className, document.querySelectorAll('.guionero-structure-card').length > 3, document.getElementById('guioneroStructureFooter').offsetHeight]), ['guionero-structure-list', true, 0]);
+    await page.locator('.guionero-structure-card').first().click(); assert.ok(await page.locator('#guioneroStructureFooter button').first().isVisible(), 'dentro de una, se puede volver'); await page.locator('#guioneroStructureModal [data-close-structure]').first().click();
     await pickItem('Ver', 'Node'); assert.equal(await page.getAttribute('#tabNote', 'aria-selected'), 'true');
     await page.click('[data-menu="Formato"]'); assert.equal(await page.locator('.gd-menu button:not(:disabled)').count(), 0, 'fuera de Script no se da formato');
     // Con el teclado: flechas y Escape.
@@ -67,20 +88,22 @@ async function menus() {
     await page.keyboard.press('ArrowLeft'); assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Cómo funciona Guionero'); await page.keyboard.press('Escape');
     assert.equal(await page.evaluate(() => document.activeElement.dataset.menu), 'Ayuda');
     await pickItem('Ver', 'Script');
-    // La lista de guiones: el abierto va marcado y con un clic se cambia.
+    // Los guiones, en Proyectos: el abierto va marcado y con un clic se cambia.
     await page.fill('#mainTitle', 'Uno'); await page.evaluate(() => window.GuioneroProjectLibraryAPI.saveNow());
     await page.click('#newScriptBtn'); await page.getByRole('button', { name: 'Crear guion' }).click();
     await page.waitForFunction(() => document.getElementById('mainTitle').value === 'Mi guion' && !window.GuioneroProjectLibraryAPI.isBusy()); await page.waitForTimeout(400);
-    assert.deepEqual(await page.locator('#gdProjects .gd-project-name').allTextContents().then(a => a.sort()), ['Mi guion', 'Uno']);
-    assert.equal(await page.locator('#gdProjects [aria-current] .gd-project-name').textContent(), 'Mi guion');
-    await page.locator('#gdProjects .gd-project', { hasText: 'Uno' }).click(); await page.waitForTimeout(300);
+    await page.click('.guionero-project-trigger');
+    assert.deepEqual(await page.locator('.guionero-project-name').allTextContents().then(a => a.sort()), ['Mi guion', 'Uno']);
+    assert.equal(await page.locator('.guionero-project-option[aria-current] .guionero-project-name').textContent(), 'Mi guion');
+    await page.click('.guionero-project-trigger'); assert.equal(await page.locator('.guionero-project-menu').isVisible(), false, 'Proyectos se abre y se cierra con el mismo botón'); await page.click('.guionero-project-trigger');
+    await page.locator('.guionero-project-option', { hasText: 'Uno' }).click(); await page.waitForTimeout(300);
     const ask = page.locator('[role="dialog"] button.primary, [role="dialog"] .primary-button').first(); if (await ask.isVisible().catch(() => false)) await ask.click();
-    await page.waitForFunction(() => document.getElementById('mainTitle').value === 'Uno' && document.querySelector('#gdProjects [aria-current] .gd-project-name')?.textContent === 'Uno');
+    await page.waitForFunction(() => document.getElementById('mainTitle').value === 'Uno');
     // Una ventana estrecha vuelve al menú de antes, y al ensancharla todo regresa.
     await page.setViewportSize({ width: 600, height: 700 }); await page.waitForTimeout(400);
     assert.deepEqual(await page.evaluate(() => [document.querySelector('.topbar .doc-heading') !== null, document.querySelector('.topbar').nextElementSibling.className, !!document.getElementById('guioneroMenubar'), document.getElementById('scriptRail').style.width]), [true, 'studio-tabs', false, '']);
     await page.setViewportSize({ width: 1366, height: 620 }); await page.waitForTimeout(400);
-    const g = await geometry(page); assert.ok(g.menus && g.title.b < g.list.t && Math.abs(g.rail.l - g.page.l) <= 1, JSON.stringify(g));
+    const g = await geometry(page); assert.ok(g.menus && g.title.b < g.save.t && Math.abs(g.rail.l - g.page.l) <= 1, JSON.stringify(g));
     assert.equal(await page.inputValue('#mainTitle'), 'Uno');
     assert.deepEqual(errors, []);
     console.log('PASS menús, lista de guiones y ventana estrecha');

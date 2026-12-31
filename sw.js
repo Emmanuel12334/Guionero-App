@@ -6,19 +6,19 @@
  * - La versión nueva espera. guionero-app.js la activa al abrir Guionero o cuando se toca «Actualizar».
  */
 'use strict';
-const VERSION = '2026-12-31-3f410501';
+const VERSION = '2026-12-31-b4742510';
 const FILES = {
   "./guionero-account.js?v=20261230h": "fd52fae446b56e2aed249ca9246511c773205c6e2edcbec242e8b6bfbb11d691",
   "./guionero-app.js?v=20261230i": "5fd74bbaadfba7acbe24143d0b6de7366f16317a61b516f64a8434102fbc7dd3",
   "./guionero-bienvenida.css?v=20261230i": "5c48cd8ee8c7bf46240e64840a084e705dcf47fcf6e87bca18d6922a195d8dbc",
-  "./guionero-bienvenida.js?v=20261230i": "c4c4f5b08becf30137e557931619c5922efc72455da81649035ba50d9b473276",
+  "./guionero-bienvenida.js?v=20261231b": "a26983fe0f67eea606df3fbb756e0a901cfc44fab308a5e9144e1b8c5e7ba71c",
   "./guionero-brushes.js?v=20261228a": "2d9ddacf98b4f14cb39e22da4e45c039bc1d19246ff4b32650328cf3e737d346",
   "./guionero-buscar.js?v=20261230b": "0e9f5a78bda99f774b7f981f2c2e3121741ca44e606829aaa409fb34ffb7886f",
   "./guionero-comments.css?v=20261230h": "eb65e4d02248e21182352e3789a2ad93b6441fb981b546e97f5b79a02240a11b",
   "./guionero-comments.js?v=20261230h": "1866e789bb937abb04e41b3a937b04bd65288389d3eb1d40793ff68a69b8799c",
   "./guionero-config.js?v=20261220d": "31a57086aefc54ba8746e10635b9d213e9ce2a77e342455faa4e98f72dc5e905",
-  "./guionero-distribucion.css?v=20261230i": "a78d85477a03a822a81a9093fbe5e44c7030b204346cf44d6ac8cddbb0585842",
-  "./guionero-distribucion.js?v=20261230i": "25ea93fed61c44911faa760996deeb4739b2339b74f468a0f1945527f065d327",
+  "./guionero-distribucion.css?v=20261231b": "ada688d3d847bcdbcc6e0a5d5cb351dcc78864d181f86d2edff264dc7cc09f26",
+  "./guionero-distribucion.js?v=20261231b": "8f4b91c698fdf9c3bf42383b9968b2d3cec1c399ec571ab18e20fee0a572e089",
   "./guionero-editor-copy.js?v=20261227a": "08bd2de5ea4996a3cf8c3bca43a4679e3d3a6007e0330899df58ff091b2a7da7",
   "./guionero-fountain.js?v=20261230a": "cb66c198c08e9711aa2ee725494b6c43a9c7cb8eef2c2b1fb82bf030a5aed71a",
   "./guionero-google-drive.js?v=20261223a": "a90d01d06bfb997c0da3818e9253d1a061195a25179bdf933a700d236c837b3c",
@@ -27,8 +27,8 @@ const FILES = {
   "./guionero-ortografia.js?v=20261230h": "3f1735a2d841e14576531a9dd8ce949754bf27a26fac9e453da0ebb0e0fda7d4",
   "./guionero-paint-freeform.css?v=20261229a": "eea068107b132392637c43ee122fb55fcfb88c1f08f92ebebec996d60b5e142f",
   "./guionero-paint-freeform.js?v=20261231a": "a797e99e8bcc52e188eddcba2c05f2c106dcf3ccef919853a2d5d7df8f94dc47",
-  "./guionero-panel.css?v=20261230i": "a829ff15e7f85512702182acd1b03203d7544957e4ab5b4bd7339a6cd8e988fe",
-  "./guionero-panel.js?v=20261230i": "3df0115bb8a13d140332ef52b76b38465279413a3bd4ccdc80b26fdf21ade99f",
+  "./guionero-panel.css?v=20261231b": "19090afb0f82de2028083d91bdf5b729c88c640d89ed28f758a5728585b8dd56",
+  "./guionero-panel.js?v=20261231b": "ea713272ea8b75e785262a9caedef9557e4e6600e579608086ed429c3b57c278",
   "./guionero-print.js?v=20261230f": "55a49799383e37631e96c4d445c0368732eaea6c1bc8974c6a3a5354f772a569",
   "./guionero-production.css?v=20261220d": "195800630bd17cbf7730b2881f2b998a6a6276dd2ef39a4fd5a1b9263162548a",
   "./guionero-production.js?v=20261230b": "5e264fe647eb1848ea5effdfb6ebb271b912c7abc919b69fb48d731b529a2b93",
@@ -37,11 +37,11 @@ const FILES = {
   "./guionero-script-paste.js?v=20261230a": "9a51f1006b4fa6ffc2ee885d73ff226981cd76dd0b312ddcbe5abcd6553910ee",
   "./guionero-tabs.js?v=20261229c": "b740dc8eaf6af24ab6ca5dfb0b1d8d5372dc5fe4fcb275d806d3501366e891dd",
   "./guionero-tildes.js?v=20261230h": "b4ab0eb81cc46edf4e13097793c67deacf34ce5476b4459e8140ba4b73a6b967",
-  "./guionero-undo.js?v=20261231a": "d4edddace994ac63fd9293121a0d33ef65551465ae89a228266be69f090ad1fe",
+  "./guionero-undo.js?v=20261231b": "e428eb9f44357b5aadebb448c8b17fdb54a0748ad70d79986cd738bbe89c36a9",
   "./guionero-versiones.js?v=20261230b": "e1ed1b991a0f616f9a931acddd51e2ac67bd92d4de7c954b8b7dc5cab3fb8fa8",
   "./guionero-writing-aids.js?v=20261230g": "722aca9f537515235ab31ed49c7436cf34b9b467784ae219f0e7871d04333a48",
   "./iconos/icono-192.png": "b91323c2a908f74fa93040fb253d09216b5d657201d2eaa65afeb66fbd3642d0",
-  "./index.html": "f4e880f398b5d6a983459598930f247a6d76ed7329b67b7445f455c90cbdcc53",
+  "./index.html": "1cdc90f8889cc267d8e115ddcc2e13c16200e62e9cd98d6f21c925ed4e49f52f",
   "./manifest.webmanifest": "8ac1a75c8b21ded836e591a0b6d5886413ee12ae1e677955d4a4dc007ba34e71",
   "./ortografia/en.bin": "9f82e7962d237fc1bca24644cb9a2862b35654500ba648a501691545f80905c4",
   "./ortografia/es.bin": "ff5d3d2598d5df904af540a60a917b0241886d0c5628b307c007aff8e7825aa8",

@@ -89,11 +89,11 @@ function measure(selectors) {
 
 async function checkSections(page, label, touch) {
   const press = locator => touch ? locator.tap() : locator.click();
-  // En la computadora el nombre del guion va arriba del panel, en todas las secciones, y los guiones se ven en una lista.
-  const SECTIONS = touch ? ALL : { ...ALL, proyecto:['#gdProjects .gd-project', ...ALL.proyecto.slice(1)] };
+  // En la computadora el nombre del guion va arriba del panel, en todas las secciones.
+  const SECTIONS = touch ? ALL : { ...ALL, proyecto:ALL.proyecto.slice(1) };
   if (!touch) assert.equal(await page.locator('#gpMain #mainTitle').isVisible(), true, label + ': el nombre del guion está arriba del panel');
   for (const [name, selectors] of Object.entries(SECTIONS)) {
-    await press(page.locator('[data-gp-tab="' + name + '"]'));
+    if (await page.evaluate(t => window.GuioneroPanel.current() !== t || !document.getElementById('gpMain').offsetParent, name)) await press(page.locator('[data-gp-tab="' + name + '"]')); // En computadora, tocar la sección abierta la pliega.
     const m = await page.evaluate(measure, selectors), info = label + ' · ' + name + ': ' + JSON.stringify(m);
     assert.equal(m.section, name, info);
     for (const sel of selectors) assert.ok(m.seen[sel].length && m.seen[sel].every(Boolean), 'debe verse ' + sel + ' ' + info);

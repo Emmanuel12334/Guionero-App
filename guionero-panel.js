@@ -1,7 +1,7 @@
 /* Guionero · panel lateral por secciones.
  *
  * El HTML del panel está en index.html y su aspecto en guionero-panel.css. Aquí se cambia de sección, se
- * abre la cuenta desde el panel y el punto de Proyecto muestra si todo está guardado.
+ * abre la cuenta desde el panel y un punto rojo en Proyecto avisa si algo no se pudo guardar.
  * Con una cuenta abierta lo que cuenta es si llegó a la cuenta (menos de un segundo después de escribir). El aviso
  * «No guardado» habla de la biblioteca del navegador, que se guarda a los segundos de parar: con cuenta solo confundía.
  */
@@ -135,7 +135,7 @@
     };
     format.prepend(
       history('scriptUndoBtn', 'Deshacer (Ctrl+Z)', 'M8 5 4 9l4 4M4.500 9H14a5.500 5.500 0 0 1 0 11h-3', api => api.undo()),
-      history('scriptRedoBtn', 'Rehacer (Ctrl+Y)', 'm16 5 4 4-4 4M19.500 9H10a5.500 5.500 0 0 0 0 11h3', api => api.redo())
+      history('scriptRedoBtn', 'Rehacer (Ctrl+Shift+Z)', 'm16 5 4 4-4 4M19.500 9H10a5.500 5.500 0 0 0 0 11h3', api => api.redo())
     );
     // «Incluir sombreado al exportar» va con los colores: es donde se usa.
     const shadeLabel = $('scriptShadeExport')?.closest('label'), palette = format.querySelector('.shade-palette');

@@ -46,7 +46,7 @@ async function run(browserType, options, label) {
     const press = target => { const l = typeof target === 'string' ? page.locator(target) : target; return touch ? l.tap() : l.click(); };
     const panel = async (tab, open = true) => {
       if (touch && await page.locator('#sidebar').evaluate(el => el.classList.contains('open')) !== open) { await press('#mobileMenuBtn'); await page.waitForTimeout(350); }
-      if (tab) await press('[data-gp-tab="' + tab + '"]');
+      if (tab && await page.evaluate(t => window.GuioneroPanel.current() !== t || !document.getElementById('gpMain').offsetParent, tab)) await press('[data-gp-tab="' + tab + '"]'); // En computadora, tocar la sección abierta la pliega.
     };
     const shot = name => process.env.CAPTURAS ? page.screenshot({ path: process.env.CAPTURAS + '/bv-' + label.replace(/\W+/g, '-') + '-' + name + '.png' }) : null;
     await page.goto('http://127.0.0.1:' + PORT + '/', { waitUntil: 'domcontentloaded' });
