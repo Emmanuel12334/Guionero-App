@@ -5,6 +5,9 @@
  *   y nada de lo escrito sale del dispositivo.
  * - Al tocar una palabra subrayada salen las correcciones y «Omitir». Lo omitido se guarda en la cuenta (guionero-account.js)
  *   y se puede volver a marcar en Configuración.
+ * - Tampoco marca palabras de otros idiomas (francés, portugués, italiano, alemán…) ni las que no se parecen a ninguna: serán nombres o de fuera.
+ * - Con las reglas de guionero-tildes.js avisa, en azul, de las tildes que dependen de la frase («tu»/«tú», «esta»/«está»), cuando la frase
+ *   ya se cerró con una coma o un punto. «Omitir» ahí vale para esas palabras juntas, no para la palabra en todas partes.
  * - No marca encabezados de escena, nombres de personajes, transiciones, nombres propios ni siglas cortas.
  * - El subrayado se pinta con la API CSS Highlight: el texto del guion no cambia. Si el navegador no la tiene, se queda
  *   el corrector del propio teléfono o navegador.
@@ -46,7 +49,7 @@
   // Direcciones, @cuentas, #etiquetas y mezclas con números no son palabras que corregir.
   const NOT_TEXT = /[@#/\\_\d]|\p{L}\.\p{L}/u;
   function words(text) {
-    const out = [];
+    const out = []; out.text = text;
     for (const chunk of text.matchAll(/\S+/g)) {
       const odd = NOT_TEXT.test(chunk[0].replace(/\.{2,}/g, ' '));
       for (const m of chunk[0].matchAll(WORD)) {
@@ -62,9 +65,13 @@
   // Dos palabras que suelen escribirse juntas. Algunas existen de verdad («osea», de osear), pero nadie las usa así.
   const SPLIT = { osea: 'o sea', aveces: 'a veces', enserio: 'en serio', asique: 'así que', derepente: 'de repente', derrepente: 'de repente', almenos: 'al menos', alomejor: 'a lo mejor', atravez: 'a través', atraves: 'a través', nose: 'no sé', yase: 'ya sé', talves: 'tal vez', aver: 'a ver' };
   const LAUGH = /^(?:a?(?:j[aeiou]){2,}j?|(?:h[aei]){2,}h?|(?:k){3,}|(?:x[dD])+)$/;
+  // De una o dos letras solo valen estas: «qu en serio», «q haces», «d verdad» son palabras a medias.
+  const TINY = new Set('él sé dé tó a al de da di do el en es eh fa fe fu ha he ir ja je ji la le lo me mi mí ni no oh os ok re se sé si sí so su te té ti tu tú uh un uf uy ve vi va ya yo ay ah aj id ni xd am an as at be by go hi if in is it my of on or to up us we ex pc tv dj cd dm yt ig vs ep mr ms dr jr'.split(' '));
+  const HALF = { q: 'que', qu: 'que', k: 'que', ke: 'que', d: 'de', x: 'por', xq: 'porque', pq: 'porque', tb: 'también', tmb: 'también', nd: 'nada' };
   function create(dicts, lists) {
-    const { es, en, vos } = dicts;
+    const { es, en, vos } = dicts, others = (lists.others || []).map(l => new Set(l)), extra = others.shift() || new Set();
     const rank = { es: new Map(lists.es.map((w, i) => [w, i])), en: new Map(lists.en.map((w, i) => [w, i])) }, doubt = new Set(lists.doubt);
+    const tildes = lists.tildes?.create(es, rank.es);
 
     // «Vámonos», «olvídelo», «mantenlo»: verbo con pronombres pegados y la tilde donde va.
     function withPronouns(w) {
@@ -84,7 +91,15 @@
       const b = m[1], alt = b.endsWith('gu') ? b.slice(0, -1) : b.endsWith('qu') ? b.slice(0, -2) + 'c' : b.endsWith('c') ? b.slice(0, -1) + 'z' : b;
       return [b, alt].some(x => ['o', 'a', 'e', ''].some(e => (x + e).length > 2 && es.has(x + e)));
     }
-    const spanish = w => es.has(w) || withPronouns(w) || sized(w);
+    // Palabras hechas con otras: «remezcla», «subregión», «corroboración», «rapidísimo», «tranquilamente».
+    const PREFIX = /^(?:re|sub|semi|anti|super|súper|ultra|pre|post|pos|auto|micro|mini|mega|macro|multi|inter|contra|ex|vídeo|video|foto|tele|bi|tri|extra|infra|hiper|sobre|vice|co|pro|neo|tecno|ciber|euro|afro|des|in|im)(?=.{4,})/;
+    function built(w) {
+      const base = PREFIX.exec(w)?.[0]; if (base && base.length + (/^(?:re|in|im|bi|co|ex|des|pro|pre)$/.test(base) ? 2 : 0) < w.length - 2 && es.has(w.slice(base.length).replace(/^rr/, 'r'))) return true;
+      let m = /^(.{3,})(?:ación|aciones|ador|adora|adores|adoras|able|ables|abilidad)$/.exec(w); if (m && [m[1], m[1].replace(/c$/, 'z')].some(b => es.has(b + 'ar') || es.has(b + 'ear'))) return true;
+      m = /^(.{3,})[ií]sim[oa]s?$/.exec(w); if (m && w.includes('ísim') && [m[1], m[1].replace(/qu$/, 'c'), m[1].replace(/c$/, 'z'), m[1].replace(/gu$/, 'g')].some(b => ['o', 'a', 'e', ''].some(e => es.has(b + e)))) return true;
+      m = /^(.{3,}[ae]|.{4,}[lrzn])mente$/.exec(w); return !!m && es.has(m[1]);
+    }
+    const spanish = w => es.has(w) || withPronouns(w) || sized(w) || built(w);
     const english = w => en.has(w) || (w.endsWith("'s") && en.has(w.slice(0, -2))) || (w.endsWith("in'") && en.has(w.slice(0, -1) + 'g')) || (w.endsWith("'") && en.has(w.slice(0, -1)));
     // Idioma de una palabra suelta: 'es', 'en', 'los dos' o ''.
     const cache = new Map();
@@ -92,7 +107,7 @@
       let r = cache.get(word);
       if (r === undefined) {
         const w = lower(word), a = spanish(w), b = english(w) || en.has(capital(w)) || en.has(word) || en.has(w.toUpperCase());
-        r = a && b ? 'ambos' : a || es.has(capital(w)) ? 'es' : b ? 'en' : '';
+        r = a && b || extra.has(w) ? 'ambos' : a || es.has(capital(w)) ? 'es' : b ? 'en' : '';
         cache.set(word, r);
       }
       return r;
@@ -102,23 +117,58 @@
       for (const t of list) if (t !== except && !t.odd && t.word.length > 1) { const l = language(t.word); if (l === 'es') n++; else if (l === 'en' && !doubt.has(lower(t.word))) n--; }
       return n;
     }
-    /* ¿Está bien escrita? list: todas las palabras de la línea. env: { ignored, names: Set en minúsculas, vos: bool } */
-    function correct(t, list, env) {
-      const word = t.word, w = lower(word);
-      if (t.odd || w.replace(/'/g, '').length < 2 || env?.ignored?.has(w) || env?.names?.has(w)) return true;
-      const caps = isCaps(word);
-      if (caps && word.length <= 4) return true;
-      if (!caps && !t.first && word.charAt(0) !== w.charAt(0)) return true; // En medio de la frase, con mayúscula: un nombre.
-      if (LAUGH.test(w)) return true;
-      if (Object.hasOwn(SPLIT, w)) return w === 'nose' && lineLanguage(list, t) < 0;
-      const lang = language(word);
-      if (lang === 'en' && doubt.has(w)) return lineLanguage(list, t) < 0; // «precision»: en una línea en español le falta la tilde.
-      if (lang) return true;
-      if (vos.has(w)) return w !== flat(w) || !!env?.vos;
-      // «Nooo», «holaaa», «ashhh»: letras alargadas al hablar.
-      if (/(.)\1\1/u.test(w)) for (const r of [w.replace(/(.)\1{2,}/gu, '$1'), w.replace(/(.)\1{2,}/gu, '$1$1')]) if (r.length < 2 || language(r) || LAUGH.test(r)) return true;
-      return false;
+    // Si la palabra de al lado es inglesa, esta también lo es: «the full version», aunque el resto de la línea esté en español.
+    function besideEnglish(t, list) {
+      const i = list.indexOf(t), text = list.text || '';
+      return [i - 1, i + 1].some(k => { const o = list[k]; if (!o || /[.,;:!?¿¡]/.test(text.slice(Math.min(o.end, t.end), Math.max(o.start, t.start)))) return false; const w = lower(o.word); return language(o.word) === 'en' && !doubt.has(w) || w === 'the' || w === 'of'; });
     }
+    // Francés, portugués, italiano o alemán: vale si hay otra palabra de ese idioma en la línea, o si no se parece a una de aquí.
+    function foreign(w, t, list) { return others.some(o => o.has(w) && (list.some(x => x !== t && !x.odd && o.has(lower(x.word)) && !spanish(lower(x.word))) || !close(w, .8))); }
+    const nearest = new Map();
+    // ¿Hay una palabra parecida? Si no la hay, no es una falta: será un nombre o una palabra de otro sitio.
+    function close(w, max) {
+      let best = nearest.get(w);
+      if (best === undefined) { best = 9; const seen = (s, c) => { if (c < best && lower(s) !== w) best = c; }; near(es, w, w.length <= 5 ? 1 : w.length <= 8 ? 1.6 : 2.1, seen); if (best > .5) near(en, w, w.length <= 5 ? 1 : 1.6, seen); nearest.set(w, best); }
+      return best <= max;
+    }
+    /* ¿Qué le pasa a esta palabra? null si está bien; { word: true } si está mal escrita; { fix, key } si le falta la tilde por la frase.
+       list: todas las palabras de la línea. env: { ignored, names: Set en minúsculas, vos: bool } */
+    function problem(t, list, env) {
+      if (wrong(t, list, env)) return { word: true };
+      if (!tildes || !list.text || env?.vos || lineLanguage(list) < 0) return null;
+      const i = list.indexOf(t), fix = i < 0 ? '' : tildes(list, i, list.text); if (!fix) return null;
+      const key = phrase(t, list);
+      return env?.ignored?.has(key) || env?.ignored?.has(lower(t.word)) ? null : { fix, key };
+    }
+    // Lo que se omite de una tilde es la palabra con las de al lado: «no esta vez».
+    function phrase(t, list) {
+      const i = list.indexOf(t), glued = (a, b) => a && b && /^\s*$/.test(list.text.slice(a.end, b.start));
+      const all = [glued(list[i - 1], t) && list[i - 1], t, glued(t, list[i + 1]) && list[i + 1]].filter(Boolean).map(x => lower(x.word));
+      return all.length > 1 ? all.join(' ') : lower(t.word) + ' (sin tilde)';
+    }
+    const correct = (t, list, env) => !problem(t, list, env);
+    function wrong(t, list, env) {
+      const word = t.word, w = lower(word);
+      if (t.odd || env?.ignored?.has(w) || env?.names?.has(w)) return false;
+      if (w.replace(/'/g, '').length <= 2 && word === w) return Object.hasOwn(HALF, w) || (w.length === 2 && /[aeiouáéíóú]/.test(w) && !TINY.has(w) && !w.includes("'") && !others.some(o => o.has(w))) ? lineLanguage(list, t) >= 0 : false;
+      if (w.replace(/'/g, '').length < 2) return false;
+      const caps = isCaps(word);
+      if (caps && word.length <= 4) return false;
+      if (!caps && !t.first && word.charAt(0) !== w.charAt(0)) return false; // En medio de la frase, con mayúscula: un nombre.
+      if (LAUGH.test(w)) return false;
+      if (Object.hasOwn(HALF, w)) return true;
+      if (Object.hasOwn(SPLIT, w)) return !(w === 'nose' && lineLanguage(list, t) < 0);
+      const lang = language(word);
+      if (lang === 'en' && doubt.has(w)) return lineLanguage(list, t) >= 0 && !besideEnglish(t, list); // «precision»: en una línea en español le falta la tilde.
+      if (lang) return false;
+      if (vos.has(w)) return !(w !== flat(w) || !!env?.vos);
+      // «Nooo», «holaaa», «ashhh»: letras alargadas al hablar.
+      if (/(.)\1\1/u.test(w)) for (const r of [w.replace(/(.)\1{2,}/gu, '$1'), w.replace(/(.)\1{2,}/gu, '$1$1')]) if (r.length < 2 || language(r) || LAUGH.test(r)) return false;
+      if (foreign(w, t, list)) return false;
+      return close(w, 9 - 1) || splits(w);
+    }
+    // «Porfavor»: dos palabras juntas.
+    function splits(w) { for (let i = 1; i < w.length; i++) { const a = w.slice(0, i), b = w.slice(i), ra = a.length === 1 ? ('aeoy'.includes(a) ? 5 : undefined) : rank.es.get(a), rb = rank.es.get(b); if (ra !== undefined && rb !== undefined && ra < 700 && rb < 900) return true; } return false; }
 
     /* ---------- sugerencias ---------- */
     const NEAR = {}; // teclas vecinas y letras que suenan igual
@@ -157,6 +207,8 @@
     }
     const useful = (map, w) => { const r = map.get(w) ?? map.get(lower(w)); return r === undefined ? 2.1 : Math.log10(r + 12) * .36; };
     function suggest(t, list, max = 3) {
+      const cased = s => isCaps(t.word) ? s.toLocaleUpperCase('es') : t.word.charAt(0) !== lower(t.word).charAt(0) ? capital(s) : s;
+      const context = list && problem(t, list); if (context?.fix) return [cased(context.fix)];
       const w = lower(t.word), found = new Map(), lang = lineLanguage(list || [t], t);
       const limit = w.length <= 3 ? 1 : w.length <= 5 ? 1.6 : 2.1;
       const collect = (map, extra) => (s, cost) => {
@@ -166,22 +218,27 @@
       };
       near(es, w, limit, collect(rank.es, lang < 0 ? .6 : 0));
       near(en, w, limit, (s, c) => { if (!doubt.has(lower(s)) || lang < 0) collect(rank.en, lang < 0 ? 0 : .6)(s, c); });
+      // «Aki», «kiero», «komo»: con ka de mensaje.
+      if (w.includes('k')) near(es, w.replace(/k(?=[eiéí])/g, 'qu').replace(/k/g, 'c'), .35, collect(rank.es, -.4));
       // «Porfavor», «aveces», «osea»: dos palabras juntas.
       for (let i = 1; i < w.length; i++) {
         const a = w.slice(0, i), b = w.slice(i), ra = a.length === 1 ? ('aeoy'.includes(a) ? 5 : undefined) : rank.es.get(a), rb = rank.es.get(b);
         if (ra !== undefined && rb !== undefined && ra < 700 && rb < 900) { const score = 1.3 + Math.log10(Math.max(ra, rb) + 12) * .36; found.set(a + ' ' + b, { text: a + ' ' + b, score }); }
       }
+      if (Object.hasOwn(HALF, w)) found.set(HALF[w], { text: HALF[w], score: -1 });
       if (Object.hasOwn(SPLIT, w)) found.set(SPLIT[w], { text: SPLIT[w], score: -1 });
       const long = w.replace(/(.)\1{2,}/gu, '$1'); if (long !== w && language(long)) found.set(long, { text: long, score: 0 });
       const shape = s => isCaps(t.word) ? s.toLocaleUpperCase('es') : t.word.charAt(0) !== w.charAt(0) ? capital(s) : s;
       return [...found.values()].sort((a, b) => a.score - b.score).map(f => shape(f.text)).filter((s, i, all) => all.indexOf(s) === i).slice(0, max);
     }
     const mistakes = (text, env) => { const list = words(text); return list.filter(t => !correct(t, list, env)); };
-    return { correct, suggest, mistakes, language };
+    return { correct, problem, suggest, mistakes, language };
   }
   const readLists = text => { const [es, en, doubt] = text.split('\n').map(l => l.split(' ').filter(Boolean)); return { es, en, doubt }; };
+  // ortografia/otros.txt: primera línea, palabras que siempre valen; después, una línea por idioma.
+  const readOthers = text => text.split('\n').filter(Boolean).map(l => l.split(' '));
 
-  const core = { openDict, create, words, readLists, tidy, lower };
+  const core = { openDict, create, words, readLists, readOthers, tidy, lower };
   if (typeof module === 'object' && module.exports) module.exports = core;
   if (!root || !root.document) return;
 
@@ -211,7 +268,7 @@
     return missing;
   }
 
-  let engine = null, enabled = true, highlight = null, env = { ignored: new Set(), names: new Set(), vos: false };
+  let engine = null, enabled = true, highlight = null, accents = null, env = { ignored: new Set(), names: new Set(), vos: false };
   const marks = new Map(); // línea → [{ range, token }]
   const pending = new Set();
   let working = 0, editing = null;
@@ -232,17 +289,20 @@
     const hit = nodes.find(([n]) => n === sel.anchorNode); if (!hit) return false;
     const at = hit[1] + sel.anchorOffset; return at > t.start && at <= t.end;
   }
-  function clearLine(line) { for (const m of marks.get(line) || []) highlight.delete(m.range); marks.delete(line); }
+  function clearLine(line) { for (const m of marks.get(line) || []) { highlight.delete(m.range); accents.delete(m.range); } marks.delete(line); }
+  const writingIn = (line, nodes) => { const sel = root.getSelection(); return editing === line && doc.activeElement === script && !!sel?.anchorNode && nodes.some(([n]) => n === sel.anchorNode); };
   let waitingWord = false;
   function checkLine(line) {
     clearLine(line);
     if (!enabled || !line.isConnected || !TYPES.test(line.dataset.type || '')) return;
     const { text, nodes } = readLine(line); if (!nodes.length || !text.trim()) return;
-    const list = words(text), found = [];
+    const list = words(text), found = [], writing = writingIn(line, nodes);
     for (const t of list) {
-      if (engine.correct(t, list, env)) continue;
+      const what = engine.problem(t, list, env); if (!what) continue;
       if (caretIn(line, nodes, t)) { waitingWord = true; continue; } // Todavía se está escribiendo.
-      const range = rangeOf(nodes, t.start, t.end); highlight.add(range); found.push({ range, token: t, list });
+      // La tilde depende de lo que sigue: se espera a la coma, al punto o a salir de la línea.
+      if (what.fix && writing && !/[,.;:!?…]/.test(text.slice(t.end))) { waitingWord = true; continue; }
+      const range = rangeOf(nodes, t.start, t.end); (what.fix ? accents : highlight).add(range); found.push({ range, token: t, list, key: what.key });
     }
     if (found.length) marks.set(line, found);
   }
@@ -325,7 +385,8 @@
     const found = engine.suggest(mark.token, mark.list);
     for (const s of found) row.append(button(s, 'gsp-fix', () => replace(mark, s)));
     if (!found.length) { const p = doc.createElement('span'); p.textContent = T('Sin sugerencias', 'No suggestions'); row.append(p); }
-    popup.replaceChildren(row, button(T('Omitir', 'Ignore'), 'gsp-skip', () => skip(mark)));
+    const why = doc.createElement('p'); why.className = 'gsp-why'; why.hidden = !mark.key; why.textContent = T('Por la frase, lleva tilde.', 'In this sentence it needs an accent.');
+    popup.replaceChildren(why, row, button(T('Omitir', 'Ignore'), 'gsp-skip', () => skip(mark)));
     popup.hidden = false; place();
   }
   function replace(mark, text) {
@@ -338,9 +399,9 @@
     doc.execCommand('insertText', false, text); // Como si se escribiera: se guarda, se sincroniza y se puede deshacer.
   }
   function skip(mark) {
-    close(); setWord(mark.token.word, true);
+    close(); setWord(mark.key || mark.token.word, true);
     const el = $('toast'); if (!el) return;
-    el.textContent = T('«' + mark.token.raw + '» ya no se marcará.', '“' + mark.token.raw + '” will no longer be marked.');
+    el.textContent = (what => T('«' + what + '» ya no se marcará.', '“' + what + '” will no longer be marked.'))(mark.key || mark.token.raw);
     el.classList.add('show'); root.clearTimeout(el._timer); el._timer = root.setTimeout(() => el.classList.remove('show'), 2600);
   }
   function listen() {
@@ -380,9 +441,10 @@
     if (loading) return loading;
     loading = (async () => {
       const get = async (f, kind) => { const r = await fetch('./ortografia/' + f); if (!r.ok) throw new Error(f + ' ' + r.status); return r[kind](); };
-      const [es, eng, vos, lists] = await Promise.all([get('es.bin', 'arrayBuffer'), get('en.bin', 'arrayBuffer'), get('vos.bin', 'arrayBuffer'), get('frecuentes.txt', 'text')]);
-      engine = create({ es: openDict(es), en: openDict(eng), vos: openDict(vos) }, readLists(lists));
+      const [es, eng, vos, lists, others] = await Promise.all([get('es.bin', 'arrayBuffer'), get('en.bin', 'arrayBuffer'), get('vos.bin', 'arrayBuffer'), get('frecuentes.txt', 'text'), get('otros.txt', 'text')]);
+      engine = create({ es: openDict(es), en: openDict(eng), vos: openDict(vos) }, { ...readLists(lists), others: readOthers(others), tildes: root.GuioneroTildes });
       highlight = new root.Highlight(); root.CSS.highlights.set('guionero-ortografia', highlight);
+      accents = new root.Highlight(); root.CSS.highlights.set('guionero-tildes', accents);
       script.spellcheck = false; // El del teléfono solo mira la línea donde se escribe y no conoce lo omitido.
       env.ignored = new Set(omitted()); watch(); listen(); readCast(); checkAll();
     })().catch(err => { loading = null; console.warn('Guionero: el corrector no pudo abrir sus diccionarios', err); });

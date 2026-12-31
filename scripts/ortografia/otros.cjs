@@ -1,0 +1,14 @@
+'use strict';
+/* Crea ortografia/otros.txt: palabras que el corrector no marca aunque no sean español ni inglés de diccionario.
+   Primera línea: términos de vídeo, 3D e internet y japonés corriente. Después, las más usadas en francés, portugués, italiano y alemán.
+   Uso: node scripts/ortografia/otros.cjs CARPETA   (con fr.freq, pt_br.freq, it.freq y de.freq de github.com/hermitdave/FrequencyWords, content/2018) */
+const fs = require('fs'), path = require('path'), root = path.resolve(__dirname, '..', '..'), src = process.argv[2];
+const O = require(path.join(root, 'guionero-ortografia.js')), open = f => { const b = fs.readFileSync(path.join(root, 'ortografia', f)); return O.openDict(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
+const E = O.create({ es: open('es.bin'), en: open('en.bin'), vos: open('vos.bin') }, O.readLists(fs.readFileSync(path.join(root, 'ortografia/frecuentes.txt'), 'utf8')));
+const always = `keyframe keyframes shader shaders viewport livestream livestreams livestreaming speedrun speedruns speedrunner greenscreen voiceover voiceovers otaku otakus kawaii sensei senpai arigato arigatou konnichiwa sayonara onigiri ramen isekai shonen shoujo waifu bruh noob noobs airpods macbook imac ipad iphone android lofi reggaeton perreo dembow klk tiktok tiktoks tiktoker tiktokers instagram youtube youtuber youtubers youtubera facebook whatsapp discord twitch netflix spotify gameplay gameplays storyboard storyboards clickbait thumbnail thumbnails hashtag hashtags influencer influencers streamer streamers streamear vlog vlogs vlogger vloggers unboxing cosplay cosplayer spoiler spoilers fandom shipear stalkear googlear renderizar renderizado texturizar texturizado riggear rigging retopo retopología mocap topbar timelapse timelapses hyperlapse bokeh gimbal steadicam fps rgb hdri pbr bvh addon addons plugin plugins preset presets workflow workflows blockbuster sitcom sitcoms mockumentary shorts reels backrooms creepypasta lore speedpaint sketchbook webcam webcams smartwatch selfie selfies emoji emojis meme memes crush ghostear ghosting random cringe funar funado hype hypeado nerfear bufear lagueado gamer gamers esports esport ransomware chatbot chatbots chatgpt metaverso criptomoneda criptomonedas bitcoin bitcoins podcaster podcasters backstage makeup skincare foodie parkour skate skater carátula carátulas manín jevi vaina`.split(/\s+/);
+const lines = [always.join(' ')];
+for (const l of ['fr', 'pt_br', 'it', 'de']) {
+  const list = fs.readFileSync(path.join(src, l + '.freq'), 'utf8').split('\n').slice(0, 9000).map(x => x.split(' ')[0]).filter(w => /^[\p{L}]{2,}$/u.test(w) && !/[^\p{Script=Latin}]/u.test(w) && !E.language(w)).slice(0, 3200);
+  lines.push(list.join(' '));
+}
+fs.writeFileSync(path.join(root, 'ortografia', 'otros.txt'), lines.join('\n') + '\n'); console.log(lines.map(l => l.split(' ').length));

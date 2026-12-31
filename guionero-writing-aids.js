@@ -479,7 +479,7 @@
     }
     // La línea va con cada lista: aunque el iPhone cambie la selección al tocar, lo elegido
     // se escribe en la línea donde se abrió la lista y el cursor queda al final para seguir.
-    function apply(item, target) {
+    function apply(item, target, toDialogue = true) {
       const line = target || popupLine;
       if (!line || !line.isConnected || !item) { closePopup(); return; }
       if (item.mark) { insertOpening(line, item); return; }
@@ -493,6 +493,13 @@
       } finally { applying = false; }
       // Tras elegir INT./EXT. se ofrecen los lugares que ya se usaron con ese principio.
       if (item.prefix) showFor(line);
+      else if (toDialogue && line.dataset.type === 'CHARACTER') goToDialogue(line);
+    }
+    // Elegido el nombre, lo que sigue es lo que dice: el cursor pasa a su diálogo, como con un Enter más.
+    function goToDialogue(line) {
+      let next = line.nextElementSibling; while (next && !isLine(next)) next = next.nextElementSibling;
+      if (next && /^(DIALOGUE|PARENTHETICAL)$/.test(next.dataset.type || '')) { setCaretEnd(next); next.scrollIntoView({ block: 'nearest' }); return; } // Se cambió el nombre de un diálogo ya escrito.
+      script.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }));
     }
     // Pone ¿ o ¡ en su sitio y deja el cursor donde estaba, para seguir escribiendo.
     function insertOpening(line, item) {
@@ -613,7 +620,7 @@
       }
       if ((event.key === 'Enter' || event.key === 'Tab') && activeIndex >= 0 && !event.shiftKey) {
         event.preventDefault(); event.stopImmediatePropagation();
-        apply(items[activeIndex]);
+        apply(items[activeIndex], null, event.key === 'Enter'); // Con Tab se completa el nombre y se sigue en él, para añadir (V.O.).
         return;
       }
       if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); closePopup(); return; }

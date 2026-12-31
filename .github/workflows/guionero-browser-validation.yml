@@ -70,6 +70,7 @@ jobs:
           node --check guionero-undo.js
           node --check guionero-panel.js
           node --check guionero-app.js
+          node --check guionero-tildes.js
           node --check guionero-ortografia.js
           node --check tests/ortografia.cjs
           node --check sw.js

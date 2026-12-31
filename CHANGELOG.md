@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## Tildes según la frase, otros idiomas y del nombre al diálogo — 2026-12-30
+
+- **Tildes que dependen de la frase:** «no se que hacer» → «no sé qué hacer», «tu sabes» → «tú sabes», «la casa esta lejos» → «está». Salen en azul cuando la frase se cierra con una coma o un punto, o al pasar a otra línea. **Omitir** vale para esas palabras juntas, no para la palabra en todas partes. Con la duda no se marca nada.
+- **Palabras a medias:** «qu en serio», «q haces», «aki» o «komo» se marcan y se ofrece la buena.
+- **Otros idiomas:** el inglés dentro de una línea en español, el francés, el portugués, el italiano, el alemán y el japonés corriente no se marcan. Tampoco lo que no se parece a ninguna palabra (nombres). El inglés mal escrito sí.
+- Las marcas del corrector no salen al imprimir ni en el PDF.
+- **Al elegir un nombre de la lista**, con Enter o tocándolo, el cursor pasa directo a su diálogo. Con Tab se completa y se sigue en el nombre, para añadir (V.O.).
+
 ## Imágenes donde quieras, Node más fluido, Merge nuevo y barra de escritura fija — 2026-12-30
 
 - **Imágenes en Script:** se arrastran desde la computadora a la línea que quieras, se pegan, o se agregan con el botón de imagen (también en el teléfono). Cada una queda unida a su página exacta en Node y con su lienzo en Paint. Una página puede tenerlas en varios sitios.

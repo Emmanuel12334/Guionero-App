@@ -5,7 +5,7 @@ const fs = require('node:fs'), path = require('node:path'), { createHash } = req
 const root = path.resolve(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f));
 const sha = data => createHash('sha256').update(data).digest('hex');
 const html = read('index.html').toString('utf8');
-const urls = new Set(['./index.html', './otra-pestana.html', './manifest.webmanifest', './iconos/icono-192.png', './ortografia/es.bin', './ortografia/en.bin', './ortografia/vos.bin', './ortografia/frecuentes.txt']);
+const urls = new Set(['./index.html', './otra-pestana.html', './manifest.webmanifest', './iconos/icono-192.png', './ortografia/es.bin', './ortografia/otros.txt', './ortografia/en.bin', './ortografia/vos.bin', './ortografia/frecuentes.txt']);
 for (const m of html.matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)="(\.\/guionero-[^"]+\.(?:js|css)[^"]*)"/g)) urls.add(m[1]);
 const files = {};
 for (const url of [...urls].sort()) files[url] = sha(read(url.replace(/^\.\//, '').replace(/\?.*$/, '')));
