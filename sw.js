@@ -6,7 +6,7 @@
  * - La versión nueva espera. guionero-app.js la activa al abrir Guionero o cuando se toca «Actualizar».
  */
 'use strict';
-const VERSION = '2026-12-30-8774066a';
+const VERSION = '2026-12-30-3a4bd9b8';
 const FILES = {
   "./guionero-account.js?v=20261230a": "35ec70eda12bd1a92646d898fd04b6fdadf7dd41ac835c5e2b5fb75e17bf9fe9",
   "./guionero-app.js?v=20261229c": "da6da8e2e957146863573035ad92110809dfb19a1296f790172f3d839ff06f9e",
@@ -34,9 +34,9 @@ const FILES = {
   "./guionero-tabs.js?v=20261229c": "b740dc8eaf6af24ab6ca5dfb0b1d8d5372dc5fe4fcb275d806d3501366e891dd",
   "./guionero-undo.js?v=20261230b": "625aad4a5192c6d3e182cbe34a0d28cc7c7e885e361b10fe3a3e5506b96aa765",
   "./guionero-versiones.js?v=20261230b": "e1ed1b991a0f616f9a931acddd51e2ac67bd92d4de7c954b8b7dc5cab3fb8fa8",
-  "./guionero-writing-aids.js?v=20261230b": "ba12f9e48f6f97de628886c8552cb2427da0010f50131da3b8a3bba365ac9f2b",
+  "./guionero-writing-aids.js?v=20261230c": "3cd49656786177cbd6316cc010b193b26d9a213b1382aa3f7c01a35e3de0aa0b",
   "./iconos/icono-192.png": "b91323c2a908f74fa93040fb253d09216b5d657201d2eaa65afeb66fbd3642d0",
-  "./index.html": "50d8e1d15b194a7aefcb89ef0381b4db7b4f31b614c4afaa11dcbb26a4b94635",
+  "./index.html": "678c4ce5b35761fe7a172e1e24d96d339a65753d04f345f6d07f286a7274c9d1",
   "./manifest.webmanifest": "8ac1a75c8b21ded836e591a0b6d5886413ee12ae1e677955d4a4dc007ba34e71",
   "./ortografia/en.bin": "9f82e7962d237fc1bca24644cb9a2862b35654500ba648a501691545f80905c4",
   "./ortografia/es.bin": "ff5d3d2598d5df904af540a60a917b0241886d0c5628b307c007aff8e7825aa8",

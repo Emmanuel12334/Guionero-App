@@ -49,9 +49,43 @@
   const CLOSERS = /[)"'»”’\]}]+$/u;
   const PICTOGRAPH = /\p{Extended_Pictographic}$/u;
 
+  /* Al cerrar una pregunta o exclamación sin haberla abierto: dónde iría el signo que falta.
+     before: el texto de la línea hasta el cursor, que está justo después de ? o !.
+     Devuelve [{ at, mark }], el más probable primero: al empezar la frase o, si tras una coma viene
+     una palabra de pregunta («Enma, cómo estás?»), ahí. [] si ya está abierta o la frase está en inglés. */
+  const ABBREVIATION = /(?:^|[\s(«"“])(?:sra?|srta|dra?|ud|uds|prof|sto|sta|etc|ej|av|núm|no|vs)\.$/iu;
+  const ENGLISH = /(?<![\p{L}'’])(?:the|what|how|why|who|where|when|is|are|do|does|did|you|your|can|will|would|it|this|that|my|we|they|don['’]t|i['’]m|it['’]s|let['’]s|of|and|to)(?![\p{L}])/giu;
+  const SPANISH = /[ñáéíóú]|(?<!\p{L})(?:el|la|los|las|que|de|en|es|y|un|una|por|con|para|se|te|me|lo|mi|tu|si|su|como|del|al|muy|pero|hola)(?!\p{L})/giu;
+  const ASKING = /^(?:(?:a|de|en|con|por|para|y)\s+)?(?:qu[eé]|c[oó]mo|qui[eé]n(?:es)?|cu[aá]ndo|d[oó]nde|cu[aá]l(?:es)?|cu[aá]nt[oa]s?|verdad|no|s[ií])(?!\p{L})/iu;
+  function missingOpening(before) {
+    const text = String(before ?? ''), run = /[?!]+$/u.exec(text)?.[0];
+    if (!run) return [];
+    const body = text.slice(0, -run.length);
+    // La frase empieza después del último punto, signo de cierre o salto de línea.
+    let start = 0;
+    for (const m of body.matchAll(/[.!?…]+["»”’')\]]*\s+|\n+/gu)) {
+      const head = body.slice(0, m.index + 1);
+      if (m[0][0] === '.' && ABBREVIATION.test(head)) continue;
+      start = m.index + m[0].length;
+    }
+    const lead = /^[\s"«“‘'(\[—–-]*/u.exec(body.slice(start))[0].length;
+    start += lead;
+    const sentence = body.slice(start);
+    if (!/[\p{L}\p{N}]/u.test(sentence) || /[¿¡]/u.test(sentence)) return [];
+    if ((sentence.match(ENGLISH) || []).length > (sentence.match(SPANISH) || []).length) return [];
+    // «?!» se abre con «¡¿» y «!!» con «¡¡».
+    const mark = [...run.slice(-3)].reverse().map(c => c === '?' ? '¿' : '¡').join('');
+    const out = [{ at: start, mark }], comma = /^(.*[,;:]\s+)(?=[^,;:]*$)/su.exec(sentence);
+    if (comma) {
+      const other = { at: start + comma[1].length, mark };
+      if (/[\p{L}\p{N}]/u.test(sentence.slice(comma[1].length))) ASKING.test(sentence.slice(comma[1].length)) && run.includes('?') ? out.unshift(other) : out.push(other);
+    }
+    return out;
+  }
+
   // ¿Le falta el punto final a esta línea?
   function needsPeriod(text) {
-    const t = String(text ?? '').replace(/[\s\u00a0]+$/u, '');
+    const t = String(text ?? '').replace(/[\s\u00a0\u200b-\u200d\u2060\ufeff]+$/u, ''); // También letras invisibles: «¡Mira!» no lleva punto.
     if (!t || !/[\p{L}\p{N}]/u.test(t)) return false;
     if (TERMINAL.test(t) || PICTOGRAPH.test(t.replace(/[\uFE0F\u200D]+$/u, ''))) return false;
     // Una nota de producción entre corchetes, o una línea entera entre paréntesis, no lleva punto.
@@ -197,7 +231,7 @@
     return unique.slice(0, MAX_SUGGESTIONS);
   }
 
-  const api = { needsPeriod, withPeriod, spokenWords, spokenBlocks, looseBeforeDialogue, estimateDuration, formatDuration, characterSuggestions, sceneSuggestions, fold, WORDS_PER_MINUTE };
+  const api = { needsPeriod, withPeriod, spokenWords, spokenBlocks, looseBeforeDialogue, missingOpening, estimateDuration, formatDuration, characterSuggestions, sceneSuggestions, fold, WORDS_PER_MINUTE };
 
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (!root || typeof root.document === 'undefined') return;
@@ -396,12 +430,12 @@
     }, true);
 
     // ----- Sugerencias -----
-    let popup = null, items = [], activeIndex = -1, popupLine = null, applying = false, lastPressAt = 0;
+    let popup = null, items = [], activeIndex = -1, popupLine = null, popupCaret = -1, applying = false, lastPressAt = 0;
 
     function popupVisible() { return !!popup && !popup.hidden; }
     function closePopup() {
       if (popup) { popup.hidden = true; popup.classList.remove('visible'); popup.replaceChildren(); }
-      items = []; activeIndex = -1; popupLine = null;
+      items = []; activeIndex = -1; popupLine = null; popupCaret = -1;
     }
     function history() {
       try { return root.GuioneroStudio?.getScriptHistory?.() || {}; } catch (_) { return {}; }
@@ -425,11 +459,13 @@
       return [];
     }
     function placePopup(line) {
-      const rect = line.getBoundingClientRect();
+      // El signo que falta se ofrece al lado de donde iría; lo demás, debajo de la línea.
+      const at = items[0]?.mark ? rangeForOffsets(line, items[0].at, items[0].at + 1)?.getClientRects()[0] : null;
+      const box = line.getBoundingClientRect(), rect = at ? { left: at.left, top: box.top, bottom: box.bottom } : box;
       const vv = root.visualViewport;
       const viewTop = vv ? vv.offsetTop : 0, viewHeight = vv ? vv.height : root.innerHeight;
       const viewLeft = vv ? vv.offsetLeft : 0, viewWidth = vv ? vv.width : root.innerWidth;
-      const width = Math.min(300, viewWidth - 24);
+      const width = Math.min(at ? 240 : 300, viewWidth - 24);
       popup.style.width = width + 'px';
       const left = Math.max(viewLeft + 12, Math.min(rect.left, viewLeft + viewWidth - width - 12));
       popup.style.left = left + 'px';
@@ -444,6 +480,7 @@
     function apply(item, target) {
       const line = target || popupLine;
       if (!line || !line.isConnected || !item) { closePopup(); return; }
+      if (item.mark) { insertOpening(line, item); return; }
       applying = true;
       try {
         line.textContent = item.value;
@@ -455,14 +492,49 @@
       // Tras elegir INT./EXT. se ofrecen los lugares que ya se usaron con ese principio.
       if (item.prefix) showFor(line);
     }
+    // Pone ¿ o ¡ en su sitio y deja el cursor donde estaba, para seguir escribiendo.
+    function insertOpening(line, item) {
+      const caret = popupCaret < 0 ? lineText(line).length : popupCaret;
+      closePopup();
+      applying = true;
+      try {
+        root.GuioneroScriptUndo?.mark();
+        const r = rangeForOffsets(line, item.at, item.at);
+        r.startContainer.nodeType === 3 ? r.startContainer.insertData(r.startOffset, item.mark) : r.insertNode(doc.createTextNode(item.mark));
+        script.focus({ preventScroll: true });
+        const c = rangeForOffsets(line, caret + item.mark.length, caret + item.mark.length); c.collapse(true);
+        const sel = root.getSelection(); sel.removeAllRanges(); sel.addRange(c);
+        notifyEdit();
+      } finally { applying = false; }
+    }
+    function offerOpening(info) {
+      const text = lineText(info.line), list = missingOpening(text.slice(0, info.offset)).map(o => {
+        const words = text.slice(o.at, info.offset), short = words.length > 22 ? words.slice(0, 20).trim() + '…' : words;
+        const lead = text.slice(Math.max(0, o.at - 12), o.at).replace(/^.*[.!?…]\s+/su, '');
+        return { ...o, value: o.mark, label: lead + o.mark + short };
+      });
+      if (!list.length) { closePopup(); return false; }
+      return showList(info.line, list, list[0].mark.includes('¿') ? 'Abrir la pregunta' : 'Abrir la exclamación', () => { popupCaret = info.offset; highlight(0); });
+    }
     function highlight(index) {
       activeIndex = index;
       [...popup.querySelectorAll('[data-aid-index]')].forEach((b, i) => { b.classList.toggle('active', i === index); b.setAttribute('aria-selected', String(i === index)); });
     }
-    function showFor(line) {
+    /* Personajes: el primero de la lista ya sale elegido, así basta Enter. No si el nombre escrito ya es de alguien
+       (JEFF, aunque exista JEFFERSON) ni al borrar letras: así se puede dejar LUIS aunque exista LUISA. */
+    function preselect(line, deleting) {
+      if (line.dataset.type !== 'CHARACTER' || deleting) return;
+      const typed = lineText(line).trim().toLocaleUpperCase('es');
+      if (typed && usedOfType('CHARACTER', line).some(n => n.toLocaleUpperCase('es') === typed)) return;
+      highlight(0);
+    }
+    function showFor(line, deleting) {
       if (!isLine(line)) { closePopup(); return false; }
       const list = suggestionsFor(line);
       if (!list.length) { closePopup(); return false; }
+      return showList(line, list, line.dataset.type === 'SCENE' ? 'Escena' : 'Personajes que ya usaste', () => preselect(line, deleting));
+    }
+    function showList(line, list, heading, choose) {
       if (!popup) {
         popup = doc.createElement('div');
         popup.id = 'writingAidSuggestions';
@@ -476,10 +548,10 @@
         doc.body.appendChild(popup);
       }
       popup.replaceChildren();
-      items = list; activeIndex = -1; popupLine = line;
+      items = list; activeIndex = -1; popupLine = line; popupCaret = -1;
       const title = doc.createElement('div');
       title.className = 'history-suggestions-title';
-      title.textContent = line.dataset.type === 'SCENE' ? 'Escena' : 'Personajes que ya usaste';
+      title.textContent = heading;
       popup.appendChild(title);
       list.forEach((item, index) => {
         const b = doc.createElement('button');
@@ -497,7 +569,7 @@
         // genera después del toque no elige otra opción ni mueve el cursor a otra línea.
         let done = false, pressed = false, startX = 0, startY = 0, moved = false;
         const press = e => { if (e.button !== undefined && e.button > 0) return; pressed = true; moved = false; const p = e.touches ? e.touches[0] : e; startX = p.clientX; startY = p.clientY; };
-        const choose = e => {
+        const pick = e => {
           if (e.button !== undefined && e.button > 0) return;
           e.preventDefault(); e.stopPropagation();
           if (done || !pressed || moved) return;
@@ -506,12 +578,13 @@
         b.addEventListener('pointerdown', press);
         b.addEventListener('touchstart', press, { passive: true });
         b.addEventListener('touchmove', e => { const t = e.touches[0]; if (t && Math.hypot(t.clientX - startX, t.clientY - startY) > 10) moved = true; }, { passive: true });
-        b.addEventListener('pointerup', choose);
-        b.addEventListener('click', choose);
+        b.addEventListener('pointerup', pick);
+        b.addEventListener('click', pick);
         // Sin esto el iPhone simula ratón y clic tras el toque: cerraba el teclado o ponía el cursor debajo de la lista.
-        b.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); choose(e); }, { passive: false });
+        b.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); pick(e); }, { passive: false });
         popup.appendChild(b);
       });
+      choose();
       popup.hidden = false; popup.classList.add('visible');
       placePopup(line);
       return true;
@@ -520,10 +593,11 @@
     script.addEventListener('input', event => {
       if (event.__guioneroWritingAids || applying) return;
       const info = caretInfo();
+      if (info?.collapsed && /^(?:DIALOGUE|ACTION|PARENTHETICAL|INTRO)$/.test(info.line.dataset.type || '') && /^insert/.test(event.inputType || '') && /[?!]$/.test(event.data || '') && /[?!]/.test(lineText(info.line)[info.offset - 1] || '')) { offerOpening(info); return; }
       if (!info || !info.collapsed || !/^(CHARACTER|SCENE)$/.test(info.line.dataset.type || '')) { closePopup(); return; }
       const text = lineText(info.line);
       if (info.offset < text.replace(/[\s\u00a0]+$/u, '').length) { closePopup(); return; }
-      showFor(info.line);
+      showFor(info.line, /^delete/.test(event.inputType || ''));
     });
 
     // Teclado: flechas para elegir, Enter o Tab para aceptar, Escape para cerrar.
@@ -546,6 +620,13 @@
       if (event.key === 'Enter' && popupLine && lineText(popupLine).trim()) closePopup();
     }, true);
 
+    // Android: el Enter del teclado de la pantalla llega aquí, sin tecla.
+    script.addEventListener('beforeinput', event => {
+      if (event.inputType !== 'insertParagraph' || event.isComposing || !popupVisible() || activeIndex < 0) return;
+      event.preventDefault(); event.stopImmediatePropagation();
+      apply(items[activeIndex]);
+    }, true);
+
     doc.addEventListener('selectionchange', () => {
       if (!popupVisible() || applying) return;
       const sel = root.getSelection();
@@ -553,6 +634,7 @@
       if (!sel || !sel.rangeCount || !sel.anchorNode || !script.contains(sel.anchorNode)) return;
       const line = lineOf(sel.anchorNode);
       if (line && line !== popupLine) closePopup();
+      else if (line && popupCaret >= 0 && caretInfo()?.offset !== popupCaret) closePopup(); // Movió el cursor: ya no se ofrece el signo.
     });
     doc.addEventListener('pointerdown', e => { if (popupVisible() && !popup.contains(e.target) && !script.contains(e.target)) closePopup(); });
     script.addEventListener('blur', () => root.setTimeout(() => { if (doc.activeElement !== script && Date.now() - lastPressAt > 800) closePopup(); }, 150));

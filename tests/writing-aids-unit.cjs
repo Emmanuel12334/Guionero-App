@@ -55,6 +55,17 @@ assert.deepEqual(s, ['LUNA', 'MATEO'], 'personajes: línea vacía muestra todos'
 s = A.characterSuggestions('gar', ['DON GARCÍA'], []).map(x => x.value);
 assert.deepEqual(s, ['DON GARCÍA'], 'personajes: coincide al principio de cualquier palabra');
 assert.deepEqual(A.characterSuggestions('z', ['ANA'], []), []);
+// Signos de apertura: dónde va el que falta.
+const opened = t => A.missingOpening(t).map(o => t.slice(0, o.at) + o.mark + t.slice(o.at));
+assert.deepEqual(opened('Mira!'), ['¡Mira!']);
+assert.deepEqual(opened('Le doy doble click. Qué hago ahora?'), ['Le doy doble click. ¿Qué hago ahora?'], 'después del punto y seguido');
+assert.deepEqual(opened('Enma, cómo estás?'), ['Enma, ¿cómo estás?', '¿Enma, cómo estás?'], 'una palabra de pregunta tras la coma va primero');
+assert.deepEqual(opened('Ya terminaste, Jeff?'), ['¿Ya terminaste, Jeff?', 'Ya terminaste, ¿Jeff?']);
+assert.deepEqual(opened('Vino el Sr. López?'), ['¿Vino el Sr. López?'], 'una abreviatura no corta la frase');
+assert.deepEqual(opened('«Vienes?'), ['«¿Vienes?']);
+assert.deepEqual(opened('En serio?!'), ['¡¿En serio?!']);
+for (const t of ['¿Qué haces?', '¡Mira!', 'What are you doing?', '?', 'Hola.', '']) assert.deepEqual(opened(t), [], t);
+assert.equal(A.needsPeriod('Mira!\u200b'), false, 'una letra invisible no hace que «Mira!» lleve punto');
 
 // Escenas
 s = A.sceneSuggestions('', []).map(x => x.label);
