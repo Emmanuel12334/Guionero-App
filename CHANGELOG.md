@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## Ninguna página desaparece del guion en silencio — 2026-12-31
+
+- **El problema:** en Node, un toque en la línea verde entre dos páginas la quitaba sin preguntar. El guion pasaba a empezar por la página siguiente, y las de antes, con todo su texto, se quedaban sueltas en Node. Al recoger las opciones en el teléfono era fácil tocar una línea sin querer.
+- **Se recupera con un toque:** si una página del guion se quedó fuera, Script lo dice y con **Devolver a su sitio** vuelve entera y en su orden, con sus imágenes. **Dejar fuera** quita el aviso.
+- **No vuelve a pasar sin querer:** quitar una conexión que saca texto del guion pregunta antes y dice qué páginas son, en computadora y teléfono, al tocar la línea, al arrastrar su punta o con «Desconectar nodo».
+
 ## Borrar imágenes desde Script y Node más limpio — 2026-12-31
 
 - **Borrar una imagen desde Script (computadora):** clic en la imagen y Suprimir o Retroceso. Se va también de Node, y de Paint se va solo el lienzo que se creó para ella: se quedan las imágenes iguales y los dibujos hechos a mano. La hoja no se mueve. Ctrl+Z o **Deshacer** la devuelve.

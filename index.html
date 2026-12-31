@@ -638,6 +638,10 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     </nav>
     <section class="studio-pane active" id="paneScript">
     <section class="workspace" id="workspace">
+      <div class="viewer-reconnect-notice stray-pages-notice" id="strayPagesNotice" role="alert" hidden>
+        <span id="strayPagesText"></span>
+        <button type="button" class="outline-button export-primary" id="strayPagesBack">Devolver a su sitio</button><button type="button" class="outline-button" id="strayPagesLeave">Dejar fuera</button>
+      </div>
       <div class="viewer-reconnect-notice" id="viewerReconnectNotice" hidden>
         <div class="viewer-notice-copy"><strong>El Viewer no está conectado</strong><span>Script permanece vacío hasta que conectes una página. El texto almacenado no se ha borrado.</span></div>
         <select id="viewerReconnectPage" aria-label="Seleccionar página para conectar al Viewer"></select>
@@ -2056,6 +2060,40 @@ function migrateLegacyShadingNodes(){
 function backgroundLabelsForPage(p){const pos=position(p.id,{x:0,y:0}),cx=pos.x+125,cy=pos.y+70;return model.backgrounds.filter(bg=>{const b=position(bg.id,{x:bg.x||0,y:bg.y||0});return cx>=b.x&&cx<=b.x+(bg.w||420)&&cy>=b.y&&cy<=b.y+(bg.h||300);}).map(bg=>bg.title||'Background');}
 function createPageTagFooter(p){const names=[];backgroundLabelsForPage(p).forEach(x=>names.push('▰ '+x));if(!names.length)return null;const footer=document.createElement('aside');footer.className='node-page-tags';footer.contentEditable='false';footer.setAttribute('aria-label','Etiquetas de organización, no exportables');for(const name of names){const tag=document.createElement('span');tag.textContent=name;footer.appendChild(tag);}return footer;}
 function appendFormattedBlock(el,b){const html=typeof b?.html==='string'?sanitizeScriptHtml(b.html):'';if(html)el.innerHTML=html;else el.textContent=String(b?.text??'');}
+/* Nada del guion desaparece en silencio (2026-12-31). Quitar una conexión de escritura saca de Script esa página y las de antes, con todo su
+   texto: ahora se avisa primero (cutAllowed). Y si una página que ya era del guion se quedó fuera, Script lo dice y la devuelve a su sitio con
+   un toque. Las copias y las páginas sueltas hechas a mano no cuentan, ni las que se eligió dejar fuera (leftOut). */
+const pageHasText=p=>(p?.blocks||[]).some(b=>String(b?.text||'').trim());
+const pagesInScript=()=>{const flow=getViewerFlow();return new Set(flow.valid?flow.pages.map(p=>p.id):[]);};
+function strayPages(){const inside=pagesInScript();return inside.size?model.pages.filter(p=>p.enabled!==false&&p.scriptManaged===true&&!p.leftOut&&!inside.has(p.id)&&pageHasText(p)):[];}
+function cutAllowed(next){
+ const was=pagesInScript(),before=model.connections,labels=new Map([...was].map(id=>[id,pageNumber(id)]));model.connections=next;const now=pagesInScript();model.connections=before;
+ const lost=[...was].filter(id=>!now.has(id)&&pageHasText(page(id)));if(!lost.length)return true;
+ const n=lost.map(id=>labels.get(id)).sort((a,b)=>a-b),which=n.length===1?'La página '+n[0]+' dejará':'Las páginas '+n.slice(0,-1).join(', ')+' y '+n[n.length-1]+' dejarán';
+ if(!confirm(which+' de salir en tu guion, con todo su texto. No se borra: se queda en Node.\n\n¿Quitar la conexión de todos modos?'))return false;
+ for(const id of lost){const out=before.find(c=>c.type==='write'&&c.fromNode===id&&c.toNode!=='viewer');const p=page(id);p.leftOut=true;if(out)p.wasBefore=out.toNode;}
+ return true;
+}
+function updateStrayNotice(){
+ const box=$('strayPagesNotice');if(!box)return;const list=strayPages();box.hidden=!list.length;if(!list.length)return;
+ const start=String(list[0].blocks.find(b=>String(b.text||'').trim())?.text||'').trim();
+ $('strayPagesText').textContent=(list.length===1?'Una página de tu guion se quedó fuera':list.length+' páginas de tu guion se quedaron fuera')+'. Su texto está guardado. Empieza con «'+(start.length>42?start.slice(0,42).trim()+'…':start)+'».';
+}
+function returnStrayPages(){
+ const wanted=new Set(strayPages().map(p=>p.id));if(!wanted.size)return;const at=id=>model.pages.findIndex(p=>p.id===id);
+ // Cada tramo suelto entra entero, delante de la página que iba después de él.
+ for(const chain of logicalPageSequences().filter(ids=>ids.some(id=>wanted.has(id))).sort((a,b)=>at(b[b.length-1])-at(a[a.length-1]))){
+  const flow=getViewerFlow().pages.map(p=>p.id);if(!flow.length||chain.some(id=>flow.includes(id)))continue;const first=chain[0],last=chain[chain.length-1],known=page(last).wasBefore;
+  const next=flow.includes(known)?known:flow.find(id=>at(id)>at(last)),target=next||'viewer',entry=incoming(target,'write')[0],tail=flow[flow.length-1];
+  model.connections=model.connections.filter(c=>c!==entry&&!(c.type==='write'&&(c.toNode===first||c.fromNode===last)));
+  const prev=next?entry?.fromNode:tail;if(prev)model.connections.push({id:makeId('edge'),type:'write',fromNode:prev,fromPort:'write-out',toNode:first,toPort:'write-in'});
+  model.connections.push({id:makeId('edge'),type:'write',fromNode:last,fromPort:'write-out',toNode:target,toPort:next?'write-in':entry?.toPort||'write-in'});
+  for(const id of chain){delete page(id).wasBefore;delete page(id).leftOut;}
+ }
+ nodesChanged();scheduleScriptSync();toast('Listo: tu guion está completo otra vez.');
+}
+$('strayPagesBack').addEventListener('click',returnStrayPages);
+$('strayPagesLeave').addEventListener('click',()=>{for(const p of strayPages())p.leftOut=true;persist();updateStrayNotice();toast('Se quedan en Node, con su texto.');});
 function updateViewerReconnectNotice(flow){
  const notice=$('viewerReconnectNotice'),select=$('viewerReconnectPage'),button=$('viewerReconnectBtn');if(!notice||!select||!button)return;
  const hasOutput=!!(flow&&flow.valid&&flow.pages&&flow.pages.length);notice.hidden=hasOutput;
@@ -2118,7 +2156,7 @@ function patchScript(script,sheet){
  old.slice(fresh.length).forEach(el=>el.remove());
 }
 function renderScriptFromViewer(){
- const flow=getViewerFlow(),script=$('script'),caretSnapshot=captureStudioScriptCaret(script);updateViewerReconnectNotice(flow);renderingScript=true;window.__guioneroStudioRenderingScript=true;
+ const flow=getViewerFlow(),script=$('script'),caretSnapshot=captureStudioScriptCaret(script);updateViewerReconnectNotice(flow);updateStrayNotice();renderingScript=true;window.__guioneroStudioRenderingScript=true;
  try{
   saveScriptSpot();const hasOutput=flow.valid&&flow.pages.length>0;script.setAttribute('contenteditable',hasOutput?'true':'false');script.setAttribute('aria-disabled',String(!hasOutput));
   const live=window.__guioneroLiveApply===true&&script.childElementCount>0,sheet=live?document.createElement('div'):script;if(!live)script.innerHTML='';$('scriptReferences').innerHTML='';
@@ -2165,7 +2203,7 @@ function syncMeasuredScriptPages(flow,notifyCloud=true){
  for(const group of groups.slice().reverse()){const band=Math.min(groupBands.get(group)||0,ordered.length-1),target=ordered[band];if(!target)continue;const oldId=group.dataset.pageId;if(oldId!==target.id){group.dataset.spot=moveItemsToPage(groupEdges.get(group),group.dataset.spot||'',oldId,target.id);group.dataset.pageId=target.id;}}
  for(const el of lines){const band=Math.min(lineBands.get(el)||0,ordered.length-1);el.dataset.pageId=ordered[band].id;delete el.dataset.visualContinuation;}
  const linesByPage=new Map();for(const el of lines){const id=el.dataset.pageId;if(!linesByPage.has(id))linesByPage.set(id,[]);linesByPage.get(id).push(el);}
- for(const p of ordered){const owned=(linesByPage.get(p.id)||[]).map(pageLineData);p.blocks=owned.length?owned:[{type:'ACTION',text:'',html:''}];if(!p.scriptSequenceId)p.scriptSequenceId=model.scriptSequenceId||ordered[0].scriptSequenceId||makeId('script-sequence');p.scriptManaged=true;delete p.visualAfterBlockIndex;delete p.visualSpots;}
+ for(const p of ordered){const owned=(linesByPage.get(p.id)||[]).map(pageLineData);p.blocks=owned.length?owned:[{type:'ACTION',text:'',html:''}];if(!p.scriptSequenceId)p.scriptSequenceId=model.scriptSequenceId||ordered[0].scriptSequenceId||makeId('script-sequence');p.scriptManaged=true;delete p.leftOut;delete p.wasBefore;delete p.visualAfterBlockIndex;delete p.visualSpots;}
  for(const group of groups)setVisualAnchor(page(group.dataset.pageId),group.dataset.spot||'',linesBeforeGroup(group));
  model.pageIds=model.pages.map(p=>p.id);pageCache=model.pages;persist(notifyCloud);return true;
 }
@@ -2567,10 +2605,10 @@ function deleteNode(id){
 function deleteImageNode(id){return !!image(id)&&deleteNode(id);}
 // Se elimina con un clic o un toque en su línea.
 function deleteConnection(id){
- const c=model.connections.find(x=>x.id===id);if(!c)return;if(touchNodes()&&!confirm('¿Eliminar la conexión entre «'+nodeLabel(c.fromNode)+'» y «'+nodeLabel(c.toNode)+'»? Lo que hay en cada uno se queda.'))return;
+ const c=model.connections.find(x=>x.id===id);if(!c)return;if(c.type==='write'){if(!cutAllowed(model.connections.filter(x=>x!==c)))return;}else if(touchNodes()&&!confirm('¿Eliminar la conexión entre «'+nodeLabel(c.fromNode)+'» y «'+nodeLabel(c.toNode)+'»? Lo que hay en cada uno se queda.'))return;
  nodeTrash.push({edge:c});if(nodeTrash.length>20)nodeTrash.shift();model.connections=model.connections.filter(x=>x!==c);nodesChanged();toast(touchNodes()?'Conexión eliminada.':'Conexión eliminada. Ctrl+Z la devuelve.');
 }
-function undoNodeDelete(){const t=nodeTrash.pop();if(!t){toast('No hay nada eliminado que recuperar.');return;}if(t.edge){const ok=validateConnection(t.edge);if(!ok.ok){toast('No se pudo devolver la conexión: '+ok.message);return;}model.connections.push(t.edge);nodesChanged();toast('Conexión recuperada.');return;}model[t.list].splice(Math.max(0,t.index),0,t.item);model.positions[t.item.id]=t.pos;for(const c of t.edges)if(!model.connections.some(x=>x.id===c.id)&&validateConnection(c).ok)model.connections.push(c);selectedNode=t.item.id;nodesChanged();toast('Nodo recuperado con sus conexiones.');}
+function undoNodeDelete(){const t=nodeTrash.pop();if(!t){toast('No hay nada eliminado que recuperar.');return;}if(t.edge){const ok=validateConnection(t.edge);if(!ok.ok){toast('No se pudo devolver la conexión: '+ok.message);return;}model.connections.push(t.edge);for(const id of pagesInScript()){delete page(id).leftOut;delete page(id).wasBefore;}nodesChanged();toast('Conexión recuperada.');return;}model[t.list].splice(Math.max(0,t.index),0,t.item);model.positions[t.item.id]=t.pos;for(const c of t.edges)if(!model.connections.some(x=>x.id===c.id)&&validateConnection(c).ok)model.connections.push(c);selectedNode=t.item.id;nodesChanged();toast('Nodo recuperado con sus conexiones.');}
 function nodeSnapshot(id){const info=nodeInfo(id);return info?{kind:info.kind,data:JSON.parse(JSON.stringify(info.item)),pos:{...position(id)},copies:0}:null;}
 // La copia sale al lado del original, sin conexiones: así no cambia el orden del guion.
 function addNodeCopy(snap){
@@ -2657,7 +2695,7 @@ function portAcceptsFrom(start,btn){const spec=normalizePorts(start,{nodeId:btn.
 function portTargetAt(x,y,start){const hit=document.elementFromPoint(x,y);const direct=hit?.closest?.('.node-port');if(direct)return direct;const ports=[...document.querySelectorAll('#noteWorld .node-port, .note-node .node-port')].filter(b=>!(b.dataset.nodeId===start.nodeId&&b.dataset.port===start.port));let best=null,bestD=36;for(const b of ports){const r=b.getBoundingClientRect();if(!r.width)continue;const d=Math.hypot(r.left+r.width/2-x,r.top+r.height/2-y);if(d<bestD&&portAcceptsFrom(start,b)){best=b;bestD=d;}}if(best)return best;const node=hit?.closest?.('.note-node');if(node&&node.dataset.nodeId!==start.nodeId){for(const b of node.querySelectorAll('.node-port'))if(portAcceptsFrom(start,b))return b;}return null;}
 function onPortDragEnd(e){window.removeEventListener('pointermove',onPortDragMove);if(!portDrag)return;const drag=portDrag;portDrag=null;if(!drag.moved)return;suppressPortClick=true;setTimeout(()=>{suppressPortClick=false;},0);const target=portTargetAt(e.clientX,e.clientY,drag.start);if(!target){drawConnections();return;}const spec=normalizePorts(drag.start,{nodeId:target.dataset.nodeId,port:target.dataset.port});if(!spec){toast('Conexión rechazada: los conectores no son compatibles.');drawConnections();return;}const result=validateConnection(spec);if(!result.ok){toast(result.message);drawConnections();return;}model.connections.push({...spec,id:makeId('edge')});if(spec.toNode==='viewer'&&spec.type==='write')model.viewerManuallyDisconnected=false;persist();renderNote();renderScriptFromViewer();toast(spec.type==='write'?'Conexión de escritura creada.':'Referencia visual conectada.');}
 function onEdgeDragMove(e){if(!edgeDrag)return;edgeDrag.x=e.clientX;edgeDrag.y=e.clientY;if(Math.hypot(e.clientX-edgeDrag.startX,e.clientY-edgeDrag.startY)>4)edgeDrag.moved=true;if(edgeDrag.moved)drawConnections();}
-function onEdgeDragEnd(e){window.removeEventListener('pointermove',onEdgeDragMove);if(!edgeDrag)return;const drag=edgeDrag;edgeDrag=null;if(!drag.moved)return;const target=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('.node-port');if(!target){model.connections=model.connections.filter(c=>c.id!==drag.id);if(drag.original.toNode==='viewer'&&drag.original.type==='write')model.viewerManuallyDisconnected=!incoming('viewer','write').length;persist();renderNote();renderScriptFromViewer();toast('Conexión desconectada; ambos nodos siguen intactos.');return;}const movedPort={nodeId:target.dataset.nodeId,port:target.dataset.port};const a=drag.source?movedPort:{nodeId:drag.original.fromNode,port:drag.original.fromPort},b=drag.source?{nodeId:drag.original.toNode,port:drag.original.toPort}:movedPort;const spec=normalizePorts(a,b);if(!spec){toast('El extremo no es compatible. Se conserva la conexión anterior.');drawConnections();return;}const old=model.connections.find(c=>c.id===drag.id);model.connections=model.connections.filter(c=>c.id!==drag.id);const result=validateConnection(spec);if(!result.ok){if(old)model.connections.push(old);toast(result.message+' Se conserva la conexión anterior.');drawConnections();return;}if(drag.original.toNode==='viewer'&&drag.original.type==='write'&&spec.toNode!=='viewer')model.viewerManuallyDisconnected=!incoming('viewer','write').length;if(spec.toNode==='viewer'&&spec.type==='write')model.viewerManuallyDisconnected=false;model.connections.push({...spec,id:drag.id});persist();renderNote();renderScriptFromViewer();toast('Conexión actualizada manualmente.');}
+function onEdgeDragEnd(e){window.removeEventListener('pointermove',onEdgeDragMove);if(!edgeDrag)return;const drag=edgeDrag;edgeDrag=null;if(!drag.moved)return;const target=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('.node-port');if(!target){if(!cutAllowed(model.connections.filter(c=>c.id!==drag.id))){drawConnections();return;}model.connections=model.connections.filter(c=>c.id!==drag.id);if(drag.original.toNode==='viewer'&&drag.original.type==='write')model.viewerManuallyDisconnected=!incoming('viewer','write').length;persist();renderNote();renderScriptFromViewer();toast('Conexión desconectada; ambos nodos siguen intactos.');return;}const movedPort={nodeId:target.dataset.nodeId,port:target.dataset.port};const a=drag.source?movedPort:{nodeId:drag.original.fromNode,port:drag.original.fromPort},b=drag.source?{nodeId:drag.original.toNode,port:drag.original.toPort}:movedPort;const spec=normalizePorts(a,b);if(!spec){toast('El extremo no es compatible. Se conserva la conexión anterior.');drawConnections();return;}const old=model.connections.find(c=>c.id===drag.id);model.connections=model.connections.filter(c=>c.id!==drag.id);const result=validateConnection(spec);if(!result.ok){if(old)model.connections.push(old);toast(result.message+' Se conserva la conexión anterior.');drawConnections();return;}if(old){const rest=model.connections;model.connections=[...rest,old];const ok=cutAllowed([...rest,{...spec,id:drag.id}]);if(!ok){drawConnections();return;}model.connections=rest;}if(drag.original.toNode==='viewer'&&drag.original.type==='write'&&spec.toNode!=='viewer')model.viewerManuallyDisconnected=!incoming('viewer','write').length;if(spec.toNode==='viewer'&&spec.type==='write')model.viewerManuallyDisconnected=false;model.connections.push({...spec,id:drag.id});persist();renderNote();renderScriptFromViewer();toast('Conexión actualizada manualmente.');}
 function normalizePorts(a,b){
  const isIn=p=>p==='write-in'||/^write-in-\d+$/.test(p);
  if(a.port==='write-out'&&isIn(b.port))return{fromNode:a.nodeId,fromPort:a.port,toNode:b.nodeId,toPort:b.port,type:'write'};
@@ -2850,7 +2888,7 @@ $('noteAddImageChoice').addEventListener('click',()=>{const at=menuPointWorld();
 bindNodeMenuChoice('noteAddBackgroundChoice','background',()=>createBackground(menuPointWorld()));
 function createBackground(at){const rect=wrap.getBoundingClientRect();let x=at?at.x:((rect.width/2-pan.x)/zoom-210),y=at?at.y:((rect.height/2-pan.y)/zoom-150);const bg={id:makeId('background'),title:'Background '+(model.backgrounds.length+1),w:420,h:300};model.backgrounds.push(bg);model.positions[bg.id]={x,y};persist();renderNote();renderScriptFromViewer();selectNode(bg.id,document.querySelector(`[data-node-id="${bg.id}"]`));toast('Background creado con título y tamaño editables.');}
 function toggleNodeEnabled(id){if(id==='viewer'){toast('El Viewer es la salida del grafo y no se desactiva; desconéctalo para vaciar Script.');return;}const p=page(id),im=image(id),n=utility(id),bg=model.backgrounds.find(x=>x.id===id);const target=p||im||n||bg;if(!target){toast('Este elemento no admite activación/desactivación.');return;}target.enabled=target.enabled===false;persist();renderNote();renderScriptFromViewer();toast(target.enabled===false?'Nodo desactivado; sus conexiones y contenido se conservan.':'Nodo activado; vuelve a participar en el flujo.');}
-$('noteDisconnectSelected').onclick=()=>{if(!selectedNode){toast('Selecciona primero un nodo.');return;}const before=model.connections.length;if(model.connections.some(c=>(c.fromNode===selectedNode||c.toNode===selectedNode)&&c.toNode==='viewer'&&c.type==='write'))model.viewerManuallyDisconnected=true;model.connections=model.connections.filter(c=>c.fromNode!==selectedNode&&c.toNode!==selectedNode);if(before===model.connections.length){toast('El nodo seleccionado no tiene conexiones.');return;}model.viewerManuallyDisconnected=!incoming('viewer','write').length;persist();renderNote();renderScriptFromViewer();toast('Conexiones del nodo eliminadas; el contenido se conserva.');};
+$('noteDisconnectSelected').onclick=()=>{if(!selectedNode){toast('Selecciona primero un nodo.');return;}const before=model.connections.length;if(!cutAllowed(model.connections.filter(c=>c.fromNode!==selectedNode&&c.toNode!==selectedNode)))return;if(model.connections.some(c=>(c.fromNode===selectedNode||c.toNode===selectedNode)&&c.toNode==='viewer'&&c.type==='write'))model.viewerManuallyDisconnected=true;model.connections=model.connections.filter(c=>c.fromNode!==selectedNode&&c.toNode!==selectedNode);if(before===model.connections.length){toast('El nodo seleccionado no tiene conexiones.');return;}model.viewerManuallyDisconnected=!incoming('viewer','write').length;persist();renderNote();renderScriptFromViewer();toast('Conexiones del nodo eliminadas; el contenido se conserva.');};
 function nodeLabel(id){if(id==='viewer')return'Viewer';const p=page(id);if(p)return'Página '+pageNumber(id);const im=image(id);if(im)return im.name||'Imagen';const n=utility(id);if(n)return n.title||n.kind;const bg=model.backgrounds.find(x=>x.id===id);return bg?.title||id;}
 
 // Image nodes land where the person is looking (or where the add menu was opened), not off-screen.
