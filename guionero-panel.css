@@ -34,6 +34,7 @@
   --gi-pdf:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V9zM13 3v6h6M12 12v6M9.5 15.7 12 18.2l2.5-2.5'/%3E%3C/svg%3E");
   --gi-book:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.5C10 5 7 4.5 3.5 4.5V18c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2V4.5C17 4.5 14 5 12 6.5zM12 6.5V20'/%3E%3C/svg%3E");
   --gi-script:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V9zM13 3v6h6M8.5 13h7M8.5 16.5h5'/%3E%3C/svg%3E");
+  --gi-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='4.5' width='17' height='15' rx='2'/%3E%3Ccircle cx='9' cy='10' r='1.7'/%3E%3Cpath d='m4 17 5-4 3.5 2.8L16 12l4.5 4'/%3E%3C/svg%3E");
   --gi-node:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='6.5' height='5.5' rx='1.3'/%3E%3Crect x='14.5' y='4' width='6.5' height='5.5' rx='1.3'/%3E%3Crect x='8.7' y='15' width='6.6' height='5.5' rx='1.3'/%3E%3Cpath d='M6.3 9.5c0 3 5.7 2 5.7 5.5M17.7 9.5c0 3-5.7 2-5.7 5.5'/%3E%3C/svg%3E");
   --gi-paint:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20.5 3.5c-4.5 1.3-9 5.5-11 9.5l2.5 2.5c4-2 7.7-6.8 8.5-12zM9 13.5c-3 0-3.5 2.5-3.7 4-.2 1.2-1 2-2.3 2.5 4 1.3 8.3.3 8.5-4z'/%3E%3C/svg%3E");
   --gi-search:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m15.5 15.5 5 5'/%3E%3C/svg%3E");
@@ -49,6 +50,7 @@
 [data-script-type="ACTION"],[data-pick="ACTION"]{--gi:var(--gi-action)}
 [data-script-type="PARENTHETICAL"],[data-pick="PARENTHETICAL"]{--gi:var(--gi-parens)}
 [data-script-type="TRANSITION"],[data-pick="TRANSITION"]{--gi:var(--gi-transition)}
+#guioneroMobileScriptImage{--gi:var(--gi-image)}
 [data-gp-tab="proyecto"]{--gi:var(--gi-project)}[data-gp-tab="escenas"]{--gi:var(--gi-scenes)}[data-gp-tab="personajes"]{--gi:var(--gi-people)}
 [data-gp-tab="herramientas"]{--gi:var(--gi-tools)}[data-gp-tab="cuenta"]{--gi:var(--gi-account)}
 #newScriptBtn{--gi:var(--gi-new)}.guionero-project-trigger{--gi:var(--gi-library)}#projectImportBtn{--gi:var(--gi-browse)}#guioneroBuscarBtn{--gi:var(--gi-search)}#guioneroVersionesBtn{--gi:var(--gi-library)}
@@ -283,3 +285,25 @@ body:has(.gb-bar:not([hidden])) #guioneroMobileScriptToolbar{display:none!import
 .gv-actions button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font-size:14px;font-weight:600}
 .gv-actions .gv-use{border-color:var(--accent);background:var(--accent);color:#fff}
 @media print{.gb-bar,.gv-overlay{display:none!important}}
+
+/* ---------- Barra de escritura en computadora: al lado de la hoja, siempre a la vista ---------- */
+.script-desk{display:flex;flex:1;min-height:0;min-width:0}
+.script-desk>.workspace{min-width:0}
+.script-rail{flex:0 0 84px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;padding:8px 6px;border-right:1px solid var(--line);background:var(--panel);position:relative;z-index:5}
+.script-rail-types{display:flex;flex-direction:column;gap:2px}
+.script-rail-types button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:46px;padding:4px 2px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:600 11px/1.1 system-ui,sans-serif;cursor:pointer}
+.script-rail-types button:hover{background:var(--hover);color:var(--ink)}
+.script-rail-types button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+.script-rail button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.script-rail .script-format-toolbar{display:grid;grid-template-columns:1fr 1fr;justify-items:center;gap:4px;margin:0;padding:8px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;max-width:none}
+.script-rail .script-format-toolbar>button,.script-rail .shade-tool>button{box-sizing:border-box;width:34px;min-width:0;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-color:transparent;background:transparent}
+.script-rail .script-format-toolbar>button:hover,.script-rail .shade-tool>button:hover{background:var(--hover)}
+.script-rail .script-format-toolbar button.is-active{border-color:var(--accent);background:var(--accent-soft)}
+.script-rail .format-separator,.script-rail .format-help{display:none}
+.script-rail #scriptImageBtn{grid-column:1/-1;width:72px}
+.script-rail .script-format-toolbar label{grid-column:1/-1;flex-direction:column;gap:3px;font-size:10px;line-height:1.2;text-align:center;white-space:normal;cursor:pointer}
+.script-rail .shade-tool{position:static}.script-rail .shade-tool .shade-palette{left:calc(100% + 8px);top:auto;margin-top:-52px}
+/* Pantallas bajas (una portátil): el nombre va al lado del icono, para que quepa todo sin bajar. */
+@media (max-height:800px){.script-rail{flex-basis:112px;gap:5px;padding:6px}.script-rail-types{gap:1px}.script-rail-types button{flex-direction:row;justify-content:flex-start;gap:7px;min-height:31px;padding:0 7px;font-size:11.500px}.script-rail .mobile-tool-icon{width:17px;height:17px}.script-rail .script-format-toolbar{grid-template-columns:repeat(3,1fr);padding-top:5px;gap:2px}.script-rail .script-format-toolbar>button,.script-rail .shade-tool>button{height:30px;width:32px}.script-rail #scriptImageBtn{grid-column:auto;width:32px}.script-rail .script-format-toolbar label{flex-direction:row;gap:6px;text-align:left;margin-top:3px}}
+@media (max-height:540px){.script-rail-types button{min-height:26px}.script-rail .script-format-toolbar>button,.script-rail .shade-tool>button{height:26px}}
+@media print{.script-rail{display:none!important}.script-desk{display:block!important}}

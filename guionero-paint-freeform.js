@@ -50,6 +50,7 @@
     dotsGrid: svg('<circle cx="6" cy="6" r="1" fill="currentColor"/><circle cx="12" cy="6" r="1" fill="currentColor"/><circle cx="18" cy="6" r="1" fill="currentColor"/><circle cx="6" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="18" cy="12" r="1" fill="currentColor"/><circle cx="6" cy="18" r="1" fill="currentColor"/><circle cx="12" cy="18" r="1" fill="currentColor"/><circle cx="18" cy="18" r="1" fill="currentColor"/>'),
     eraserAll: svg('<path d="M4 20h16"/><path d="M6 16l9-11 5 4-8 7z"/>'),
     node: svg('<circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.7 10.7l6.6-3.4M8.7 13.3l6.6 3.4"/>'),
+    embed: svg('<path d="M5 4h14M5 20h14"/><rect x="7" y="8" width="10" height="8" rx="1.500"/>'),
     refresh: svg('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>'),
     download: svg('<path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/>'),
     line: svg('<path d="M5 19L19 5"/>'),
@@ -248,6 +249,7 @@
       { icon: 'rename', label: 'Renombrar', action: () => { studio().openPaintBoard(b.id); press('paintRenameBoard'); renderGallery(); } },
       { icon: 'copy', label: 'Duplicar', action: () => { studio().openPaintBoard(b.id); press('paintDuplicateBoard'); renderGallery(); } },
       { icon: 'node', label: 'Mandar a Node', action: () => { studio().openPaintBoard(b.id); press('paintSend'); } },
+      { icon: 'embed', label: 'Incrustación automática', action: () => { studio().openPaintBoard(b.id); press('paintEmbed'); } },
       { sep: true },
       { icon: 'trash', label: 'Eliminar', danger: true, action: () => { studio().openPaintBoard(b.id); press('paintDeleteBoard'); renderGallery(); } }
     ], { header: b.name });
@@ -348,10 +350,11 @@
   });
   undoBtn.addEventListener('click', () => studio().undoPaintAction?.());
   shareBtn.addEventListener('click', () => {
-    // Una sola opción (2026-12-20): el lienzo pasa a Node como nodo de imagen, que se conecta a un
+    // «Incrustación automática» (2026-12-30) lo pone en el guion, en la línea del último cambio. «Mandar a Node»: el lienzo pasa a Node como nodo de imagen, que se conecta a un
     // Merge o directo a una página. Exportar PNG y actualizar la copia están en «Más opciones».
     showMenu(shareBtn, [
-      { icon: 'node', label: 'Mandar a Node', id: 'pfSendBoard', action: () => press('paintSend') }
+      { icon: 'node', label: 'Mandar a Node', id: 'pfSendBoard', action: () => press('paintSend') },
+      { icon: 'embed', label: 'Incrustación automática', id: 'pfEmbedBoard', action: () => press('paintEmbed') }
     ], { header: 'Compartir' });
   });
   moreBtn.addEventListener('click', () => {

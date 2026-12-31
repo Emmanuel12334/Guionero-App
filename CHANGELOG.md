@@ -1,5 +1,17 @@
 # Registro de cambios
 
+## Imágenes donde quieras, Node más fluido, Merge nuevo y barra de escritura fija — 2026-12-30
+
+- **Imágenes en Script:** se arrastran desde la computadora a la línea que quieras, se pegan, o se agregan con el botón de imagen (también en el teléfono). Cada una queda unida a su página exacta en Node y con su lienzo en Paint. Una página puede tenerlas en varios sitios.
+- **Cada imagen tiene su manita:** aunque haya siete juntas, se lleva una sola a otra línea, a otra página o junto a otra, y Node cambia con ella. Botones para alinear a la izquierda, al centro o a la derecha, también en el PDF.
+- **Merge:** una sola entrada azul para todas las imágenes que quieras y una salida azul a la entrada azul de la página. En Script salen por separado y se mueven una por una. Los Merge de antes pasan solos a la forma nueva.
+- **Paint:** «Incrustación automática» pone el lienzo en la línea del último cambio en Script. «Mandar a Node» sigue igual. Al dibujar en el lienzo de una imagen agregada, cambia también en Node y en Script.
+- **Node más fluido:** el zoom se desliza hacia el cursor, y al arrastrar solo se mueve lo que cambia. **Organizar** pone cada página con sus imágenes al lado. Mayús+D duplica, Supr elimina, Ctrl+Z devuelve el nodo, Ctrl+C y Ctrl+V lo copian. En el teléfono, botones al tocar el nodo; ya no hay × en los nodos.
+- **Barra de escritura fija en computadora:** tipos de línea, deshacer, rehacer, negrita, sombreado e imagen, a la izquierda de la hoja y siempre a la vista.
+- **Script más rápido:** mientras se escribe ya no se repasa el guion entero ni se guarda otra copia de las imágenes con cada letra.
+- **¿ y ¡ también después de una coma**, para varias preguntas seguidas.
+- Cambiar el tamaño de la ventana ya no cuenta como un cambio sin guardar.
+
 ## El modo oscuro se queda al crear un guion, y letras para elegir el tipo — 2026-12-30
 
 - **Nuevo guion** abre en el modo que se está usando, claro u oscuro. Antes siempre abría en claro.

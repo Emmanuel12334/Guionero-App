@@ -94,7 +94,7 @@
         if (list.length) blocks.push({ type, cells: list });
       } else if (el.classList.contains('script-visual-reference')) {
         const pictures = [...el.querySelectorAll('.script-visual-card img, .script-visual-card canvas')].map(node => ({ node, w: node.naturalWidth || node.width || 0, h: node.naturalHeight || node.height || 0 })).filter(p => p.w && p.h);
-        for (let i = 0; i < pictures.length; i += 3) blocks.push({ type: 'IMAGES', pictures: pictures.slice(i, i + 3), columns: Math.min(3, pictures.length) });
+        for (let i = 0; i < pictures.length; i += 3) blocks.push({ type: 'IMAGES', pictures: pictures.slice(i, i + 3), columns: Math.min(3, pictures.length), align: el.dataset.align });
       }
     }
     return blocks;
@@ -108,6 +108,11 @@
       if (block.type === 'IMAGES') {
         const gap = 10, cell = Math.min(216, (COLS * CH - gap * (block.columns - 1)) / block.columns);
         const sized = block.pictures.map((p, i) => { const k = Math.min(cell / p.w, 200 / p.h); return { ...p, x: i * (cell + gap), dw: p.w * k, dh: p.h * k }; });
+        if (block.align === 'center' || block.align === 'right') { // Juntas y corridas hacia ese lado, como en pantalla.
+          let x = 0; for (const p of sized) { p.x = x; x += p.dw + gap; }
+          const free = Math.max(0, COLS * CH - (x - gap)), shift = block.align === 'right' ? free : free / 2;
+          for (const p of sized) p.x += shift;
+        }
         rows.push({ b, type: 'IMAGES', k: 0, n: 1, gap: rows.length ? Math.max(1, previousAfter) : 0, height: Math.ceil(Math.max(...sized.map(p => p.dh)) / PT), pictures: sized });
         previousAfter = 1; speaker = null; return;
       }

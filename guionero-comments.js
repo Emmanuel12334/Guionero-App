@@ -613,7 +613,9 @@
     const script = scriptEl(), paper = $('paper');
     if (!script || !paper) return;
     ensureLayer();
-    script.addEventListener('input', scheduleLayout);
+    // Al escribir, el botón de la línea no cambia de sitio: basta con repasarlo en la pausa.
+    let typing = 0;
+    script.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(scheduleLayout, 180); });
     document.addEventListener('selectionchange', trackActive);
     new MutationObserver(scheduleLayout).observe(script, { childList: true });
     if (window.ResizeObserver) new ResizeObserver(scheduleLayout).observe(paper);

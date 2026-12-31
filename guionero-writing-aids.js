@@ -61,9 +61,9 @@
     const text = String(before ?? ''), run = /[?!]+$/u.exec(text)?.[0];
     if (!run) return [];
     const body = text.slice(0, -run.length);
-    // La frase empieza después del último punto, signo de cierre o salto de línea.
+    // La frase empieza después del último punto, signo de cierre (también «?,») o salto de línea.
     let start = 0;
-    for (const m of body.matchAll(/[.!?…]+["»”’')\]]*\s+|\n+/gu)) {
+    for (const m of body.matchAll(/[.!?…]+["»”’')\]]*[,;:]?\s+|\n+/gu)) {
       const head = body.slice(0, m.index + 1);
       if (m[0][0] === '.' && ABBREVIATION.test(head)) continue;
       start = m.index + m[0].length;
@@ -75,11 +75,13 @@
     if ((sentence.match(ENGLISH) || []).length > (sentence.match(SPANISH) || []).length) return [];
     // «?!» se abre con «¡¿» y «!!» con «¡¡».
     const mark = [...run.slice(-3)].reverse().map(c => c === '?' ? '¿' : '¡').join('');
-    const out = [{ at: start, mark }], comma = /^(.*[,;:]\s+)(?=[^,;:]*$)/su.exec(sentence);
-    if (comma) {
-      const other = { at: start + comma[1].length, mark };
-      if (/[\p{L}\p{N}]/u.test(sentence.slice(comma[1].length))) ASKING.test(sentence.slice(comma[1].length)) && run.includes('?') ? out.unshift(other) : out.push(other);
-    }
+    // Puede empezar en la frase o después de cualquier coma (varias preguntas seguidas: «vienes?, te quedas?»). Una pregunta casi siempre
+    // empieza en la coma más cercana; una exclamación, al principio.
+    const whole = { at: start, mark }, parts = [];
+    for (const m of sentence.matchAll(/[,;:]\s+/gu)) if (/[\p{L}\p{N}]/u.test(sentence.slice(0, m.index)) && /[\p{L}\p{N}]/u.test(sentence.slice(m.index + m[0].length))) parts.unshift({ at: start + m.index + m[0].length, mark });
+    const near = parts.slice(0, 3), last = parts.length ? body.slice(parts[0].at) : '';
+    const called = /^\p{Lu}\S*$/u.test(last) && !ASKING.test(last); // «Ya terminaste, Jeff?»: Jeff es a quien se le pregunta.
+    const out = run.includes('?') && !called ? [...near, whole] : [whole, ...near];
     return out;
   }
 
@@ -684,7 +686,11 @@
       side.textContent = '⏱ ' + d.label;
       side.title = bar.title;
     }
-    const schedule = () => { if (!durationFrame) durationFrame = root.requestAnimationFrame(refreshDuration); };
+    // En un guion largo se cuenta en la pausa, no con cada letra.
+    const schedule = () => {
+      if (script.children.length < 120) { if (!durationFrame) durationFrame = root.requestAnimationFrame(refreshDuration); return; }
+      root.clearTimeout(durationFrame); durationFrame = root.setTimeout(refreshDuration, 280);
+    };
     new MutationObserver(schedule).observe(script, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-type'] });
     root.addEventListener('guionero-script-rendered', schedule);
     refreshDuration();
