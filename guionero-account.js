@@ -535,7 +535,10 @@
 
   function captureCaret() {
     const script = $('script'), sel = window.getSelection?.();
-    const state = { scrollTop: $('workspace')?.scrollTop || 0, pageY: window.scrollY };
+    // Primera línea a la vista y su altura en la pantalla: si el cambio fue más arriba, lo que se está leyendo no se mueve.
+    const box = $('workspace'), top = box?.getBoundingClientRect().top || 0;
+    const seen = script && box?.getClientRects().length ? [...script.children].find(el => el.getBoundingClientRect().bottom > top + 1) : null;
+    const state = { scrollTop: box?.scrollTop || 0, pageY: window.scrollY, seen, seenTop: seen?.getBoundingClientRect().top || 0 };
     if (!script || !sel || !sel.rangeCount || !script.contains(sel.anchorNode)) return state;
     const lines = [...script.querySelectorAll('.script-line')];
     const line = lines.find(l => l.contains(sel.anchorNode));
@@ -544,11 +547,18 @@
     return { ...state, index: lines.indexOf(line), offset: r.toString().length };
   }
   function restoreCaret(state) {
-    if ($('workspace') && state.scrollTop) $('workspace').scrollTop = state.scrollTop;
+    const box = $('workspace');
+    if (box) {
+      const move = state.seen?.isConnected ? state.seen.getBoundingClientRect().top - state.seenTop : state.scrollTop - box.scrollTop;
+      if (Math.abs(move) > 1) box.scrollBy({ top: move, behavior: 'instant' });
+    }
     if (state.index == null) return;
     const lines = [...($('script')?.querySelectorAll('.script-line') || [])];
     const line = lines[Math.min(state.index, lines.length - 1)];
     if (!line) return;
+    // El cursor sigue donde estaba: no se toca, para no cerrar el teclado ni mover la pantalla.
+    const sel = window.getSelection?.(), here = sel?.rangeCount && line.contains(sel.anchorNode) ? document.createRange() : null;
+    if (here) { here.selectNodeContents(line); here.setEnd(sel.anchorNode, sel.anchorOffset); if (here.toString().length === state.offset) return; }
     try {
       const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
       let left = state.offset, node = walker.nextNode(), target = null, at = 0;

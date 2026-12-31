@@ -6,6 +6,8 @@
 - **Palabras a medias:** «qu en serio», «q haces», «aki» o «komo» se marcan y se ofrece la buena.
 - **Otros idiomas:** el inglés dentro de una línea en español, el francés, el portugués, el italiano, el alemán y el japonés corriente no se marcan. Tampoco lo que no se parece a ninguna palabra (nombres). El inglés mal escrito sí.
 - Las marcas del corrector no salen al imprimir ni en el PDF.
+- **Cambios que llegan de otro dispositivo:** entran sin que la pantalla dé un tirón. Se cambian solo las líneas distintas; antes se escribía la hoja entera otra vez y, al final del guion, bajaba y volvía. El zoom de Node y Paint tampoco se mueve.
+- **Botón de comentarios:** más lejos del texto y más discreto mientras no hay comentarios, para no tocarlo sin querer.
 - **Al elegir un nombre de la lista**, con Enter o tocándolo, el cursor pasa directo a su diálogo. Con Tab se completa y se sigue en el nombre, para añadir (V.O.).
 
 ## Imágenes donde quieras, Node más fluido, Merge nuevo y barra de escritura fija — 2026-12-30

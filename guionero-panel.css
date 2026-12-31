@@ -293,7 +293,7 @@ body:has(.gb-bar:not([hidden])) #guioneroMobileScriptToolbar{display:none!import
 /* ---------- Barra de escritura en computadora: al lado de la hoja, siempre a la vista ---------- */
 .script-desk{display:flex;flex:1;min-height:0;min-width:0}
 .script-desk>.workspace{min-width:0}
-.script-rail{flex:0 0 84px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;padding:8px 6px;border-right:1px solid var(--line);background:var(--panel);position:relative;z-index:5}
+.script-rail{flex:0 0 84px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;padding:8px 6px;border-right:1px solid var(--line);background:var(--panel);position:relative;z-index:4}/* Por debajo del panel (5): la lista de proyectos se abre encima. */
 .script-rail-types{display:flex;flex-direction:column;gap:2px}
 .script-rail-types button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:46px;padding:4px 2px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:600 11px/1.1 system-ui,sans-serif;cursor:pointer}
 .script-rail-types button:hover{background:var(--hover);color:var(--ink)}

@@ -15,6 +15,8 @@
 @media (hover:hover){.gcm-bubble:hover{color:var(--gcm-ink);background:color-mix(in srgb,var(--gcm-ink) 18%,var(--gcm-bg))}}
 .gcm-bubble:focus-visible{outline:2px solid var(--gcm-accent);outline-offset:1px}
 .gcm-bubble.has-comments{color:var(--gcm-ink)}
+/* Sin comentarios se queda en segundo plano. */
+.gcm-bubble:not(.has-comments,.is-open,:hover,:focus-visible){background:transparent;border-color:transparent;opacity:.6}
 .gcm-bubble.is-open{color:#fff;background:var(--gcm-accent);border-color:var(--gcm-accent)}
 .gcm-count{position:absolute;right:-5px;top:-5px;min-width:15px;height:15px;padding:0 3px;border-radius:8px;background:var(--gcm-accent);color:#fff;font:700 10px/15px system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center;box-sizing:border-box}
 .gcm-count:empty{display:none}
@@ -56,7 +58,7 @@
 @media (hover:hover){.gcm-icon:hover,.gcm-action:hover{background:color-mix(in srgb,var(--gcm-ink) 10%,transparent)}.gcm-icon:hover{color:var(--gcm-ink)}}
 @media (pointer:coarse){
   /* Se ve pequeño, pero el dedo tiene más sitio para tocarlo (menos hacia el texto). */
-  .gcm-bubble::after{content:"";position:absolute;inset:-9px -4px -9px -9px}
+  .gcm-bubble::after{content:"";position:absolute;inset:-9px 0 -9px -9px}
   .gcm-input{font-size:16px}
   .gcm-icon{width:40px;height:40px;min-height:40px;padding:8px}
   .gcm-action{min-height:40px;padding:6px 8px}

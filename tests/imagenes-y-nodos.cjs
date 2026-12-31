@@ -70,6 +70,28 @@ async function desktop() {
     const rail = await page.evaluate(() => { const out = [...document.querySelectorAll('.script-rail button:not(.shade-swatch), .script-rail label')].filter(b => { const r = b.getBoundingClientRect(); return !r.width || r.top < 0 || r.bottom > innerHeight; }).map(b => b.id || b.textContent); return { out, types: [...document.querySelectorAll('.script-rail-types button')].map(b => b.innerText.trim()) }; });
     assert.deepEqual(rail.out, [], 'toda la barra se ve al bajar, sin cortarse en una portátil');
     assert.deepEqual(rail.types, ['Escena', 'Acción', 'Personaje', 'Parentética', 'Diálogo', 'Transición', 'Intro']);
+    // La lista de proyectos se abre por encima de la barra.
+    await page.click('.guionero-project-trigger'); await page.waitForTimeout(200);
+    assert.deepEqual(await page.evaluate(() => { const m = document.querySelector('.guionero-project-menu'), r = m.getBoundingClientRect(), bad = []; for (let x = r.left + 4; x < r.right - 2; x += 15) for (let y = r.top + 4; y < r.bottom - 2; y += 15) if (!m.contains(document.elementFromPoint(x, y))) bad.push([x, y]); return bad; }), [], 'nada tapa la lista de proyectos');
+    await page.keyboard.press('Escape');
+    // Un cambio que llega de otro dispositivo no mueve la pantalla, tampoco si fue más arriba.
+    for (const [where, top] of [['Línea 70 del guion.', 1500], ['Línea 2 del guion.', 1500], ['Línea 2 del guion.', 99999]]) { // Al final del guion era donde más se notaba.
+      await page.evaluate(y => document.getElementById('workspace').scrollTo({ top: y, behavior: 'instant' }), top); await page.waitForTimeout(400);
+      const jump = await page.evaluate(async text => {
+        const ws = document.getElementById('workspace'), script = document.getElementById('script'), top = ws.getBoundingClientRect().top;
+        const seen = [...script.children].find(l => l.getBoundingClientRect().top > top + 60), at = seen.getBoundingClientRect().top; let worst = 0, on = true;
+        const look = () => { const el = seen.isConnected ? seen : [...script.children].find(l => l.textContent === seen.textContent); worst = Math.max(worst, el ? Math.abs(el.getBoundingClientRect().top - at) : 9999); if (on) requestAnimationFrame(look); }; requestAnimationFrame(look);
+        const rec = window.GuioneroProjectLibraryAPI.snapshot(); let n = 0;
+        for (const p of rec.studio.pages) for (const b of p.blocks) if (b.text === text) { b.text += ' Con algo más escrito desde el teléfono, bastante largo, para que ocupe otra línea.'; delete b.html; n++; }
+        rec.localState.blocks = rec.studio.pages.flatMap(p => p.blocks);
+        await window.GuioneroProjectLibraryAPI.applyLive(rec);
+        await new Promise(r => setTimeout(r, 1200)); on = false;
+        return { n, worst: Math.round(worst), shown: script.textContent.includes('Con algo más escrito desde el teléfono') };
+      }, where);
+      assert.ok(jump.n === 1 && jump.shown && jump.worst <= 2, 'la pantalla no da tirones: ' + JSON.stringify([where, jump]));
+      await fill(page);
+    }
+    await page.evaluate(() => document.getElementById('workspace').scrollTo({ top: 900, behavior: 'instant' }));
     await caretAt(page, 'Línea 5 del guion.');
     await page.waitForFunction(() => document.querySelector('.script-rail [data-script-type="ACTION"]').getAttribute('aria-pressed') === 'true');
     await page.click('.script-rail [data-script-type="DIALOGUE"]');

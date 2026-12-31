@@ -542,7 +542,7 @@ html body.guionero-mobile-device .guionero-mobile-script-actions > .android-scri
     padding: 8px 6px;
   }
   html body.guionero-mobile-device #script {
-    padding: 18px 10px 28px 27px; /* a la izquierda cabe el botón de comentarios */
+    padding: 18px 6px 28px 40px; /* a la izquierda cabe el botón de comentarios, separado del texto para no tocarlo sin querer */
   }
 }
 
