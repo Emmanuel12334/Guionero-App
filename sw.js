@@ -6,7 +6,7 @@
  * - La versión nueva espera. guionero-app.js la activa al abrir Guionero o cuando se toca «Actualizar».
  */
 'use strict';
-const VERSION = '2026-12-30-081a0cab';
+const VERSION = '2026-12-31-11302c8e';
 const FILES = {
   "./guionero-account.js?v=20261230h": "fd52fae446b56e2aed249ca9246511c773205c6e2edcbec242e8b6bfbb11d691",
   "./guionero-app.js?v=20261230i": "5fd74bbaadfba7acbe24143d0b6de7366f16317a61b516f64a8434102fbc7dd3",
@@ -26,7 +26,7 @@ const FILES = {
   "./guionero-mobile-crossplatform.js?v=20261230f": "4e34f61981a02c68223867e7c460f10b2a1e7b280fff55a40d3ba479c7019fc2",
   "./guionero-ortografia.js?v=20261230h": "3f1735a2d841e14576531a9dd8ce949754bf27a26fac9e453da0ebb0e0fda7d4",
   "./guionero-paint-freeform.css?v=20261229a": "eea068107b132392637c43ee122fb55fcfb88c1f08f92ebebec996d60b5e142f",
-  "./guionero-paint-freeform.js?v=20261230f": "28de38482cad44d7a133c8974164667842f45994a9f8fce97ece9ae29895333c",
+  "./guionero-paint-freeform.js?v=20261231a": "a797e99e8bcc52e188eddcba2c05f2c106dcf3ccef919853a2d5d7df8f94dc47",
   "./guionero-panel.css?v=20261230i": "a829ff15e7f85512702182acd1b03203d7544957e4ab5b4bd7339a6cd8e988fe",
   "./guionero-panel.js?v=20261230i": "3df0115bb8a13d140332ef52b76b38465279413a3bd4ccdc80b26fdf21ade99f",
   "./guionero-print.js?v=20261230f": "55a49799383e37631e96c4d445c0368732eaea6c1bc8974c6a3a5354f772a569",
@@ -37,11 +37,11 @@ const FILES = {
   "./guionero-script-paste.js?v=20261230a": "9a51f1006b4fa6ffc2ee885d73ff226981cd76dd0b312ddcbe5abcd6553910ee",
   "./guionero-tabs.js?v=20261229c": "b740dc8eaf6af24ab6ca5dfb0b1d8d5372dc5fe4fcb275d806d3501366e891dd",
   "./guionero-tildes.js?v=20261230h": "b4ab0eb81cc46edf4e13097793c67deacf34ce5476b4459e8140ba4b73a6b967",
-  "./guionero-undo.js?v=20261230b": "625aad4a5192c6d3e182cbe34a0d28cc7c7e885e361b10fe3a3e5506b96aa765",
+  "./guionero-undo.js?v=20261231a": "d4edddace994ac63fd9293121a0d33ef65551465ae89a228266be69f090ad1fe",
   "./guionero-versiones.js?v=20261230b": "e1ed1b991a0f616f9a931acddd51e2ac67bd92d4de7c954b8b7dc5cab3fb8fa8",
   "./guionero-writing-aids.js?v=20261230g": "722aca9f537515235ab31ed49c7436cf34b9b467784ae219f0e7871d04333a48",
   "./iconos/icono-192.png": "b91323c2a908f74fa93040fb253d09216b5d657201d2eaa65afeb66fbd3642d0",
-  "./index.html": "959d7ea821967f543a178843da9d531d111609af45c708fcd6492c095a1e3720",
+  "./index.html": "ec1ee9712908f2ec28da61611dd0c8576880994d115fa03650766ba2dbf8fcef",
   "./manifest.webmanifest": "8ac1a75c8b21ded836e591a0b6d5886413ee12ae1e677955d4a4dc007ba34e71",
   "./ortografia/en.bin": "9f82e7962d237fc1bca24644cb9a2862b35654500ba648a501691545f80905c4",
   "./ortografia/es.bin": "ff5d3d2598d5df904af540a60a917b0241886d0c5628b307c007aff8e7825aa8",

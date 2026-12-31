@@ -249,10 +249,10 @@ try {
     return (p?.blocks||[]).map(b=>b.text||'').join(' ');
   });
   assert.ok(noteModelText.includes('Notes Android edit test'),'Notes edit should sync back into the Node page model');
+  if(await page.locator('#noteToolbarContent').isHidden())await nodeToggle.click(); // Tocar el espacio de trabajo recoge las opciones.
   await page.locator('#noteAddPage').click();
   await page.locator('#inspectorClose').tap();
-  // Close the floating options sheet so it no longer overlays graph connectors.
-  await nodeToggle.tap();
+  // Tapping outside already folded the floating options sheet, so it does not overlay graph connectors.
   assert.equal(await page.locator('#noteToolbarContent').isHidden(),true);
   let pair = await page.evaluate(() => {
     const s=window.GuioneroStudio.exportState(), ids=s.pages.slice(-2).map(p=>p.id);
@@ -631,6 +631,8 @@ try {
     await p.locator('#pfMore').click();
     await p.locator('#pfMenu .pf-menu-item',{hasText:'Acercar'}).click();
   };
+  // Node se acerca con la rueda (los botones se quitaron el 2026-12-31): cuánto crece, desde donde esté.
+  const wheelZoom=async p=>{await p.waitForTimeout(500);const scale=()=>p.locator('#noteWorld').evaluate(el=>new DOMMatrix(getComputedStyle(el).transform).a),box=await p.locator('#noteCanvasWrap').boundingBox(),was=await scale();await p.mouse.move(box.x+box.width/2,box.y+box.height/2);await p.mouse.wheel(0,-100);await p.waitForTimeout(700);return Math.round((await scale())/was*100)/100;};
   const baselineContext=await browser.newContext(desktopOptions);
   const baselinePage=await baselineContext.newPage(),baselineErrors=[];
   baselinePage.on('pageerror',e=>baselineErrors.push(e.message));
@@ -643,8 +645,7 @@ try {
   const baselinePaintTransform=await baselinePage.locator('#paintWorld').evaluate(el=>el.style.transform);
   await baselinePage.locator('#tabNote').click();
   await baselinePage.waitForFunction(()=>document.querySelector('#paneNote').classList.contains('active'));
-  await baselinePage.locator('#noteZoomIn').click();
-  const baselineNoteTransform=await baselinePage.locator('#noteWorld').evaluate(el=>el.style.transform);
+  const baselineNoteTransform=await wheelZoom(baselinePage);
   await baselineContext.close();
 
   const desktop=await browser.newContext(desktopOptions);
@@ -697,8 +698,7 @@ try {
   assert.equal(updatedPaintTransform,baselinePaintTransform,'Desktop Paint mouse zoom changed');
   await desktopPage.locator('#tabNote').click();
   await desktopPage.waitForFunction(()=>document.querySelector('#paneNote').classList.contains('active'));
-  await desktopPage.locator('#noteZoomIn').click();
-  const updatedNoteTransform=await desktopPage.locator('#noteWorld').evaluate(el=>el.style.transform);
+  const updatedNoteTransform=await wheelZoom(desktopPage);
   assert.equal(updatedNoteTransform,baselineNoteTransform,'Desktop Node mouse zoom changed');
   pass('Desktop baseline regression: interface metrics and Paint/Node mouse zoom unchanged',JSON.stringify(desktopState));
   await desktop.close();

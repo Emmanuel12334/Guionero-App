@@ -6,7 +6,9 @@
    - «Agregar imagen» y pegar una captura la ponen en la línea del cursor.
    - «Incrustación automática» pone el lienzo en la línea del último cambio en Script.
    - De varias imágenes juntas se lleva una sola a otra línea, a otra página o junto a otra, y Node cambia con ella.
-   - El Merge recibe todas las imágenes por un punto azul y sale por otro azul; en Script cada una se mueve sola.
+   - Merge ya no existe: los guiones que lo tenían se abren con sus imágenes unidas directo a su página, y las ramas de escritura en orden.
+   - Con una imagen elegida, Supr o Retroceso la borra de Script, de Node y de Paint (solo su lienzo), sin mover la hoja. Ctrl+Z la devuelve.
+   - Node se ordena y se pone al día solo.
    - Al dibujar en el lienzo de una imagen, cambia también en Node y en Script.
    - Shift+D duplica, Supr elimina, Ctrl+Z lo devuelve, Ctrl+C y Ctrl+V copian. En el teléfono, botones al tocar el nodo.
    - Organizar pone las imágenes a la izquierda de su página, sin que nada quede encima de nada.
@@ -239,23 +241,18 @@ async function merge() {
     // Junto a las del Merge.
     const m2 = await card('mi2').boundingBox(); await drag(await hand('im7'), m2.x + 4, m2.y + m2.height / 2); c = await cards();
     assert.deepEqual([c.im7.page, c.im7.mates, c.im7.at], [second, 3, 1], 'se mete entre las otras dos');
-    // Una del Merge, dentro de su página: sigue en el Merge. A otra página: sale de él.
+    // Una de las que venían del Merge: unida directo a su página, y a otra si se lleva allí.
     await drag(await hand('mi1'), far.x, far.y - 70); c = await cards();
-    assert.deepEqual([c.mi1.page, c.mi1.to, c.mi1.mates], [second, 'mg', 1], 'separada en Script, sigue unida al Merge');
+    assert.deepEqual([c.mi1.page, c.mi1.to, c.mi1.mates], [second, second, 1], 'se mueve sola dentro de su página');
     to = await lineBox('Línea 8 del guion.'); const mb = await card('mi1').boundingBox(); await drag({ x: mb.x + mb.width / 2, y: mb.y + mb.height / 2 }, to.x, to.y); c = await cards();
-    assert.deepEqual([c.mi1.page, c.mi1.to, c.mi1.prev, c.mi2.to], [first, first, 'Línea 8 del guion.', 'mg'], 'en otra página se une directo a ella, arrastrando la imagen');
+    assert.deepEqual([c.mi1.page, c.mi1.to, c.mi1.prev, c.mi2.to], [first, first, 'Línea 8 del guion.', second], 'en otra página se une a ella, arrastrando la imagen');
     await page.setViewportSize({ width: 1366, height: 900 }); await page.waitForTimeout(700);
     const seen = await cards(); await page.waitForTimeout(1200); await load(page); await page.waitForTimeout(700); assert.deepEqual(await cards(), seen, 'todo sigue igual al recargar');
-    // Node: puntos azules, tres imágenes por el mismo punto.
-    await page.click('#tabNote'); await page.waitForTimeout(400);
-    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.merge-node .node-port')].map(b => b.dataset.port + ' ' + getComputedStyle(b).backgroundColor)), ['image-in rgb(59, 130, 246)', 'merge-out rgb(59, 130, 246)'], 'entrada y salida azules');
-    assert.equal(await page.locator('.page-node [data-port="merge-in"]').count(), 0, 'la página ya no tiene la entrada amarilla de más');
-    await page.click('#noteArrangePages'); await page.waitForTimeout(400);
-    for (const id of ['im1', 'im2']) { await page.locator('.node-port[data-node-id="' + id + '"][data-port="visual-out"]').click(); await page.locator('.node-port[data-node-id="mg"][data-port="image-in"]').click(); await page.waitForTimeout(150); }
-    await page.click('#noteArrangePages'); await page.waitForTimeout(500); await shot('4-merge');
-    assert.match(await page.locator('.merge-node .node-foot').textContent(), /^3 imágenes · página 2$/);
+    // Node: ya no hay Merge, ni botones que sobraban.
+    await page.click('#tabNote'); await page.waitForTimeout(600); await shot('4-node');
+    assert.deepEqual(await page.evaluate(() => { const s = window.GuioneroStudio.exportState(); return [s.utilityNodes.length, s.connections.filter(c => c.type === 'composite' || c.fromNode === 'mg' || c.toNode === 'mg').length, document.querySelectorAll('#noteAddMergeChoice,#noteRebuild,#noteZoomIn,#noteZoomOut,.merge-node').length]; }), [0, 0, 0]);
     await page.click('#tabScript'); await page.waitForTimeout(900);
-    assert.equal(await page.locator('#script .script-visual-card[data-node-id="im1"]').count(), 2, 'y salen en la página del Merge');
+    assert.deepEqual(await cards(), seen, 'y en Script salen las mismas imágenes en los mismos sitios');
     // Paint: dibujar en el lienzo de una imagen la cambia en Node y en Script.
     await fileEvent(page, 'drop', 'Línea 9 del guion.'); await page.waitForTimeout(1200);
     const live = await page.evaluate(() => { const s = window.GuioneroStudio.exportState(), im = s.images.at(-1); return { id: im.id, board: im.sourceBoardId, data: im.data }; });
@@ -264,8 +261,71 @@ async function merge() {
     const vp = await page.locator('#paintViewport').boundingBox(); await page.mouse.move(vp.x + vp.width / 2 - 50, vp.y + 200); await page.mouse.down(); await page.mouse.move(vp.x + vp.width / 2 + 50, vp.y + 260, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(200); await page.click('#pfDone');
     await page.click('#tabScript'); await page.waitForFunction(l => window.GuioneroStudio.exportState().images.find(i => i.id === l.id).data !== l.data, live, { timeout: 8000 }); await page.waitForTimeout(300);
     assert.ok(await page.evaluate(id => document.querySelector('#script .script-visual-card[data-node-id="' + id + '"] img').src === window.GuioneroStudio.exportState().images.find(i => i.id === id).data, live.id), 'Script enseña lo dibujado');
-    assert.deepEqual(errors, []); console.log('PASS Una imagen sola, Merge y Paint al día');
+    assert.deepEqual(errors, []); console.log('PASS Una imagen sola, Merge de antes y Paint al día');
   } catch (e) { await shot('error-merge'); throw e; } finally { await browser.close(); }
+}
+
+// Borrar imágenes desde Script, y Node que se ordena y se pone al día solo.
+async function cleanup() {
+  const browser = await chromium.launch(), context = await browser.newContext({ viewport: { width: 1366, height: 620 } }), page = await context.newPage(), errors = [];
+  page.on('pageerror', e => errors.push(e.message)); page.on('dialog', d => d.accept());
+  const shot = name => page.screenshot({ path: path.join(shots, name + '.png') }).catch(() => {});
+  const all = () => page.evaluate(() => { const s = window.GuioneroStudio.exportState(); return { images: s.images.map(i => i.id), boards: s.boards.map(b => b.id), of: Object.fromEntries(s.images.map(i => [i.id, i.sourceBoardId])), edges: s.connections.filter(c => c.type === 'visual').length, text: [...document.querySelectorAll('#script .script-line')].map(l => l.textContent).join('|').replace(/\|+$/, '') }; });
+  const top = () => page.evaluate(() => Math.round(document.getElementById('workspace').scrollTop)), group = n => page.locator('#script .script-visual-reference').nth(n);
+  const cardOf = id => page.locator('#script .script-visual-card[data-node-id="' + id + '"]');
+  try {
+    await load(page); await fill(page);
+    // La misma foto dos veces: son dos imágenes, cada una con su lienzo. El cursor queda al final del guion, lejos.
+    await fileEvent(page, 'drop', 'Línea 5 del guion.'); await wait(page, 1); await fileEvent(page, 'drop', 'Línea 14 del guion.'); await wait(page, 2);
+    await caretAt(page, 'Línea 70 del guion.'); await page.evaluate(() => document.getElementById('workspace').scrollTo({ top: 120, behavior: 'instant' })); await page.waitForTimeout(700);
+    const was = await all(), [one, two] = was.images, at = await top();
+    await cardOf(one).click(); await page.keyboard.press('Delete'); await page.waitForTimeout(900);
+    let now = await all();
+    assert.deepEqual([now.images, now.edges, now.boards.includes(was.of[one]), now.boards.includes(was.of[two])], [[two], 1, false, true], 'se va de Script, de Node y su lienzo de Paint; la igual se queda');
+    assert.equal(now.text, was.text, 'el texto del guion no cambia'); assert.equal(await top(), at, 'la hoja no se mueve');
+    await page.keyboard.press('Control+z'); await page.waitForTimeout(900); now = await all();
+    assert.deepEqual([now.images, now.boards, now.edges, now.text], [was.images, was.boards, 2, was.text], 'Ctrl+Z devuelve la imagen, su lienzo y su sitio'); assert.equal((await state(page)).groups[0].prev, 'Línea 5 del guion.'); assert.equal(await top(), at);
+    await page.locator('#script .script-line', { hasText: 'Línea 8 del guion.' }).click(); await cardOf(one).click(); await page.keyboard.press('Backspace'); await page.waitForTimeout(500);
+    assert.deepEqual((await all()).images, [two], 'con Retroceso también'); assert.equal((await all()).text, was.text);
+    await page.click('#scriptUndoBtn'); await page.waitForTimeout(500); assert.equal((await all()).images.length, 2, 'y el botón Deshacer');
+    // Sin imagen elegida, Supr borra texto como siempre.
+    await caretAt(page, 'Línea 8 del guion.'); await page.locator('#script .script-line', { hasText: 'Línea 8 del guion.' }).click(); await page.keyboard.press('End'); await page.keyboard.press('Backspace'); await page.waitForTimeout(300);
+    assert.equal((await all()).images.length, 2); assert.ok((await all()).text.includes('Línea 8 del guion|')); await page.keyboard.type('.');
+    // Un dibujo hecho a mano, puesto en el guion con «Incrustación automática», no se borra de Paint.
+    await page.evaluate(id => { const s = window.GuioneroStudio.exportState(), im = s.images.find(i => i.id === id), b = s.boards.find(x => x.id === im.sourceBoardId); delete b.madeFor; b.name = 'Mi dibujo'; b.objects = []; window.GuioneroStudio.importState(s); }, two); await page.waitForTimeout(800);
+    await cardOf(two).click(); await page.keyboard.press('Delete'); await page.waitForTimeout(500); now = await all();
+    assert.deepEqual([now.images, now.boards.includes(was.of[two])], [[one], true], 'el dibujo de la persona se queda en Paint');
+    // Al recargar sigue borrada.
+    await page.evaluate(() => window.GuioneroProjectLibraryAPI.saveNow()); await load(page); await page.waitForTimeout(700); assert.deepEqual((await all()).images, [one]);
+
+    // Node se ordena solo: nada encimado y las páginas en filas, de izquierda a derecha.
+    await page.click('#tabNote'); await page.waitForTimeout(700);
+    const order = () => page.evaluate(() => { const box = [...document.querySelectorAll('.note-node')].map(n => ({ id: n.dataset.nodeId, page: n.classList.contains('page-node'), x: n.offsetLeft, y: n.offsetTop, w: n.offsetWidth, h: n.offsetHeight })), over = []; for (const a of box) for (const b of box) if (a.id < b.id && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) over.push(a.id + ' ' + b.id); const s = window.GuioneroStudio.exportState(), by = id => box.find(b => b.id === id); let bad = 0; for (const c of s.connections) { const a = by(c.fromNode), b = by(c.toNode); if (c.type === 'visual' ? a.x >= b.x : !(b.x > a.x && b.y === a.y || b.y > a.y)) bad++; } return { over, bad, pages: box.filter(b => b.page).length }; });
+    let o = await order(); assert.deepEqual([o.over, o.bad], [[], 0], 'ordenado al abrir ' + JSON.stringify(o)); await shot('5-orden');
+    // Una imagen alta unida desde Node empuja texto a otra hoja: las páginas se ponen al día sin tocar nada.
+    const before = await page.evaluate(() => window.GuioneroStudio.exportState().pages.map(p => p.blocks.length));
+    await page.evaluate(async () => { const c = document.createElement('canvas'); c.width = 600; c.height = 900; const f = new File([await new Promise(r => c.toBlob(r))], 'alta.png', { type: 'image/png' }), dt = new DataTransfer(); for (let i = 0; i < 4; i++) dt.items.add(new File([f], 'alta' + i + '.png', { type: 'image/png' })); const n = document.querySelector('.page-node'), r = n.getBoundingClientRect(); n.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: r.left + 40, clientY: r.top + 40 })); });
+    await page.waitForFunction(b => JSON.stringify(window.GuioneroStudio.getPages().map(p => p.blocks.length)) !== b && document.querySelectorAll('.image-node').length === 5, JSON.stringify(before), { timeout: 8000 }); await page.waitForTimeout(700);
+    assert.equal(await page.evaluate(() => document.getElementById('paneScript').classList.contains('active')), false);
+    o = await order(); assert.deepEqual([o.over, o.bad], [[], 0], 'y sigue ordenado con lo nuevo ' + JSON.stringify(o));
+    const shown = await page.evaluate(() => { const s = window.GuioneroStudio.getPages(); return [...document.querySelectorAll('.page-node')].every(n => parseInt(n.querySelector('.node-foot').textContent, 10) === s.find(p => p.id === n.dataset.nodeId).blocks.length); }); assert.ok(shown, 'cada página enseña lo que tiene ahora');
+    const same = await all(); await page.click('#tabScript'); await page.waitForTimeout(900); assert.equal((await all()).text, same.text, 'sin repetir ni perder líneas'); assert.equal((await all()).text, was.text);
+    // Lo que se pone a mano se queda ahí, y «Organizar» lo devuelve.
+    await page.click('#tabNote'); await page.waitForTimeout(500); const lastId = await page.evaluate(() => window.GuioneroStudio.getPages().at(-1).id), node = page.locator('.page-node[data-node-id="' + lastId + '"]'), nb = await node.boundingBox();
+    await page.mouse.move(nb.x + 30, nb.y + 6); await page.mouse.down(); await page.mouse.move(nb.x + 40, nb.y + 230, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(700);
+    const pos = async () => (await state(page)).positions[lastId], hand = await pos(); await page.click('#tabScript'); await page.waitForTimeout(500); await page.click('#tabNote'); await page.waitForTimeout(500); assert.deepEqual(await pos(), hand);
+    await page.click('#noteArrangePages'); await page.waitForTimeout(400); assert.notDeepEqual(await pos(), hand); assert.deepEqual((await order()).over, []);
+
+    // Un Merge de antes que unía dos ramas de escritura: quedan una detrás de otra, en el mismo orden.
+    const text = await page.evaluate(() => {
+      const s = window.GuioneroStudio.exportState(), P = (id, t) => ({ id, blocks: [{ type: 'ACTION', text: t }], created: 1, enabled: true }), W = (id, a, b, port = 'write-in') => ({ id, type: 'write', fromNode: a, fromPort: 'write-out', toNode: b, toPort: port });
+      s.images = []; s.pages = [P('a1', 'Uno'), P('a2', 'Dos'), P('b1', 'Tres'), P('b2', 'Cuatro'), P('c', 'Cinco')]; s.pageIds = s.pages.map(p => p.id); delete s.scriptSequenceId; s.positions = {};
+      s.utilityNodes = [{ id: 'f', kind: 'merge', mode: 'flow', title: 'Merge', enabled: true }]; s.connections = [W('1', 'a1', 'a2'), W('2', 'b1', 'b2'), W('3', 'b2', 'f', 'write-in-2'), W('4', 'a2', 'f', 'write-in-1'), W('5', 'f', 'c'), W('6', 'c', 'viewer')];
+      window.GuioneroStudio.importState(s); return [...document.querySelectorAll('#script .script-line')].map(l => l.textContent).filter(Boolean).join(' ');
+    });
+    assert.equal(text, 'Uno Dos Tres Cuatro Cinco'); await page.waitForTimeout(500); assert.deepEqual((await order()).over, []);
+    assert.deepEqual(errors, []); console.log('PASS Borrar imágenes desde Script y Node ordenado solo');
+  } catch (e) { await shot('error-borrar'); throw e; } finally { await browser.close(); }
 }
 
 async function phone(type, options, label) {
@@ -288,6 +348,10 @@ async function phone(type, options, label) {
     assert.equal((await state(page)).groups[0].align, 'center'); await shot('1-script');
     await page.locator('#tabNote').tap(); await page.waitForTimeout(400);
     assert.equal(await page.locator('#nodeSelectionBar').isVisible(), false);
+    // Las opciones de Node se recogen al tocar fuera, y se abren otra vez desde su pestaña.
+    const options = page.locator('#noteToolbarContent'), wrapBox = await page.locator('#noteCanvasWrap').boundingBox();
+    for (let i = 0; i < 2; i++) { await page.locator('#noteToolbarToggle').tap(); assert.equal(await options.isVisible(), true); if (!i) await shot('3-opciones'); await page.touchscreen.tap(wrapBox.x + wrapBox.width / 2, wrapBox.y + wrapBox.height - 14); await page.waitForTimeout(150); assert.equal(await options.isVisible(), false, 'tocar el espacio libre recoge las opciones'); }
+    assert.equal(await page.locator('#noteZoomIn,#noteZoomOut').count(), 0, 'se acerca y se aleja con los dedos');
     const id = (await state(page)).images[0].id;
     await page.evaluate(nid => { const n = document.querySelector('.note-node[data-node-id="' + nid + '"]'); n.click(); }, id);
     await page.locator('#nodeSelectionBar').waitFor({ state: 'visible' }); await shot('2-node');
@@ -302,7 +366,7 @@ async function phone(type, options, label) {
 (async () => {
   await new Promise(resolve => server.listen(PORT, '127.0.0.1', resolve));
   try {
-    for (const [name, run] of [['computadora', desktop], ['Merge', merge], ['Android 360', () => phone(chromium, { ...devices['Pixel 5'], viewport: { width: 360, height: 640 } }, 'Android 360')], ['iPhone SE', () => phone(webkit, { ...devices['iPhone SE'] }, 'iPhone SE')]]) {
+    for (const [name, run] of [['computadora', desktop], ['Merge', merge], ['borrar y orden', cleanup], ['Android 360', () => phone(chromium, { ...devices['Pixel 5'], viewport: { width: 360, height: 640 } }, 'Android 360')], ['iPhone SE', () => phone(webkit, { ...devices['iPhone SE'] }, 'iPhone SE')]]) {
       try { await run(); } catch (e) { process.exitCode = 1; console.error('FAIL ' + name + ':', String(e.stack || e).split('\n').slice(0, 14).join('\n')); }
     }
   } finally { await new Promise(resolve => server.close(resolve)); }

@@ -108,7 +108,8 @@
     now = capture(); lastKind = ''; kind = '';
     return true;
   }
-  const doUndo = () => step(undo, redo, 'historyUndo');
+  // Lo último fue borrar una imagen: vuelve la imagen. Al escribir otra vez, manda el texto.
+  const doUndo = () => { if (!window.GuioneroStudio?.undoScriptImageDelete?.()) step(undo, redo, 'historyUndo'); };
   const doRedo = () => step(redo, undo, 'historyRedo');
 
   function install() {

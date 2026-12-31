@@ -350,8 +350,8 @@
   });
   undoBtn.addEventListener('click', () => studio().undoPaintAction?.());
   shareBtn.addEventListener('click', () => {
-    // «Incrustación automática» (2026-12-30) lo pone en el guion, en la línea del último cambio. «Mandar a Node»: el lienzo pasa a Node como nodo de imagen, que se conecta a un
-    // Merge o directo a una página. Exportar PNG y actualizar la copia están en «Más opciones».
+    // «Incrustación automática» (2026-12-30) lo pone en el guion, en la línea del último cambio. «Mandar a Node»: el lienzo pasa a Node como nodo de imagen, que se conecta a una
+    // página. Exportar PNG y actualizar la copia están en «Más opciones».
     showMenu(shareBtn, [
       { icon: 'node', label: 'Mandar a Node', id: 'pfSendBoard', action: () => press('paintSend') },
       { icon: 'embed', label: 'Incrustación automática', id: 'pfEmbedBoard', action: () => press('paintEmbed') }
