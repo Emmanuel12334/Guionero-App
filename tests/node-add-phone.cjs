@@ -154,6 +154,7 @@ async function run(browserType, options, label, { cdp }) {
       }
     }
 
+    await page.waitForTimeout(500); // Las opciones se recogen un momento después de crear el nodo.
     // Sin botones repetidos: página e imagen están en «＋ Nodo», y una conexión se elimina tocando su línea.
     await closeInspectorIfOpen(page);
     const content = page.locator('#noteToolbarContent');

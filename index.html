@@ -2781,10 +2781,12 @@ function revealNode(id){const el=document.querySelector('.note-node[data-node-id
 /* Las páginas se ponen al día solas también con Node abierto: una imagen o una página nueva puede mover texto a otra hoja, y eso se mide en la
    hoja de Script. Se mide ahí mismo, sin enseñarla, y Node se dibuja otra vez solo si algo cambió. */
 let pagesTimer=0,pagesQuiet=false,pagesSeen='';
+let nodeTouching=false,nodeTouchedAt=0;for(const t of ['pointerdown','pointerup','pointercancel'])window.addEventListener(t,()=>{nodeTouching=t==='pointerdown';nodeTouchedAt=Date.now();},true);
 const pagesKey=()=>JSON.stringify([model.pages.map(p=>[p.id,p.enabled!==false,p.blocks.length,p.blocks.reduce((n,b)=>n+(b.text||'').length,0)]),model.connections.map(c=>c.fromNode+c.toNode+(c.spot||'')),model.images.map(im=>[im.id,im.enabled!==false])]);
 function syncPagesBehind(){
  clearTimeout(pagesTimer);pagesTimer=0;const pane=$('paneScript');if(!$('paneNote').classList.contains('active')||pane.classList.contains('active')||window.__guioneroProjectSwitchInProgress)return;
- if(dragState||portDrag||edgeDrag||nodeMenuDrag){pagesTimer=setTimeout(syncPagesBehind,500);return;}
+ // Con el dedo o el ratón puesto en Node, o recién levantado, se espera: dibujar en medio de un toque lo perdía.
+ if(dragState||portDrag||edgeDrag||nodeMenuDrag||nodeTouching||Date.now()-nodeTouchedAt<450){pagesTimer=setTimeout(syncPagesBehind,500);return;}
  if($('noteInspector').classList.contains('open')&&document.querySelector('#inspectorContent .node-page-editor'))return; // Al cerrar el editor de la página.
  const before=pagesKey();pagesQuiet=true;pane.classList.add('active','script-measure');
  try{syncScriptToPages();}catch(_){}finally{pane.classList.remove('active','script-measure');pagesQuiet=false;}
