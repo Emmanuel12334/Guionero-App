@@ -230,7 +230,8 @@ try {
 
   // Create two manual pages and verify that a real touchscreen drag joins compatible ports.
   await nodeToggle.click();
-  await page.locator('#noteAddPage').click();
+  await page.locator('#noteAddNode').click();
+  await page.locator('#noteAddPageChoice').click();
   const noteInspector=page.locator('#noteInspector');
   await noteInspector.waitFor({state:'visible',timeout:5000});
   const inspectorRect=await noteInspector.boundingBox();
@@ -250,7 +251,8 @@ try {
   });
   assert.ok(noteModelText.includes('Notes Android edit test'),'Notes edit should sync back into the Node page model');
   if(await page.locator('#noteToolbarContent').isHidden())await nodeToggle.click(); // Tocar el espacio de trabajo recoge las opciones.
-  await page.locator('#noteAddPage').click();
+  await page.locator('#noteAddNode').click();
+  await page.locator('#noteAddPageChoice').click();
   await page.locator('#inspectorClose').tap();
   // Tapping outside already folded the floating options sheet, so it does not overlay graph connectors.
   assert.equal(await page.locator('#noteToolbarContent').isHidden(),true);

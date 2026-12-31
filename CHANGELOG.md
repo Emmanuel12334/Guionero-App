@@ -8,6 +8,7 @@
 - **Node se ordena solo:** las páginas en filas, de izquierda a derecha y en columnas parejas, cada una con sus imágenes al lado. Lo que se mueve a mano se queda ahí. **Organizar** lo ordena todo de nuevo.
 - Sin los botones de alejar y acercar, en computadora y teléfono: se hace con la rueda, el panel táctil o los dedos.
 - **Teléfono:** tocar fuera de «Opciones de Node» las recoge.
+- **Menos botones en Node:** «＋ Página» e «＋ Importar imagen» están en **＋ Nodo**, y una conexión se elimina con un clic en su línea (Ctrl+Z la devuelve). En el teléfono, tocándola: pregunta antes, y la línea es más fácil de acertar.
 
 ## Nadie pierde lo que escribe, nuevo reparto de la pantalla y bienvenida — 2026-12-30
 
