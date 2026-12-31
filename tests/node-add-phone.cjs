@@ -154,19 +154,12 @@ async function run(browserType, options, label, { cdp }) {
       }
     }
 
-    // El botón "＋ Importar imagen" de las opciones también crea un nodo de imagen.
+    await page.waitForTimeout(500); // Las opciones se recogen un momento después de crear el nodo.
+    // Sin botones repetidos: página e imagen están en «＋ Nodo», y una conexión se elimina tocando su línea.
     await closeInspectorIfOpen(page);
     const content = page.locator('#noteToolbarContent');
     if (await content.count() && await content.evaluate(el => el.hidden)) await page.locator('#noteToolbarToggle').tap();
-    assert.equal(await page.locator('#noteOpenProject').isVisible(), false, label + ': Importar proyecto ya no está en Node');
-    assert.equal(await page.locator('#noteExport').isVisible(), false, label + ': Exportar proyecto ya no está en Node');
-    await page.locator('#noteImport').scrollIntoViewIfNeeded();
-    const beforeImport = await counts(page);
-    console.log('DIAG ' + label + ' importar: ' + JSON.stringify(await whatIsOver(page, '#noteImport')) + ' ' + JSON.stringify(await whatIsOver(page, '#noteToolbarContent')));
-    const chooser = page.waitForEvent('filechooser', { timeout: 4000 });
-    await page.locator('#noteImport').tap({ timeout: 4000 });
-    await (await chooser).setFiles({ name: 'foto-2.png', mimeType: 'image/png', buffer: PNG });
-    await page.waitForFunction(n => window.GuioneroStudio.exportState().images.length === n + 1, beforeImport.images, { timeout: 4000 });
+    assert.deepEqual((await content.locator('.outline-button:visible').allTextContents()).map(t => t.trim()), ['Ajustar vista', 'Organizar', '＋ Nodo', 'Desconectar nodo'], label + ': las opciones de Node');
 
     // Conectar la imagen a una página tocando los dos conectores.
     if (!(await content.evaluate(el => el.hidden))) await page.locator('#noteToolbarToggle').tap();
@@ -182,6 +175,16 @@ async function run(browserType, options, label, { cdp }) {
     await inPort.tap({ timeout: 4000 });
     await page.waitForFunction(({ image, pg }) => window.GuioneroStudio.exportState().connections.some(c => c.fromNode === image && c.toNode === pg), { image: ids.image, pg: ids.page }, { timeout: 4000 });
     await shot('conectado');
+    // Tocar la línea pregunta y la elimina; el toque que recoge las opciones no toca lo de debajo.
+    const linked = () => page.evaluate(({ image, pg }) => window.GuioneroStudio.exportState().connections.some(c => c.fromNode === image && c.toNode === pg), { image: ids.image, pg: ids.page });
+    const line = () => page.evaluate(({ image, pg }) => { const i = window.GuioneroStudio.exportState().connections.findIndex(c => c.fromNode === image && c.toNode === pg), l = document.querySelectorAll('.connection-hit')[i], m = l.getScreenCTM(); for (let k = 1; k < 40; k++) { const q = l.getPointAtLength(l.getTotalLength() * k / 40), x = q.x * m.a + m.e, y = q.y * m.d + m.f; if (document.elementFromPoint(x, y) === l) return { x, y }; } return null; }, { image: ids.image, pg: ids.page });
+    const at = await line(); assert.ok(at, label + ': la línea se puede tocar');
+    let asked = 0, answer = false; page.on('dialog', d => { asked++; if (answer) d.accept(); else d.dismiss(); });
+    await page.locator('#noteToolbarToggle').tap(); await page.evaluate(() => { document.getElementById('noteToolbarContent').style.pointerEvents = 'none'; }); await page.touchscreen.tap(at.x, at.y); await page.waitForTimeout(900);
+    await page.evaluate(() => { document.getElementById('noteToolbarContent').style.pointerEvents = ''; });
+    assert.deepEqual([asked, await linked(), await content.evaluate(el => el.hidden)], [0, true, true], label + ': ese toque solo recoge las opciones');
+    await page.touchscreen.tap(at.x, at.y); await page.waitForTimeout(400); assert.deepEqual([asked, await linked()], [1, true], label + ': pregunta antes');
+    answer = true; await page.touchscreen.tap(at.x, at.y); await page.waitForTimeout(400); assert.deepEqual([asked, await linked()], [2, false], label + ': y la elimina');
 
     assert.deepEqual(problems, [], label + ': todas las opciones del menú crean su nodo');
     assert.deepEqual(errors, [], label + ': sin errores de JavaScript');

@@ -310,8 +310,14 @@ async function cleanup() {
     o = await order(); assert.deepEqual([o.over, o.bad], [[], 0], 'y sigue ordenado con lo nuevo ' + JSON.stringify(o));
     const shown = await page.evaluate(() => { const s = window.GuioneroStudio.getPages(); return [...document.querySelectorAll('.page-node')].every(n => parseInt(n.querySelector('.node-foot').textContent, 10) === s.find(p => p.id === n.dataset.nodeId).blocks.length); }); assert.ok(shown, 'cada página enseña lo que tiene ahora');
     const same = await all(); await page.click('#tabScript'); await page.waitForTimeout(900); assert.equal((await all()).text, same.text, 'sin repetir ni perder líneas'); assert.equal((await all()).text, was.text);
+    // Clic en una línea elimina la conexión, y Ctrl+Z la devuelve.
+    await page.click('#tabNote'); await page.waitForTimeout(500);
+    assert.deepEqual((await page.locator('.note-toolbar .outline-button:visible').allTextContents()).map(t => t.trim()), ['Ajustar vista', 'Organizar', '＋ Nodo', 'Desconectar nodo']);
+    const links = () => page.evaluate(() => window.GuioneroStudio.exportState().connections.filter(c => c.type === 'visual').length), had = await links();
+    const on = await page.evaluate(() => { const s = window.GuioneroStudio.exportState(); for (const [i, l] of [...document.querySelectorAll('.connection-hit')].entries()) { if (s.connections[i].type !== 'visual') continue; const m = l.getScreenCTM(); for (let k = 1; k < 40; k++) { const q = l.getPointAtLength(l.getTotalLength() * k / 40), x = q.x * m.a + m.e, y = q.y * m.d + m.f; if (document.elementFromPoint(x, y) === l) return { x, y }; } } return null; });
+    await page.mouse.click(on.x, on.y); await page.waitForTimeout(300); assert.equal(await links(), had - 1); await page.keyboard.press('Control+z'); await page.waitForTimeout(300); assert.equal(await links(), had, 'Ctrl+Z devuelve la conexión');
     // Lo que se pone a mano se queda ahí, y «Organizar» lo devuelve.
-    await page.click('#tabNote'); await page.waitForTimeout(500); const lastId = await page.evaluate(() => window.GuioneroStudio.getPages().at(-1).id), node = page.locator('.page-node[data-node-id="' + lastId + '"]'), nb = await node.boundingBox();
+    const lastId = await page.evaluate(() => window.GuioneroStudio.getPages().at(-1).id), node = page.locator('.page-node[data-node-id="' + lastId + '"]'), nb = await node.boundingBox();
     await page.mouse.move(nb.x + 30, nb.y + 6); await page.mouse.down(); await page.mouse.move(nb.x + 40, nb.y + 230, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(700);
     const pos = async () => (await state(page)).positions[lastId], hand = await pos(); await page.click('#tabScript'); await page.waitForTimeout(500); await page.click('#tabNote'); await page.waitForTimeout(500); assert.deepEqual(await pos(), hand);
     await page.click('#noteArrangePages'); await page.waitForTimeout(400); assert.notDeepEqual(await pos(), hand); assert.deepEqual((await order()).over, []);

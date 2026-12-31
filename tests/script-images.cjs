@@ -160,7 +160,8 @@ async function run(type, opts, label, { touch, drag, dragKind }) {
     const pick = async card => { if (touch) await card.tap(); else await card.click(); await page.waitForTimeout(250); };
     assert.equal(await arrows(), '0', label + ': los botones no tapan las imágenes');
     await pick(page.locator('#script .script-visual-card').first());
-    assert.equal(await arrows(), '1', label + ': al tocar la imagen salen sus botones');
+    for (let i = 0; i < 30 && await arrows() !== '1'; i++) await page.waitForTimeout(100); // Aparecen poco a poco.
+    assert.equal(await arrows(), '1', label + ': al tocar la imagen salen sus botones (elegida: ' + await page.evaluate(() => document.querySelectorAll('#script .script-visual-card.is-picked').length) + ')');
     assert.equal(await page.locator('#script .script-visual-card').first().locator('.script-visual-move-btn[data-dir="-1"]').isVisible(), false, label + ': la primera no tiene flecha hacia atrás');
     if (touch) await firstNext.tap(); else await firstNext.click();
     await page.waitForTimeout(400);
