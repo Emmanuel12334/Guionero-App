@@ -434,6 +434,24 @@ async function run() {
       assert.deepEqual(await titles(), before, d.label + ': y al volver a la cuenta están todos');
       console.log('PASS ' + d.label + ': sin espacio para cambiar de cuenta, no se pierde nada');
     }
+    // La bienvenida: sale en una cuenta nueva y no en el otro dispositivo de quien ya tiene guiones.
+    {
+      const fresh = new FakeDb(), human = async (type, label, options) => {
+        const d = await newDevice(type, fresh, label, options); devicesOpen.push(d);
+        await d.context.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false }));
+        await open(d.page); await signIn(d); return d;
+      };
+      const first = await human(chromium, 'Cuenta nueva', { viewport: { width: 1366, height: 700 } });
+      await first.page.locator('.gw-overlay').waitFor({ state: 'visible', timeout: 10000 });
+      for (let i = 0; i < 3; i++) await first.page.locator('.gw-next').click();
+      await first.page.fill('.gw-name', 'Desde la bienvenida'); await first.page.locator('.gw-next').click();
+      await waitFor(() => JSON.stringify(fresh.root).includes('Desde la bienvenida'), 'el primer guion debe llegar a la cuenta');
+      const second = await human(webkit, 'Su teléfono', devices['iPhone 13']);
+      await waitFor(async () => (await second.page.inputValue('#mainTitle')) === 'Desde la bienvenida', 'el teléfono abre el guion de la cuenta');
+      await second.page.waitForTimeout(2500);
+      assert.equal(await second.page.locator('.gw-overlay').count(), 0, 'quien ya tiene guiones no ve la bienvenida en su otro dispositivo');
+      console.log('PASS La bienvenida: solo en una cuenta nueva');
+    }
   } finally {
     for (const d of devicesOpen) await d.browser.close().catch(() => {});
     server.close();
