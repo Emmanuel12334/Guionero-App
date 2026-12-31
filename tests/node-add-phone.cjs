@@ -1,6 +1,6 @@
 'use strict';
 /* Node en el teléfono: agregar nodos con toques.
-   - "＋ Nodo" abre el menú y cada opción (Página, Imagen, Background, Merge) crea su nodo con un toque.
+   - "＋ Nodo" abre el menú y cada opción (Página, Imagen, Background) crea su nodo con un toque.
    - "＋ Importar imagen" y la opción Imagen del menú crean un nodo de imagen a partir de un archivo.
    - El nodo de imagen se puede conectar a una página tocando los dos conectores.
    Android pequeño (Chromium, 360×640) e iPhone SE (WebKit). Cada paso se comprueba con toques reales
@@ -32,7 +32,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR
 
 const counts = page => page.evaluate(() => {
   const s = window.GuioneroStudio.exportState();
-  return { pages: s.pages.length, images: s.images.length, backgrounds: s.backgrounds.length, merges: (s.utilityNodes || []).length, connections: s.connections.length };
+  return { pages: s.pages.length, images: s.images.length, backgrounds: s.backgrounds.length, connections: s.connections.length };
 });
 
 /* Qué hay bajo el centro de un elemento: ayuda a ver si otra cosa lo tapa. */
@@ -82,8 +82,7 @@ async function run(browserType, options, label, { cdp }) {
     const choices = [
       { id: '#noteAddPageChoice', key: 'pages', name: 'Página' },
       { id: '#noteAddImageChoice', key: 'images', name: 'Imagen', file: true },
-      { id: '#noteAddBackgroundChoice', key: 'backgrounds', name: 'Background' },
-      { id: '#noteAddMergeChoice', key: 'merges', name: 'Merge' }
+      { id: '#noteAddBackgroundChoice', key: 'backgrounds', name: 'Background' }
     ];
     const problems = [];
     for (const c of choices) {
@@ -103,7 +102,7 @@ async function run(browserType, options, label, { cdp }) {
       }
       await page.waitForFunction(({ key, n }) => {
         const s = window.GuioneroStudio.exportState();
-        const v = { pages: s.pages.length, images: s.images.length, backgrounds: s.backgrounds.length, merges: (s.utilityNodes || []).length }[key];
+        const v = { pages: s.pages.length, images: s.images.length, backgrounds: s.backgrounds.length }[key];
         return v === n + 1;
       }, { key: c.key, n: before[c.key] }, { timeout: 4000 }).catch(() => {});
       const after = await counts(page);
@@ -114,7 +113,7 @@ async function run(browserType, options, label, { cdp }) {
       await closeInspectorIfOpen(page);
       const seen = await page.evaluate(key => {
         const s = window.GuioneroStudio.exportState();
-        const list = { pages: s.pages, images: s.images, backgrounds: s.backgrounds, merges: s.utilityNodes || [] }[key];
+        const list = { pages: s.pages, images: s.images, backgrounds: s.backgrounds }[key];
         const id = list[list.length - 1].id, el = document.querySelector('[data-node-id="' + id + '"]'), w = document.getElementById('noteCanvasWrap').getBoundingClientRect();
         if (!el) return { id, missing: true };
         const r = el.getBoundingClientRect(), cx = r.left + Math.min(r.width, 60) / 2, cy = r.top + Math.min(r.height, 40) / 2;

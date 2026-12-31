@@ -264,13 +264,9 @@ async function seedGraph(page) {
   await page.locator('#tabNote').click();
 }
 
-async function nodeDropPoint(page) {
-  return page.evaluate(() => {
-    const wrap = document.getElementById('noteCanvasWrap'), r = wrap.getBoundingClientRect();
-    const state = window.GuioneroStudio.exportState(), zoom = state.camera?.zoom || .8, pan = state.camera?.pan || { x: 55, y: 50 };
-    const world = { x: 425, y: 147 };
-    return { x: r.left + pan.x + world.x * zoom, y: r.top + pan.y + world.y * zoom };
-  });
+async function nodeDropPoint(page) { // La mitad de la línea que une las dos páginas, donde se vea (Node se ordena solo).
+  await page.waitForTimeout(700);
+  return page.evaluate(() => { const l = document.querySelector('#noteLinks .connection-visible'), p = l.getPointAtLength(l.getTotalLength() / 2), m = l.getScreenCTM(); return { x: p.x * m.a + m.e, y: p.y * m.d + m.f }; });
 }
 
 async function dragNodeFromMenu(page, label, useTouch) {

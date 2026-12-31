@@ -1,5 +1,14 @@
 # Registro de cambios
 
+## Borrar imágenes desde Script y Node más limpio — 2026-12-31
+
+- **Borrar una imagen desde Script (computadora):** clic en la imagen y Suprimir o Retroceso. Se va también de Node, y de Paint se va solo el lienzo que se creó para ella: se quedan las imágenes iguales y los dibujos hechos a mano. La hoja no se mueve. Ctrl+Z o **Deshacer** la devuelve.
+- **Merge ya no existe.** Las imágenes se unen directo a su página y en Script se llevan a la línea que se quiera. Los guiones que tenían un Merge se abren con sus imágenes en el mismo orden y sitio; si unía dos ramas de escritura, quedan una detrás de otra.
+- **Node se pone al día solo:** «Actualizar páginas» ya no hace falta. Una imagen o una página nueva reparte el texto y se ve enseguida, también con Node abierto.
+- **Node se ordena solo:** las páginas en filas, de izquierda a derecha y en columnas parejas, cada una con sus imágenes al lado. Lo que se mueve a mano se queda ahí. **Organizar** lo ordena todo de nuevo.
+- Sin los botones de alejar y acercar, en computadora y teléfono: se hace con la rueda, el panel táctil o los dedos.
+- **Teléfono:** tocar fuera de «Opciones de Node» las recoge.
+
 ## Nadie pierde lo que escribe, nuevo reparto de la pantalla y bienvenida — 2026-12-30
 
 - **Actualizar no borra nada.** Con imágenes, el guion pasa de los 5 MB que caben en el almacén rápido del navegador y se guardaba por una vía más lenta: si se actualizaba en ese momento, se perdía lo último escrito. Ahora el texto, las páginas, las conexiones y los sitios se guardan al instante, sin esperar a las imágenes, y al abrir se juntan.
