@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## El modo oscuro se queda al crear un guion, y letras para elegir el tipo — 2026-12-30
+
+- **Nuevo guion** abre en el modo que se está usando, claro u oscuro. Antes siempre abría en claro.
+- En el menú «¿Qué vas a escribir?», una letra elige el tipo: **S** escena, **A** acción, **C** personaje, **P** parentética, **D** diálogo, **T** transición (y luego **C** o **B**) e **I** intro. Es la inicial en inglés y se ve junto a cada opción. Los clics y las flechas siguen igual; con Mayúsculas se escribe texto normal.
+- En la lista de **personajes ya usados**, el primero sale elegido: basta Enter. Con las flechas se cambia y con Escape se cierra. Para un nombre nuevo que es el principio de otro (LUIS, si existe LUISA), al borrar letras no se elige ninguno.
+- **Signos de apertura:** al escribir ? o ! sin haber abierto la frase, aparece un recuadro con ¿ o ¡ al principio de ella (después del punto y seguido). Enter o un toque lo pone sin mover el cursor. No sale en frases en inglés.
+
 ## Buscar y reemplazar, versiones anteriores y un solo botón para abrir — 2026-12-30
 
 - **Buscar y reemplazar** en **Herramientas**, o con Ctrl+F y Ctrl+H. No distingue mayúsculas ni tildes, y al cambiar respeta cómo estaba escrito: MARTA → LUCÍA, Marta → Lucía. «Cambiar todo» se deshace de una vez. En **Personajes**, cada nombre abierto tiene **Cambiar nombre**.

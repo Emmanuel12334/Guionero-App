@@ -157,6 +157,8 @@
   .picker-option { border:1px solid var(--line); background:var(--panel); color:var(--ink); border-radius:8px; text-align:left; padding:10px 9px; font-size:11px; font-weight:750; display:flex; align-items:center; gap:8px; }
   .picker-option:hover { background:var(--accent-soft); border-color:color-mix(in srgb, var(--accent) 40%, var(--line)); }
   .picker-option .key { color:var(--accent); width:15px; font-size:12px; }
+  .picker-option kbd { margin-left:auto; min-width:20px; padding:2px 5px; border:1px solid var(--line); border-radius:5px; color:var(--muted); font:700 11px/1.3 inherit; font-family:inherit; text-align:center; box-sizing:border-box; }
+  body.guionero-mobile-device .picker-option kbd { display:none; }
   .picker-back { border:0; background:transparent; color:var(--accent); font-size:11px; padding:5px 6px 9px; font-weight:800; }
   .picker-close { position:absolute; right:8px; top:7px; border:0; background:transparent; color:var(--muted); padding:4px; font-size:15px; }
   .script-line-context-menu { position:fixed; z-index:10050; display:none; min-width:190px; max-width:min(220px,calc(100vw - 16px)); max-height:min(70vh,440px); overflow:auto; overscroll-behavior:contain; padding:7px; border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--ink); box-shadow:0 14px 36px rgba(0,0,0,.24); }
@@ -716,14 +718,15 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
 (() => {
   'use strict';
   const STORAGE_KEY = 'guionero_local_v1';
+  // letter: la inicial en inglés. Con el selector abierto, esa tecla elige el tipo.
   const TYPES = [
-    {type:'SCENE', label:'ESCENA', icon:'▤', placeholder:'Empieza a escribir tu guion…'},
-    {type:'ACTION', label:'ACCIÓN', icon:'✎', placeholder:'Describe lo que vemos y escuchamos…'},
-    {type:'CHARACTER', label:'PERSONAJE', icon:'◉', placeholder:'NOMBRE DEL PERSONAJE'},
-    {type:'PARENTHETICAL', label:'PARENTÉTICA', icon:'( )', placeholder:'Indicación emocional o de interpretación'},
-    {type:'DIALOGUE', label:'DIÁLOGO', icon:'“', placeholder:'Escribe el diálogo…'},
-    {type:'TRANSITION', label:'TRANSICIÓN', icon:'↗', placeholder:'TRANSICIÓN'},
-    {type:'INTRO', label:'INTRO', icon:'✦', placeholder:'INTRO / TÍTULO / GANCHO'}
+    {type:'SCENE', letter:'S', label:'ESCENA', icon:'▤', placeholder:'Empieza a escribir tu guion…'},
+    {type:'ACTION', letter:'A', label:'ACCIÓN', icon:'✎', placeholder:'Describe lo que vemos y escuchamos…'},
+    {type:'CHARACTER', letter:'C', label:'PERSONAJE', icon:'◉', placeholder:'NOMBRE DEL PERSONAJE'},
+    {type:'PARENTHETICAL', letter:'P', label:'PARENTÉTICA', icon:'( )', placeholder:'Indicación emocional o de interpretación'},
+    {type:'DIALOGUE', letter:'D', label:'DIÁLOGO', icon:'“', placeholder:'Escribe el diálogo…'},
+    {type:'TRANSITION', letter:'T', label:'TRANSICIÓN', icon:'↗', placeholder:'TRANSICIÓN'},
+    {type:'INTRO', letter:'I', label:'INTRO', icon:'✦', placeholder:'INTRO / TÍTULO / GANCHO'}
   ];
   // El siguiente tipo siempre lo decide el usuario desde el menú de elementos.
   const $ = id => document.getElementById(id);
@@ -1395,7 +1398,7 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     else{const first=picker.querySelector('[data-pick]');if(first)first.focus({preventScroll:true});}
   }
   function renderTypePicker(focusFirst=true) {
-    picker.innerHTML='<button class="picker-close" aria-label="Cerrar">×</button><div class="picker-title">¿Qué vas a escribir?</div><div class="picker-grid">'+TYPES.map(t=>`<button class="picker-option" data-pick="${t.type}"><span class="key">${t.icon}</span><span>${t.label}</span></button>`).join('')+'</div>';
+    picker.innerHTML='<button class="picker-close" aria-label="Cerrar">×</button><div class="picker-title">¿Qué vas a escribir?</div><div class="picker-grid">'+TYPES.map(t=>`<button class="picker-option" data-pick="${t.type}" data-letter="${t.letter}" aria-keyshortcuts="${t.letter}"><span class="key">${t.icon}</span><span>${t.label}</span><kbd aria-hidden="true">${t.letter}</kbd></button>`).join('')+'</div>';
     picker.querySelector('.picker-close').addEventListener('click',closePicker);
     picker.querySelectorAll('[data-pick]').forEach(btn=>btn.addEventListener('click',()=>{
       const type=btn.dataset.pick;
@@ -1405,7 +1408,7 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     if(focusFirst){const first=picker.querySelector('[data-pick]');if(first)first.focus({preventScroll:true});}
   }
   function renderTransitionPicker() {
-    picker.innerHTML='<button class="picker-close" aria-label="Cerrar">×</button><button class="picker-back">← Volver a los tipos</button><div class="picker-title">Elige una transición</div><div class="picker-grid"><button class="picker-option" data-transition="CUT TO:"><span class="key">↘</span><span>CUT TO:</span></button><button class="picker-option" data-transition="CUT TO BLACK."><span class="key">■</span><span>CUT TO BLACK</span></button></div>';
+    picker.innerHTML='<button class="picker-close" aria-label="Cerrar">×</button><button class="picker-back">← Volver a los tipos</button><div class="picker-title">Elige una transición</div><div class="picker-grid"><button class="picker-option" data-transition="CUT TO:" data-letter="C" aria-keyshortcuts="C"><span class="key">↘</span><span>CUT TO:</span><kbd aria-hidden="true">C</kbd></button><button class="picker-option" data-transition="CUT TO BLACK." data-letter="B" aria-keyshortcuts="B"><span class="key">■</span><span>CUT TO BLACK</span><kbd aria-hidden="true">B</kbd></button></div>';
     picker.querySelector('.picker-close').addEventListener('click',closePicker);
     picker.querySelector('.picker-back').addEventListener('click',renderTypePicker);
     picker.querySelectorAll('[data-transition]').forEach(btn=>btn.addEventListener('click',()=>applyPickedType('TRANSITION',btn.dataset.transition)));
@@ -1443,6 +1446,13 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
       return;
     }
     if(!picker.classList.contains('visible')) return;
+    // Una letra elige el tipo: S escena, A acción, C personaje, P parentética, D diálogo, T transición, I intro.
+    // Con Mayúsculas se escribe normal. En el teléfono el teclado de la pantalla escribe: ahí se toca la opción.
+    const inPicker=picker.contains(document.activeElement);
+    if(e.key.length===1&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.isComposing&&!e.defaultPrevented&&(inPicker||script.contains(e.target)&&!document.body.classList.contains('guionero-mobile-device'))){
+      const option=picker.querySelector('.picker-option[data-letter="'+(/^[a-z]$/i.test(e.key)?e.key.toUpperCase():'')+'"]');
+      if(option){e.preventDefault();if(!e.repeat)option.click();return;}
+    }
     // Seguir escribiendo con el selector abierto cierra el selector y escribe en la línea. Antes esas letras se perdían.
     if(e.key.length===1&&e.key!==' '&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&picker.contains(document.activeElement)&&activeLine&&script.contains(activeLine)){
       e.preventDefault();closePicker();focusLine(activeLine,true);document.execCommand('insertText',false,e.key);return;
@@ -2917,7 +2927,7 @@ function normalizeProject(raw){
  local={...local,title,theme,blocks};delete local.studio;
  return{format:'guionero-project',schemaVersion:1,id:String(raw.id||makeId('import')),title,theme,createdAt:Number(raw.createdAt)||Date.now(),updatedAt:Date.now(),localState:local,studio:clone(studio)};
 }
-function makeBlankProject(){const blocks=[{type:'SCENE',text:'',html:''}];const studio=makeBlankStudio(blocks);const title='Mi guion';return{format:'guionero-project',schemaVersion:1,id:makeId('project'),title,theme:'light',createdAt:Date.now(),updatedAt:Date.now(),localState:{title,theme:'light',blocks,studio},studio};}
+function makeBlankProject(){const blocks=[{type:'SCENE',text:'',html:''}];const studio=makeBlankStudio(blocks);const title='Mi guion',theme=document.body.dataset.theme==='dark'?'dark':'light';/* Un guion nuevo sigue en el modo, claro u oscuro, que se está usando. */return{format:'guionero-project',schemaVersion:1,id:makeId('project'),title,theme,createdAt:Date.now(),updatedAt:Date.now(),localState:{title,theme,blocks,studio},studio};}
 function paintVaultDb(){return new Promise((resolve,reject)=>{if(!('indexedDB'in window)){reject(new Error('IndexedDB no está disponible para guardar los dibujos grandes.'));return;}const req=indexedDB.open('GuioneroPaintVault',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('projects'))req.result.createObjectStore('projects',{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('No se pudo abrir el almacenamiento de Paint'));});}
 function readPaintVaultActive(){return paintVaultDb().then(db=>new Promise((resolve,reject)=>{let tx;try{tx=db.transaction('projects','readonly');const req=tx.objectStore('projects').get('active');req.onsuccess=()=>resolve(req.result?.state||null);req.onerror=()=>reject(req.error||new Error('No se pudo leer el estado extendido de Paint'));tx.oncomplete=()=>db.close();tx.onerror=tx.onabort=()=>{db.close();reject(tx.error||new Error('No se pudo leer el estado extendido de Paint'));};}catch(e){db.close();reject(e);}}));}
 function writePaintVaultActive(state){return paintVaultDb().then(db=>new Promise((resolve,reject)=>{let tx;try{tx=db.transaction('projects','readwrite');const store=tx.objectStore('projects');if(state)store.put({id:'active',savedAt:Date.now(),state});else store.delete('active');tx.oncomplete=()=>{db.close();resolve(true);};tx.onerror=tx.onabort=()=>{const err=tx.error||new Error('No se pudo guardar el estado extendido de Paint');db.close();reject(err);};}catch(e){db.close();reject(e);}}));}
@@ -4344,7 +4354,7 @@ body.android-device #paintToolbar {scrollbar-width:thin}
 <script src="./guionero-script-pages.js?v=20261230a" defer></script>
 <script src="./guionero-print.js?v=20261229d" defer></script>
 <script src="./guionero-script-paste.js?v=20261230a" defer></script>
-<script src="./guionero-writing-aids.js?v=20261230b" defer></script>
+<script src="./guionero-writing-aids.js?v=20261230c" defer></script>
 <script src="./guionero-undo.js?v=20261230b" defer></script>
 <script src="./guionero-mobile-crossplatform.js?v=20261230b" defer></script>
 <script src="./guionero-brushes.js?v=20261228a" defer></script>

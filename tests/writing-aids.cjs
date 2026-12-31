@@ -132,6 +132,25 @@ async function run(browser, options, label) {
     await page.keyboard.type('Te estaba buscando');
     await page.keyboard.press('Enter');
 
+    // 2b. Cerrar una pregunta sin abrirla ofrece el signo que falta, ya elegido: Enter o un toque lo pone y el cursor sigue al final.
+    await page.evaluate(() => window.GuioneroApplyScriptElementType('DIALOGUE'));
+    await page.keyboard.type('Le di doble clic. Que hago ahora?');
+    s = await state(page);
+    assert.equal(s.popup?.length, 1, label + ': se ofrece el signo: ' + JSON.stringify(s.popup));
+    if (process.env.CAPTURAS) await page.screenshot({ path: process.env.CAPTURAS + '/signo-' + label.replace(/\W+/g, '-') + '.png' });
+    if (touch) await page.locator('#writingAidSuggestions [data-aid-index="0"]').tap(); else await page.keyboard.press('Enter');
+    s = await state(page);
+    assert.deepEqual(s.lines.at(-1), ['DIALOGUE', 'Le di doble clic. ¿Que hago ahora?'], label + ': el signo va después del punto y seguido');
+    assert.equal(s.caretAtEnd, true, label + ': el cursor sigue al final');
+    assert.equal(s.popup, null, label);
+    await page.keyboard.type(' Mira!');
+    assert.equal((await state(page)).popup?.length, 1, label + ': también con la exclamación');
+    await page.keyboard.type(' ya');
+    s = await state(page);
+    assert.equal(s.popup, null, label + ': seguir escribiendo lo cierra');
+    assert.deepEqual(s.lines.at(-1), ['DIALOGUE', 'Le di doble clic. ¿Que hago ahora? Mira! ya'], label);
+    await page.keyboard.press('Enter');
+
     // 3. Escena: INT./EXT. sugeridos, y luego los lugares ya usados.
     await chooseTypeOnEmptyLine(page, 'SCENE');
     s = await state(page);
@@ -162,10 +181,17 @@ async function run(browser, options, label) {
       await page.keyboard.type('m');
       s = await state(page);
       assert.deepEqual(s.popup, ['MATEO'], label + ': "m" sugiere MATEO');
-      await page.keyboard.press('ArrowDown');
+      // El primero ya sale elegido: basta Enter.
+      const chosen = () => page.evaluate(() => document.querySelector('#writingAidSuggestions .active')?.dataset.value || '');
+      assert.equal(await chosen(), 'MATEO', label + ': el primero ya está elegido');
+      await page.keyboard.type('ate');
+      await page.keyboard.press('Backspace');
+      assert.equal(await chosen(), '', label + ': al borrar no se elige solo, para poder escribir un nombre más corto');
+      await page.keyboard.press('Backspace'); await page.keyboard.press('Backspace'); await page.keyboard.press('Backspace');
+      await page.keyboard.type('m');
       await page.keyboard.press('Enter');
       s = await state(page);
-      assert.deepEqual(s.lines.at(-1), ['CHARACTER','MATEO'], label + ': flecha y Enter eligen la sugerencia');
+      assert.deepEqual(s.lines.at(-1), ['CHARACTER','MATEO'], label + ': Enter elige la sugerencia');
       assert.equal(s.caretType, 'CHARACTER', label + ': Enter al elegir no crea otra línea');
       await page.keyboard.press('Enter');
       s = await state(page);

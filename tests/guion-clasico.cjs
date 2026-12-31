@@ -90,15 +90,37 @@ async function run(browserType, options, label) {
       assert.match((await lines(page)).at(-1), /^CHARACTER: Lucía$/i, label + ': el texto se queda');
       await page.keyboard.press('Enter'); await page.keyboard.press('Tab'); await page.keyboard.type('Vamos'); await page.keyboard.press('Enter');
       assert.equal((await lines(page)).at(-2), 'DIALOGUE: Vamos.', label + ': las letras van a la línea');
+      // Una letra elige el tipo (la inicial en inglés), con el menú que abre Enter en una línea vacía o Tab.
+      const last = async () => (await lines(page)).at(-1), menu = page.locator('#picker');
+      const blank = async () => { await page.keyboard.press('Escape'); await page.evaluate(() => window.GuioneroApplyScriptElementType('ACTION')); await page.keyboard.press('Enter'); await menu.waitFor({ state: 'visible' }); };
+      for (const [key, type] of [['s', 'SCENE'], ['a', 'ACTION'], ['c', 'CHARACTER'], ['p', 'PARENTHETICAL'], ['d', 'DIALOGUE'], ['i', 'INTRO']]) {
+        await blank();
+        await page.keyboard.press(key);
+        assert.equal(await last(), type + ': ' + (type === 'PARENTHETICAL' ? '()' : ''), label + ': la ' + key + ' elige ' + type);
+        assert.equal(await menu.isVisible(), false, label);
+        if (type === 'PARENTHETICAL') { await page.keyboard.press('Delete'); await page.keyboard.press('Backspace'); }
+      }
+      await blank(); await page.keyboard.press('d'); await page.keyboard.type('dale'); // La letra solo elige; lo siguiente se escribe.
+      assert.match(await last(), /^DIALOGUE: dale$/i, label);
+      await page.keyboard.press('Enter'); await blank(); await page.keyboard.press('Shift+S'); await page.keyboard.type('ale'); // Con Mayúsculas se escribe.
+      assert.equal(await last(), 'ACTION: Sale', label + ': con Mayúsculas se escribe');
+      await page.keyboard.press('Enter'); await page.keyboard.press('Tab'); await page.keyboard.press('t'); await page.keyboard.press('b');
+      assert.equal(await last(), 'TRANSITION: CUT TO BLACK.', label + ': transición con letras');
+      await page.keyboard.press('Enter'); await page.keyboard.press('Tab'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter');
+      assert.equal(await last(), 'ACTION: ', label + ': las flechas siguen igual');
+      if (process.env.CAPTURAS) { await blank(); await page.screenshot({ path: process.env.CAPTURAS + '/letras.png' }); await page.keyboard.press('Escape'); }
     }
 
-    // Un guion nuevo: un toque, sin elegir formato.
+    // Un guion nuevo: un toque, sin elegir formato. Sigue en el modo que se está usando.
+    await page.evaluate(() => { if (document.body.dataset.theme !== 'dark') document.getElementById('themeBtn').click(); });
     await panel('proyecto');
     await press('#newScriptBtn');
     const dialog = page.getByRole('dialog', { name: 'Crear un nuevo guion' });
     assert.deepEqual(await dialog.getByRole('button').allTextContents(), ['Crear guion', 'Cancelar'], label);
     await press(dialog.getByRole('button', { name: 'Crear guion' }));
     await page.waitForFunction(() => window.GuioneroProjectLibraryAPI.projectIds().length === 2 && !window.GuioneroProjectLibraryAPI.isBusy() && document.querySelectorAll('#script > .script-line').length === 1);
+    assert.equal(await page.evaluate(() => document.body.dataset.theme), 'dark', label + ': en modo oscuro, el nuevo también');
+    assert.equal(await page.evaluate(() => window.GuioneroProjectLibraryAPI.snapshot().theme), 'dark', label);
     await panel('', false);
     assert.deepEqual(await lines(page), ['SCENE: '], label + ': hoja limpia');
 
