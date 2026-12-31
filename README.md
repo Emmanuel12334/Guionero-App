@@ -20,6 +20,8 @@ El comportamiento del almacenamiento puede variar con el navegador, el modo priv
 - `guionero-ortografia.js` y `ortografia/`: corrector en español e inglés. Los diccionarios se crean con `scripts/ortografia/crear.py`.
 - `guionero-tildes.js` y `ortografia/`: tildes que dependen de la frase.
 - `guionero-panel.css` y `guionero-panel.js`: iconos y panel lateral por secciones.
+- `guionero-distribucion.css` y `guionero-distribucion.js`: reparto de la pantalla en computadora: menús, lista de guiones y barra de escritura encima de la hoja.
+- `guionero-bienvenida.css` y `guionero-bienvenida.js`: bienvenida de la primera vez y repaso de cómo funciona.
 - `guionero-buscar.js`: buscar y reemplazar en el guion.
 - `guionero-versiones.js`: versiones anteriores del guion, guardadas en el dispositivo.
 - `guionero-undo.js`: deshacer y rehacer en el guion.

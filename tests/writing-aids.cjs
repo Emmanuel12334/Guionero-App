@@ -58,7 +58,7 @@ async function state(page) {
       caretAtEnd:(() => { if (!sel?.rangeCount || !block || block === root) return false; const r = document.createRange(); r.selectNodeContents(block); r.setEnd(sel.anchorNode, sel.anchorOffset); return r.toString().length === block.textContent.length; })(),
       popup:popup && !popup.hidden ? [...popup.querySelectorAll('[data-aid-index]')].map(b => b.dataset.value.trim()) : null,
       popupInView:popupRect ? popupRect.top >= 0 && popupRect.left >= 0 && popupRect.right <= window.innerWidth + 1 && popupRect.bottom <= window.innerHeight + 1 : null,
-      duration:(() => { const bar = document.getElementById('scriptDuration'); if (!bar) return null; const r = bar.getBoundingClientRect(); return { words:Number(bar.dataset.words), seconds:Number(bar.dataset.seconds), text:bar.textContent, visible:r.width > 0 && r.height > 0 }; })()
+      duration:(() => { const bar = document.getElementById('scriptDuration'); if (!bar) return null; const r = bar.querySelector('.script-duration-text').getBoundingClientRect(); return { words:Number(bar.dataset.words), seconds:Number(bar.dataset.seconds), text:bar.textContent, visible:r.width > 0 && r.height > 0 }; })()
     };
   });
 }

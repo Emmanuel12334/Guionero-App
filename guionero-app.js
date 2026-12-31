@@ -4,6 +4,7 @@
  * - sw.js guarda la app en el dispositivo para que abra sin internet.
  * - Actualizaciones: al abrir se usa siempre la última que ya se descargó. Si llega una con Guionero abierto, se avisa
  *   con «Actualizar»; nunca se recarga sola mientras alguien escribe, y antes de recargar se guarda.
+ * - Al recargar con F5 o Ctrl+R también se guarda antes. Con el botón del navegador no se puede esperar, pero el texto ya está a salvo.
  * - Configuración → App: instalar, versión y buscar actualización.
  */
 (() => {
@@ -72,6 +73,7 @@
         worker.postMessage({ type: 'guionero-activar' });
         await Promise.race([changed, sleep(6000)]);
       }
+      if (save && api()?.isDirty?.()) await api().saveNow(); // Lo que se escribió mientras se preparaba.
       reload();
     } catch (err) {
       applying = false;
@@ -128,6 +130,26 @@
     setInterval(again, 10 * 60 * 1000);
     renderSettings();
   }
+
+  /* ---------- Recargar con el teclado: primero se guarda ---------- */
+  let reloading = false;
+  document.addEventListener('keydown', async e => {
+    const key = e.key.toLowerCase();
+    if (e.shiftKey || e.altKey || !(key === 'f5' && !e.ctrlKey && !e.metaKey || key === 'r' && (e.ctrlKey || e.metaKey)) || !api() || reloading || $('guioneroSplash')) return;
+    e.preventDefault();
+    reloading = true;
+    const note = $('toast');
+    if (note) { note.textContent = en() ? 'Saving and refreshing…' : 'Guardando y actualizando…'; note.classList.add('show'); }
+    try {
+      await Promise.race([api().saveNow(), sleep(8000).then(() => { throw new Error('tardó demasiado'); })]);
+      if (window.GuioneroAccount?.enabled && navigator.onLine) await Promise.race([Promise.resolve(window.GuioneroAccount.flush?.()).catch(() => {}), sleep(2500)]);
+      location.reload();
+    } catch (err) {
+      reloading = false;
+      console.warn('Guionero: no se pudo guardar antes de recargar', err);
+      if (note) { note.textContent = en() ? 'Your changes could not be saved, so the page was not refreshed. Try again.' : 'No se pudo guardar lo que escribiste, así que no se actualizó. Inténtalo otra vez.'; setTimeout(() => note.classList.remove('show'), 5000); }
+    }
+  }, true);
 
   /* ---------- Configuración → App ---------- */
   let installPrompt = null, checkNote = '';

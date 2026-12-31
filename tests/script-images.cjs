@@ -156,15 +156,18 @@ async function run(type, opts, label, { touch, drag, dragKind }) {
 
     // 3. Cambiar de puesto con › desde Script.
     const firstNext = page.locator('#script .script-visual-card').first().locator('.script-visual-move-btn[data-dir="1"]');
-    if (!touch) await page.locator('#script .script-visual-card').first().hover();
-    else assert.equal(await firstNext.evaluate(b => getComputedStyle(b.parentElement).opacity), '1', label + ': en el teléfono las flechas se ven sin pasar el ratón');
+    const arrows = () => firstNext.evaluate(b => getComputedStyle(b.parentElement).opacity);
+    const pick = async card => { if (touch) await card.tap(); else await card.click(); await page.waitForTimeout(250); };
+    assert.equal(await arrows(), '0', label + ': los botones no tapan las imágenes');
+    await pick(page.locator('#script .script-visual-card').first());
+    assert.equal(await arrows(), '1', label + ': al tocar la imagen salen sus botones');
     assert.equal(await page.locator('#script .script-visual-card').first().locator('.script-visual-move-btn[data-dir="-1"]').isVisible(), false, label + ': la primera no tiene flecha hacia atrás');
     if (touch) await firstNext.tap(); else await firstNext.click();
     await page.waitForTimeout(400);
     assert.deepEqual(await order(page), ['edge-img-b', 'edge-img-a', 'edge-img-c', 'edge-img-d', 'edge-m-1', 'edge-m-2'], label + ': › mueve la imagen un puesto');
     // ‹ sobre una imagen del Merge la pasa delante de la cuarta imagen.
     const mergeCard = page.locator('#script .script-visual-card[data-edge-id="edge-m-1"]');
-    if (!touch) await mergeCard.hover();
+    await pick(mergeCard);
     const mergePrev = mergeCard.locator('.script-visual-move-btn[data-dir="-1"]');
     if (touch) await mergePrev.tap(); else await mergePrev.click();
     await page.waitForTimeout(400);

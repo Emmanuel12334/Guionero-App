@@ -8,7 +8,7 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 38
+    timeout-minutes: 50
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -43,6 +43,8 @@ jobs:
           node --check tests/node-add-phone.cjs
           node --check tests/node-images.cjs
           node --check tests/imagenes-y-nodos.cjs
+          node --check tests/distribucion.cjs
+          node --check tests/cuidar-proyecto.cjs
           node --check tests/script-images.cjs
           node --check guionero-script-paste.js
           node --check tests/script-paste-parse.cjs
@@ -69,6 +71,8 @@ jobs:
           node --check guionero-tabs.js
           node --check guionero-undo.js
           node --check guionero-panel.js
+          node --check guionero-distribucion.js
+          node --check guionero-bienvenida.js
           node --check guionero-app.js
           node --check guionero-tildes.js
           node --check guionero-ortografia.js
@@ -206,6 +210,12 @@ jobs:
       - name: Run images in Script, Merge, Node keys and writing bar tests (desktop, Android 360, iPhone SE)
         if: ${{ !cancelled() }}
         run: node tests/imagenes-y-nodos.cjs
+      - name: Run unsaved work tests (refresh right after typing, with heavy images; desktop, Android, iPhone)
+        if: ${{ !cancelled() }}
+        run: node tests/cuidar-proyecto.cjs
+      - name: Run desktop layout and welcome tests (desktop, Android, iPhone SE)
+        if: ${{ !cancelled() }}
+        run: node tests/distribucion.cjs
       - name: Run Script images tests (small, 3 across, reorder from Script; desktop, Android 360, iPhone SE)
         if: ${{ !cancelled() }}
         run: node tests/script-images.cjs
