@@ -289,7 +289,14 @@
   function install() {
     const script = $('script');
     if (!script) return;
-    script.addEventListener('input', () => schedule(90));
+    // Una letra que no cambia el alto de su línea no mueve nada: se comprueba más tarde. Si la línea crece o hay una nueva, enseguida.
+    let typed = null, typedHeight = 0, count = 0;
+    script.addEventListener('input', event => {
+      const node = window.getSelection()?.anchorNode, line = (node?.nodeType === 1 ? node : node?.parentElement)?.closest?.('.script-line');
+      const same = !!line && line === typed && line.offsetHeight === typedHeight && script.childElementCount === count && /^(insertText|insertCompositionText|deleteContent)/.test(event.inputType || '');
+      typed = line || null; typedHeight = line ? line.offsetHeight : 0; count = script.childElementCount;
+      schedule(same ? 320 : 60);
+    });
     window.addEventListener('guionero-script-rendered', () => schedule(0));
     // En el teléfono la barra del navegador aparece y desaparece al deslizar y cambia el alto de
     // la ventana: eso no cambia las hojas. Solo se vuelve a repartir si cambia el ancho.

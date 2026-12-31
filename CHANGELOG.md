@@ -1,5 +1,27 @@
 # Registro de cambios
 
+## Tildes según la frase, otros idiomas y del nombre al diálogo — 2026-12-30
+
+- **Tildes que dependen de la frase:** «no se que hacer» → «no sé qué hacer», «tu sabes» → «tú sabes», «la casa esta lejos» → «está». Salen en azul cuando la frase se cierra con una coma o un punto, o al pasar a otra línea. **Omitir** vale para esas palabras juntas, no para la palabra en todas partes. Con la duda no se marca nada.
+- **Palabras a medias:** «qu en serio», «q haces», «aki» o «komo» se marcan y se ofrece la buena.
+- **Otros idiomas:** el inglés dentro de una línea en español, el francés, el portugués, el italiano, el alemán y el japonés corriente no se marcan. Tampoco lo que no se parece a ninguna palabra (nombres). El inglés mal escrito sí.
+- Las marcas del corrector no salen al imprimir ni en el PDF.
+- **Cambios que llegan de otro dispositivo:** entran sin que la pantalla dé un tirón. Se cambian solo las líneas distintas; antes se escribía la hoja entera otra vez y, al final del guion, bajaba y volvía. El zoom de Node y Paint tampoco se mueve.
+- **Botón de comentarios:** más lejos del texto y más discreto mientras no hay comentarios, para no tocarlo sin querer.
+- **Al elegir un nombre de la lista**, con Enter o tocándolo, el cursor pasa directo a su diálogo. Con Tab se completa y se sigue en el nombre, para añadir (V.O.).
+
+## Imágenes donde quieras, Node más fluido, Merge nuevo y barra de escritura fija — 2026-12-30
+
+- **Imágenes en Script:** se arrastran desde la computadora a la línea que quieras, se pegan, o se agregan con el botón de imagen (también en el teléfono). Cada una queda unida a su página exacta en Node y con su lienzo en Paint. Una página puede tenerlas en varios sitios.
+- **Cada imagen tiene su manita:** aunque haya siete juntas, se lleva una sola a otra línea, a otra página o junto a otra, y Node cambia con ella. Botones para alinear a la izquierda, al centro o a la derecha, también en el PDF.
+- **Merge:** una sola entrada azul para todas las imágenes que quieras y una salida azul a la entrada azul de la página. En Script salen por separado y se mueven una por una. Los Merge de antes pasan solos a la forma nueva.
+- **Paint:** «Incrustación automática» pone el lienzo en la línea del último cambio en Script. «Mandar a Node» sigue igual. Al dibujar en el lienzo de una imagen agregada, cambia también en Node y en Script.
+- **Node más fluido:** el zoom se desliza hacia el cursor, y al arrastrar solo se mueve lo que cambia. **Organizar** pone cada página con sus imágenes al lado. Mayús+D duplica, Supr elimina, Ctrl+Z devuelve el nodo, Ctrl+C y Ctrl+V lo copian. En el teléfono, botones al tocar el nodo; ya no hay × en los nodos.
+- **Barra de escritura fija en computadora:** tipos de línea, deshacer, rehacer, negrita, sombreado e imagen, a la izquierda de la hoja y siempre a la vista.
+- **Script más rápido:** mientras se escribe ya no se repasa el guion entero ni se guarda otra copia de las imágenes con cada letra.
+- **¿ y ¡ también después de una coma**, para varias preguntas seguidas.
+- Cambiar el tamaño de la ventana ya no cuenta como un cambio sin guardar.
+
 ## El modo oscuro se queda al crear un guion, y letras para elegir el tipo — 2026-12-30
 
 - **Nuevo guion** abre en el modo que se está usando, claro u oscuro. Antes siempre abría en claro.

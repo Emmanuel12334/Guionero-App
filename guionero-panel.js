@@ -87,5 +87,63 @@
     });
   }
 
+  /* Barra de escritura en computadora (2026-12-30): vive a la izquierda de la hoja, fuera de lo que se desplaza, así siempre está a la vista.
+     Lleva los mismos tipos de línea que el recuadro de Enter y, debajo, deshacer, rehacer, negrita, sombreado e imagen. */
+  const pane = $('paneScript'), sheet = $('workspace'), script = $('script'), format = $('scriptFormatToolbar');
+  if (pane && sheet && script && format && !document.body.classList.contains('guionero-mobile-device')) {
+    const make = (tag, props, ...kids) => { const el = Object.assign(document.createElement(tag), props); el.append(...kids); return el; };
+    const rail = make('div', { id: 'scriptRail', className: 'script-rail' });
+    rail.setAttribute('role', 'toolbar'); rail.setAttribute('aria-orientation', 'vertical'); rail.setAttribute('aria-label', 'Barra de escritura');
+    const types = make('div', { className: 'script-rail-types' });
+    const lineNow = () => {
+      const sel = window.getSelection();
+      const at = sel?.rangeCount && script.contains(sel.anchorNode) ? sel.anchorNode : null;
+      return (at?.nodeType === 1 ? at : at?.parentElement)?.closest?.('.script-line') || null;
+    };
+    let markFrame = 0, marked = null;
+    const markSoon = () => { if (!markFrame) markFrame = requestAnimationFrame(mark); };
+    const mark = () => {
+      markFrame = 0;
+      const type = (lineNow() || window.GuioneroStudio?.scriptSpot?.())?.dataset.type;
+      if (type === marked) return;
+      marked = type;
+      types.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.scriptType === type)));
+    };
+    // Si el cursor no está en el guion, se vuelve a la última línea donde se escribió.
+    const backToLine = () => {
+      if (lineNow()) return;
+      const line = window.GuioneroStudio?.scriptSpot?.(); if (!line) return;
+      script.focus({ preventScroll: true });
+      const r = document.createRange(); r.selectNodeContents(line); r.collapse(false);
+      const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    };
+    for (const [type, label] of [['SCENE', 'Escena'], ['ACTION', 'Acción'], ['CHARACTER', 'Personaje'], ['PARENTHETICAL', 'Parentética'], ['DIALOGUE', 'Diálogo'], ['TRANSITION', 'Transición'], ['INTRO', 'Intro']]) {
+      const b = make('button', { type: 'button', title: 'Convertir la línea en ' + label.toLowerCase() }, make('span', { className: 'mobile-tool-icon' }), make('span', { className: 'script-rail-label', textContent: label }));
+      b.dataset.scriptType = type;
+      b.addEventListener('mousedown', e => e.preventDefault());
+      b.addEventListener('click', () => { backToLine(); window.GuioneroScriptUndo?.mark?.(); window.GuioneroApplyScriptElementType?.(type); mark(); });
+      types.append(b);
+    }
+    const history = (id, title, path, run) => {
+      const b = make('button', { type: 'button', id, title });
+      b.setAttribute('aria-label', title);
+      b.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg>';
+      b.addEventListener('mousedown', e => e.preventDefault());
+      b.addEventListener('click', () => { const api = window.GuioneroScriptUndo; if (api) { run(api); mark(); } });
+      return b;
+    };
+    format.prepend(
+      history('scriptUndoBtn', 'Deshacer (Ctrl+Z)', 'M8 5 4 9l4 4M4.500 9H14a5.500 5.500 0 0 1 0 11h-3', api => api.undo()),
+      history('scriptRedoBtn', 'Rehacer (Ctrl+Y)', 'm16 5 4 4-4 4M19.500 9H10a5.500 5.500 0 0 0 0 11h3', api => api.redo())
+    );
+    rail.append(types, format);
+    const row = make('div', { className: 'script-desk' });
+    pane.insertBefore(row, sheet); row.append(rail, sheet);
+    document.addEventListener('selectionchange', markSoon);
+    script.addEventListener('input', markSoon);
+    window.addEventListener('guionero-script-rendered', markSoon);
+    mark();
+  }
+
   window.GuioneroPanel = Object.freeze({ show, current: () => sidebar.dataset.gp });
 })();

@@ -123,12 +123,10 @@ async function run(browser, options, label) {
     assert.equal(s.popupInView, true, label + ': la lista de sugerencias cabe en la pantalla');
     await pickSuggestion(page, 'LUNA', touch);
     s = await state(page);
-    assert.deepEqual(s.lines.at(-1), ['CHARACTER','LUNA'], label + ': tocar la sugerencia completa el nombre');
+    assert.deepEqual(s.lines.slice(-2), [['CHARACTER','LUNA'], ['DIALOGUE','']], label + ': tocar la sugerencia completa el nombre y abre su diálogo');
     assert.equal(s.focus, 'script', label + ': tocar la sugerencia no quita el foco del guion');
-    assert.equal(s.caretType, 'CHARACTER', label + ': el cursor sigue en el personaje');
-    assert.equal(s.caretAtEnd, true, label + ': el cursor queda al final del nombre');
+    assert.equal(s.caretType, 'DIALOGUE', label + ': el cursor pasa al diálogo');
     assert.equal(s.popup, null, label + ': la lista se cierra tras elegir');
-    await page.keyboard.press('Enter');
     await page.keyboard.type('Te estaba buscando');
     await page.keyboard.press('Enter');
 
@@ -191,11 +189,8 @@ async function run(browser, options, label) {
       await page.keyboard.type('m');
       await page.keyboard.press('Enter');
       s = await state(page);
-      assert.deepEqual(s.lines.at(-1), ['CHARACTER','MATEO'], label + ': Enter elige la sugerencia');
-      assert.equal(s.caretType, 'CHARACTER', label + ': Enter al elegir no crea otra línea');
-      await page.keyboard.press('Enter');
-      s = await state(page);
-      assert.equal(s.caretType, 'DIALOGUE', label + ': el siguiente Enter pasa al diálogo');
+      assert.deepEqual(s.lines.slice(-2), [['CHARACTER','MATEO'], ['DIALOGUE','']], label + ': Enter elige el nombre y pasa a su diálogo');
+      assert.equal(s.caretType, 'DIALOGUE', label + ': el cursor queda en el diálogo');
       await page.keyboard.type('Ya voy');
       await page.keyboard.press('Enter');
       const beforeUndo = await state(page);

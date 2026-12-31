@@ -75,7 +75,7 @@ async function openApp(page, count, withMerge, blocks = BLOCKS, anchor = 4) {
     window.GuioneroStudio.importState(m, { notifyCloud: false });
   }, { blocks, ids: IMAGES, colors: COLORS, count, withMerge, anchor });
   await page.locator('#tabScript').click();
-  await page.waitForFunction(n => document.querySelectorAll('#script .script-visual-card').length === n && [...document.querySelectorAll('#script .script-visual-card img')].every(im => im.complete && im.naturalWidth > 0), count + (withMerge ? 1 : 0), { timeout: 10000 });
+  await page.waitForFunction(n => document.querySelectorAll('#script .script-visual-card').length === n && [...document.querySelectorAll('#script .script-visual-card img')].every(im => im.complete && im.naturalWidth > 0), count + (withMerge ? 2 : 0), { timeout: 10000 });
   await page.evaluate(() => document.fonts && document.fonts.ready);
   await page.evaluate(() => window.GuioneroScriptPages?.layout?.());
   await page.waitForTimeout(500);
@@ -128,14 +128,14 @@ async function run(type, opts, label, { touch, drag, dragKind }) {
     assert.ok(gapAbove >= 0 && gapAbove <= m.prev.fontSize * 1.6 + 2, label + ': poco espacio entre el texto y la imagen (arriba ' + gapAbove + ')');
     assert.ok(gapBelow >= 0 && gapBelow <= m.next.fontSize * 1.6 + 2, label + ': poco espacio entre la imagen y el texto que sigue (abajo ' + gapBelow + ')');
 
-    // 2. Cuatro imágenes y un Merge: 3 a lo ancho y el resto debajo.
+    // 2. Cuatro imágenes y un Merge con dos de ellas: salen una por una, 3 a lo ancho y el resto debajo.
     errors = errors.concat(await openApp(page, 4, true));
     m = await page.evaluate(measure);
     await page.locator('#script .script-visual-reference').scrollIntoViewIfNeeded();
     await shot('2-varias');
     const c = m.cards;
-    assert.equal(c.length, 5, label + ': salen las 4 imágenes y el Merge');
-    assert.deepEqual(c.map(x => x.edge), ['edge-img-a', 'edge-img-b', 'edge-img-c', 'edge-img-d', 'edge-merge-1'], label + ': orden inicial como antes (imágenes y luego Merge)');
+    assert.equal(c.length, 6, label + ': salen las 4 imágenes y las 2 del Merge, cada una por separado');
+    assert.deepEqual(c.map(x => x.edge), ['edge-img-a', 'edge-img-b', 'edge-img-c', 'edge-img-d', 'edge-m-1', 'edge-m-2'], label + ': orden inicial como antes (imágenes y luego Merge)');
     for (const x of c) assert.ok(x.width <= 172 && x.media.height <= 135, label + ': cada imagen es pequeña ' + JSON.stringify(x));
     for (const x of c) assert.ok(x.right <= m.contentRight + 1 && x.left >= m.contentLeft - 1, label + ': cada imagen queda dentro de la hoja ' + JSON.stringify(x));
     if (!touch) {
@@ -161,20 +161,20 @@ async function run(type, opts, label, { touch, drag, dragKind }) {
     assert.equal(await page.locator('#script .script-visual-card').first().locator('.script-visual-move-btn[data-dir="-1"]').isVisible(), false, label + ': la primera no tiene flecha hacia atrás');
     if (touch) await firstNext.tap(); else await firstNext.click();
     await page.waitForTimeout(400);
-    assert.deepEqual(await order(page), ['edge-img-b', 'edge-img-a', 'edge-img-c', 'edge-img-d', 'edge-merge-1'], label + ': › mueve la imagen un puesto');
-    // ‹ sobre el Merge lo pasa delante de la cuarta imagen.
-    const mergeCard = page.locator('#script .script-visual-card[data-edge-id="edge-merge-1"]');
+    assert.deepEqual(await order(page), ['edge-img-b', 'edge-img-a', 'edge-img-c', 'edge-img-d', 'edge-m-1', 'edge-m-2'], label + ': › mueve la imagen un puesto');
+    // ‹ sobre una imagen del Merge la pasa delante de la cuarta imagen.
+    const mergeCard = page.locator('#script .script-visual-card[data-edge-id="edge-m-1"]');
     if (!touch) await mergeCard.hover();
     const mergePrev = mergeCard.locator('.script-visual-move-btn[data-dir="-1"]');
     if (touch) await mergePrev.tap(); else await mergePrev.click();
     await page.waitForTimeout(400);
-    assert.deepEqual(await order(page), ['edge-img-b', 'edge-img-a', 'edge-img-c', 'edge-merge-1', 'edge-img-d'], label + ': ‹ mueve el Merge un puesto atrás');
+    assert.deepEqual(await order(page), ['edge-img-b', 'edge-img-a', 'edge-img-c', 'edge-m-1', 'edge-img-d', 'edge-m-2'], label + ': ‹ mueve esa imagen un puesto atrás');
 
     // 4. En la computadora también se arrastra una imagen sobre otra.
     if (drag) {
       await page.locator('#script .script-visual-card[data-edge-id="edge-img-d"]').dragTo(page.locator('#script .script-visual-card[data-edge-id="edge-img-b"]'));
       await page.waitForTimeout(400);
-      assert.deepEqual(await order(page), ['edge-img-d', 'edge-img-b', 'edge-img-a', 'edge-img-c', 'edge-merge-1'], label + ': arrastrar la cuarta sobre la primera la pone primero');
+      assert.deepEqual(await order(page), ['edge-img-d', 'edge-img-b', 'edge-img-a', 'edge-img-c', 'edge-m-1', 'edge-m-2'], label + ': arrastrar la cuarta sobre la primera la pone primero');
     }
     const expected = await order(page);
     m = await page.evaluate(measure);
@@ -182,7 +182,7 @@ async function run(type, opts, label, { touch, drag, dragKind }) {
     await shot('3-movidas');
 
     // 5. El orden queda guardado en las conexiones: Node y Script dicen lo mismo, también al volver.
-    const saved = await page.evaluate(() => window.GuioneroStudio.exportState().connections.filter(c => c.toNode === 'img-page' && c.type !== 'write').sort((a, b) => a.scriptOrder - b.scriptOrder).map(c => c.id));
+    const saved = await page.evaluate(() => window.GuioneroStudio.exportState().connections.filter(c => c.type === 'visual').sort((a, b) => a.scriptOrder - b.scriptOrder).map(c => c.id));
     assert.deepEqual(saved, expected, label + ': el orden se guarda en cada conexión');
     await page.locator('#tabNote').click();
     await page.waitForTimeout(300);
@@ -192,7 +192,7 @@ async function run(type, opts, label, { touch, drag, dragKind }) {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => !!window.GuioneroStudio && window.GuioneroStudioBooting !== true, null, { timeout: 20000 });
     await page.locator('#tabScript').click();
-    await page.waitForFunction(() => document.querySelectorAll('#script .script-visual-card').length === 5, null, { timeout: 10000 });
+    await page.waitForFunction(() => document.querySelectorAll('#script .script-visual-card').length === 6, null, { timeout: 10000 });
     assert.deepEqual(await order(page), expected, label + ': al volver a abrir Guionero siguen en el mismo orden');
 
     // 6. Doble clic (o doble toque) abre la imagen en grande; × la cierra.
@@ -282,6 +282,8 @@ async function run(type, opts, label, { touch, drag, dragKind }) {
       const firstPage = st.pageId, textBeforeMove = st.text;
       assert.equal(st.prevText, 'Acción 1 del guion para llenar varias hojas.', label + ': la imagen empieza después de la acción 1');
       const handle = page.locator('#script .script-visual-reference .script-visual-handle');
+      // En el teléfono, los botones del grupo salen al tocar una imagen; cada una tiene su mano siempre a la vista.
+      if (touch) { assert.equal(await page.locator('#script .script-visual-hand').first().isVisible(), true); await page.locator('#script .script-visual-card').last().tap(); await handle.waitFor({ state: 'visible' }); }
       // Teclado: flecha abajo la baja una línea.
       await handle.focus();
       await page.keyboard.press('ArrowDown');
@@ -292,6 +294,7 @@ async function run(type, opts, label, { touch, drag, dragKind }) {
       await page.locator('#script .script-visual-reference').scrollIntoViewIfNeeded();
       await page.waitForTimeout(150);
       if (!touch) { await page.locator('#script .script-visual-reference .script-visual-card').first().hover(); await page.waitForTimeout(200); assert.equal(await handle.evaluate(b => getComputedStyle(b).pointerEvents), 'auto', label + ': al pasar el cursor por la imagen aparece «Mover»'); }
+      if (touch && !await handle.isVisible()) { await page.waitForTimeout(600); await page.locator('#script .script-visual-card').last().tap(); }
       const hb = await handle.boundingBox();
       assert.ok(hb && hb.width > 20, label + ': el botón «Mover» se ve ' + JSON.stringify(hb));
       const start = { x: hb.x + hb.width / 2, y: hb.y + hb.height / 2 };

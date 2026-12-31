@@ -11,7 +11,7 @@ const O = require('../guionero-ortografia.js');
 
 const root = path.resolve(__dirname, '..');
 const open = f => { const b = fs.readFileSync(path.join(root, 'ortografia', f)); return O.openDict(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
-const engine = O.create({ es: open('es.bin'), en: open('en.bin'), vos: open('vos.bin') }, O.readLists(fs.readFileSync(path.join(root, 'ortografia/frecuentes.txt'), 'utf8')));
+const engine = O.create({ es: open('es.bin'), en: open('en.bin'), vos: open('vos.bin') }, { ...O.readLists(fs.readFileSync(path.join(root, 'ortografia/frecuentes.txt'), 'utf8')), others: O.readOthers(fs.readFileSync(path.join(root, 'ortografia/otros.txt'), 'utf8')), tildes: require('../guionero-tildes.js') });
 const wrong = (text, env) => engine.mistakes(text, env).map(t => t.raw);
 const best = text => { const list = O.words(text), t = engine.mistakes(text)[0]; return engine.suggest(list.find(x => x.start === t.start), list)[0]; };
 
@@ -24,6 +24,17 @@ assert.deepEqual(wrong('with the precision of a machine'), [], 'en una línea en
 assert.deepEqual(wrong('hablame claro'), ['hablame']);
 assert.deepEqual(wrong('ashh owo', { ignored: new Set(['ashh', 'owo']) }), [], 'lo omitido no se marca');
 for (const [text, fix] of [['tode', 'todo'], ['habitacion', 'habitación'], ['Tambien', 'También'], ['HABITACION', 'HABITACIÓN'], ['porfavor', 'por favor'], ['osea', 'o sea'], ['nesesito', 'necesito'], ['grabasion', 'grabación'], ['I beleive in you', 'believe'], ['estava', 'estaba']]) assert.equal(best(text), fix, text);
+// Tildes que dependen de la frase: con la duda, nada.
+const accents = text => { const list = O.words(text); return list.map(t => engine.problem(t, list, {})?.fix && t.word + '→' + engine.problem(t, list, {}).fix).filter(Boolean); };
+for (const [text, want] of [
+  ['No se que hacer, pero tu sabes.', ['se→sé', 'que→qué', 'tu→tú']], ['La casa esta muy lejos.', ['esta→está']], ['A mi me gusta mas el cafe.', ['mi→mí', 'mas→más']], ['Ella hablo con el.', ['hablo→habló', 'el→él']],
+  ['Se me cayo el libro.', ['cayo→cayó']], ['Como estas, Jeff?', ['Como→cómo', 'estas→estás']], ['Dime donde estas.', ['donde→dónde', 'estas→estás']], ['El publico se rio.', ['publico→público', 'rio→rió']], ['Porque te vas?', ['Porque→por qué']], ['Ayer hable con mi papa.', ['hable→hablé', 'papa→papá']]
+]) assert.deepEqual(accents(text), want, text);
+for (const fine of ['Tu casa es bonita, pero esta silla no.', 'Si vienes mañana, te espero.', 'Creo que el perro se comió mi té.', 'Quiero que hable con el director.', 'Yo te quiero más que a nadie.', 'Como te dije, no hay problema.', 'Cuando llegues, me llamas.', 'Porque no quiero.', 'Me llamo Jeff y paso por aquí.', 'Esta noche hablo con ella.', 'The version you made is not mine, el de ayer.']) assert.deepEqual(accents(fine), [], 'está bien: ' + fine);
+// Palabras a medias, y otros idiomas.
+assert.deepEqual(wrong('Así qu en serio, no me gusta'), ['qu']); assert.equal(best('Así qu en serio'), 'que'); assert.equal(best('q haces'), 'que'); assert.equal(best('aki estoy'), 'aquí');
+for (const fine of ['Dale like a mi new video about Blender, it is awesome', 'Quiero full version de eso', 'Hoy hice un speedrun con el setup nuevo', 'merci beaucoup, mon ami', 'muito obrigado', 'arigato sensei', 'Ich liebe dich', 'She said hola, amigo, cómo estás', 'una remezcla rapidísima de la carátula', 'Hoy vi a Xiomarita en Villa Mella']) assert.deepEqual(wrong(fine), [], 'no se marca: ' + fine);
+assert.deepEqual(wrong('Its realy good, I recieve it'), ['realy', 'recieve'], 'el inglés mal escrito, sí');
 console.log('PASS reglas del corrector');
 
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.txt': 'text/plain; charset=utf-8' };
@@ -94,6 +105,21 @@ async function run(type, options, label) {
     assert.deepEqual(await marked(page), ['tode', 'camara'], label + ': la que se está escribiendo no');
     await page.keyboard.type(' ', { delay: 15 }); await page.waitForTimeout(150); await calm(page);
     assert.deepEqual(await marked(page), ['tode', 'camara', 'grabasion'], label + ': al terminarla sí');
+
+    // La tilde que depende de la frase sale al cerrarla con una coma o un punto, y «Omitir» vale para esas palabras juntas.
+    await page.keyboard.type('y no se', { delay: 15 }); await page.waitForTimeout(150); await calm(page);
+    assert.deepEqual(await marked(page), ['tode', 'camara', 'grabasion'], label + ': todavía no se sabe');
+    await page.keyboard.type(', de verdad', { delay: 15 }); await page.waitForTimeout(150); await calm(page);
+    assert.deepEqual(await marked(page), ['tode', 'camara', 'grabasion', 'se'], label + ': al cerrar la frase, sí');
+    at = await spot('se, de'); at.x = at.left + 4; await press(at.x, at.y); await popup.waitFor({ state: 'visible' });
+    assert.deepEqual(await popup.locator('.gsp-fix').allTextContents(), ['sé'], label); assert.ok(await popup.locator('.gsp-why').isVisible());
+    if (process.env.CAPTURAS) await page.screenshot({ path: path.join(process.env.CAPTURAS, 'orto-tilde-' + label.replace(/\W/g, '') + '.png') });
+    await tap(popup.locator('.gsp-skip')); await calm(page); assert.deepEqual(await marked(page), ['tode', 'camara', 'grabasion'], label + ': omitida');
+    assert.ok(await page.evaluate(() => window.GuioneroOrtografia.omitted().includes('no se')), label + ': se omite «no se», no «se» en todas partes');
+    // En papel y en PDF no sale ninguna marca.
+    await page.emulateMedia({ media: 'print' });
+    const inks = await page.evaluate(() => ['guionero-ortografia', 'guionero-tildes'].map(n => getComputedStyle(document.querySelector('#script .script-line'), '::highlight(' + n + ')').textDecorationLine));
+    assert.ok(inks.every(v => v === 'none'), label + ': al imprimir no hay marcas ' + inks); await page.emulateMedia({ media: null });
 
     // Al volver a abrir sigue omitida, y en Configuración se puede volver a marcar.
     await page.evaluate(() => window.GuioneroSaveProject()); await page.reload();

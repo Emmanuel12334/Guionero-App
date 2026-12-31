@@ -360,10 +360,10 @@
     const cs = getComputedStyle(script);
     const contentLeft = sr.left - pr.left + (parseFloat(cs.paddingLeft) || 0);
     const touch = window.matchMedia?.('(pointer: coarse)').matches;
-    // Un botón pequeño dentro de la hoja, separado del borde y del texto. En el teléfono, el margen
+    // Un botón pequeño dentro de la hoja, pegado al borde y lejos del texto: casi nunca se usa y se tocaba sin querer. En el teléfono, el margen
     // izquierdo del guion le deja sitio (guionero-mobile-crossplatform.css).
     const w = 24, h = 24;
-    const x = Math.max(3, Math.round(contentLeft - w - (touch ? 6 : 8)));
+    const x = Math.max(3, Math.round(contentLeft - w - (touch ? 20 : 26)));
     const want = new Map();
     if (activeLine && !activeLine.isConnected) activeLine = null;
     for (const el of lineEls()) {
@@ -613,7 +613,9 @@
     const script = scriptEl(), paper = $('paper');
     if (!script || !paper) return;
     ensureLayer();
-    script.addEventListener('input', scheduleLayout);
+    // Al escribir, el botón de la línea no cambia de sitio: basta con repasarlo en la pausa.
+    let typing = 0;
+    script.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(scheduleLayout, 180); });
     document.addEventListener('selectionchange', trackActive);
     new MutationObserver(scheduleLayout).observe(script, { childList: true });
     if (window.ResizeObserver) new ResizeObserver(scheduleLayout).observe(paper);

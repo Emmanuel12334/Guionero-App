@@ -372,6 +372,13 @@
       button.addEventListener('click', () => applyType(type));
       bar.appendChild(button);
     });
+    // Agregar una imagen en la línea donde está el cursor, sin pasar por Node ni Paint.
+    const picture = document.createElement('button');
+    picture.type = 'button'; picture.className = 'guionero-mobile-script-tool'; picture.id = 'guioneroMobileScriptImage';
+    picture.title = 'Agregar imagen'; picture.setAttribute('aria-label', 'Agregar imagen');
+    picture.innerHTML = '<span class="mobile-tool-icon" aria-hidden="true"></span><span class="mobile-tool-label">Imagen</span>';
+    picture.addEventListener('click', () => window.GuioneroStudio?.chooseScriptImage?.());
+    bar.appendChild(picture);
     // La barra vive fuera del contenedor #workspace que desplaza el guion: permanece siempre a la vista.
     const reference = $('workspace') || formatDetails || $('scriptFormatToolbar')?.parentElement || $('scriptProjectToolbar');
     if (reference?.parentNode) reference.parentNode.insertBefore(bar, reference);
