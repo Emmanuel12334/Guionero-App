@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 
@@ -680,6 +681,12 @@ try {
     if(sel==='#paper')assert.equal(updated?.background,'rgb(44, 59, 72)','Desktop writing page must be dark blue-grey');
     assert.equal(updated?.color,'rgb(255, 255, 255)','Desktop writing page text must be white');
     if(base){base.background=updated.background;base.color=updated.color;}
+  }
+  // Cambio intencional (nuevo reparto de la pantalla, 2026-12-30): si la versión de antes aún no lo tiene, los sitios y tamaños
+  // cambian a propósito y solo se comparan los colores de lo que sigue en su lugar. tests/distribucion.cjs mira el reparto nuevo.
+  if(!readFileSync(resolve(baselinePath),'utf8').includes('guionero-distribucion.js')){
+    const moved=['#mainTitle','.studio-tabs','#scriptFormatToolbar'];
+    for(const list of [desktopGeometry,baselineGeometry])for(let i=list.length-1;i>=0;i--){if(moved.includes(list[i].sel)){list.splice(i,1);continue;}for(const key of ['rect','display','overflow','flexDirection'])delete list[i][key];}
   }
   assert.deepEqual(desktopGeometry,baselineGeometry,'Desktop geometry/computed styles differ from the pre-update main baseline');
   assert.deepEqual(desktopErrors,[],'Desktop runtime errors: '+desktopErrors.join(' | '));

@@ -6,15 +6,19 @@
  * - La versión nueva espera. guionero-app.js la activa al abrir Guionero o cuando se toca «Actualizar».
  */
 'use strict';
-const VERSION = '2026-12-30-a4d75154';
+const VERSION = '2026-12-30-1aa14ba5';
 const FILES = {
   "./guionero-account.js?v=20261230h": "fd52fae446b56e2aed249ca9246511c773205c6e2edcbec242e8b6bfbb11d691",
-  "./guionero-app.js?v=20261229c": "da6da8e2e957146863573035ad92110809dfb19a1296f790172f3d839ff06f9e",
+  "./guionero-app.js?v=20261230i": "5fd74bbaadfba7acbe24143d0b6de7366f16317a61b516f64a8434102fbc7dd3",
+  "./guionero-bienvenida.css?v=20261230i": "84ea974479f9a7bb848a36f253b4365f7c8af08a574dc50a006ddd69c9e5e815",
+  "./guionero-bienvenida.js?v=20261230i": "25bece3847d2f754ac1db07f844d3d805d22dfbf7d7e61bb5315ce4efd09888b",
   "./guionero-brushes.js?v=20261228a": "2d9ddacf98b4f14cb39e22da4e45c039bc1d19246ff4b32650328cf3e737d346",
   "./guionero-buscar.js?v=20261230b": "0e9f5a78bda99f774b7f981f2c2e3121741ca44e606829aaa409fb34ffb7886f",
   "./guionero-comments.css?v=20261230h": "eb65e4d02248e21182352e3789a2ad93b6441fb981b546e97f5b79a02240a11b",
   "./guionero-comments.js?v=20261230h": "1866e789bb937abb04e41b3a937b04bd65288389d3eb1d40793ff68a69b8799c",
   "./guionero-config.js?v=20261220d": "31a57086aefc54ba8746e10635b9d213e9ce2a77e342455faa4e98f72dc5e905",
+  "./guionero-distribucion.css?v=20261230i": "4a13f8806cbb24fcfe135d997e28fa8b7a0f7e4430d86139656fccb9989b599e",
+  "./guionero-distribucion.js?v=20261230i": "25ea93fed61c44911faa760996deeb4739b2339b74f468a0f1945527f065d327",
   "./guionero-editor-copy.js?v=20261227a": "08bd2de5ea4996a3cf8c3bca43a4679e3d3a6007e0330899df58ff091b2a7da7",
   "./guionero-fountain.js?v=20261230a": "cb66c198c08e9711aa2ee725494b6c43a9c7cb8eef2c2b1fb82bf030a5aed71a",
   "./guionero-google-drive.js?v=20261223a": "a90d01d06bfb997c0da3818e9253d1a061195a25179bdf933a700d236c837b3c",
@@ -23,8 +27,8 @@ const FILES = {
   "./guionero-ortografia.js?v=20261230h": "3f1735a2d841e14576531a9dd8ce949754bf27a26fac9e453da0ebb0e0fda7d4",
   "./guionero-paint-freeform.css?v=20261229a": "eea068107b132392637c43ee122fb55fcfb88c1f08f92ebebec996d60b5e142f",
   "./guionero-paint-freeform.js?v=20261230f": "28de38482cad44d7a133c8974164667842f45994a9f8fce97ece9ae29895333c",
-  "./guionero-panel.css?v=20261230h": "eced5f643a811768bc40040918ee072998bb5589aadf67727e2fd317f78c7342",
-  "./guionero-panel.js?v=20261230f": "4a61901b9697407508ec9e40facc332ce1b1cfc6789ccfaa57f6c2ad3000dc23",
+  "./guionero-panel.css?v=20261230i": "a829ff15e7f85512702182acd1b03203d7544957e4ab5b4bd7339a6cd8e988fe",
+  "./guionero-panel.js?v=20261230i": "3df0115bb8a13d140332ef52b76b38465279413a3bd4ccdc80b26fdf21ade99f",
   "./guionero-print.js?v=20261230f": "55a49799383e37631e96c4d445c0368732eaea6c1bc8974c6a3a5354f772a569",
   "./guionero-production.css?v=20261220d": "195800630bd17cbf7730b2881f2b998a6a6276dd2ef39a4fd5a1b9263162548a",
   "./guionero-production.js?v=20261230b": "5e264fe647eb1848ea5effdfb6ebb271b912c7abc919b69fb48d731b529a2b93",
@@ -37,7 +41,7 @@ const FILES = {
   "./guionero-versiones.js?v=20261230b": "e1ed1b991a0f616f9a931acddd51e2ac67bd92d4de7c954b8b7dc5cab3fb8fa8",
   "./guionero-writing-aids.js?v=20261230g": "722aca9f537515235ab31ed49c7436cf34b9b467784ae219f0e7871d04333a48",
   "./iconos/icono-192.png": "b91323c2a908f74fa93040fb253d09216b5d657201d2eaa65afeb66fbd3642d0",
-  "./index.html": "e6927b6ec0563e7b139b51774f57b7df9ed3af02abadf8c02e1da581c1429e8a",
+  "./index.html": "959d7ea821967f543a178843da9d531d111609af45c708fcd6492c095a1e3720",
   "./manifest.webmanifest": "8ac1a75c8b21ded836e591a0b6d5886413ee12ae1e677955d4a4dc007ba34e71",
   "./ortografia/en.bin": "9f82e7962d237fc1bca24644cb9a2862b35654500ba648a501691545f80905c4",
   "./ortografia/es.bin": "ff5d3d2598d5df904af540a60a917b0241886d0c5628b307c007aff8e7825aa8",

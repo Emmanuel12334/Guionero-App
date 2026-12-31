@@ -67,7 +67,7 @@ async function desktop() {
     await load(page); await fill(page);
     // La barra de escritura.
     await page.evaluate(() => document.getElementById('workspace').scrollTo({ top: 900, behavior: 'instant' }));
-    const rail = await page.evaluate(() => { const out = [...document.querySelectorAll('.script-rail button:not(.shade-swatch), .script-rail label')].filter(b => { const r = b.getBoundingClientRect(); return !r.width || r.top < 0 || r.bottom > innerHeight; }).map(b => b.id || b.textContent); return { out, types: [...document.querySelectorAll('.script-rail-types button')].map(b => b.innerText.trim()) }; });
+    const rail = await page.evaluate(() => { const out = [...document.querySelectorAll('.script-rail button:not(.shade-swatch)')].filter(b => { const r = b.getBoundingClientRect(); return !r.width || r.top < 0 || r.bottom > innerHeight; }).map(b => b.id || b.textContent); return { out, types: [...document.querySelectorAll('.script-rail-types button')].map(b => b.innerText.trim()) }; });
     assert.deepEqual(rail.out, [], 'toda la barra se ve al bajar, sin cortarse en una portátil');
     assert.deepEqual(rail.types, ['Escena', 'Acción', 'Personaje', 'Parentética', 'Diálogo', 'Transición', 'Intro']);
     // La lista de proyectos se abre por encima de la barra.
@@ -115,12 +115,20 @@ async function desktop() {
     const first = page.locator('#script .script-visual-reference').first();
     await first.scrollIntoViewIfNeeded(); await first.hover();
     assert.equal((await first.locator('.script-visual-handle').innerText()).trim(), '', '«Mover» es solo la mano');
+    // Los botones solo salen al hacer clic en la imagen, y se van al tocar o escribir en otra parte.
+    const tools = () => page.evaluate(() => [...document.querySelectorAll('#script .script-visual-tools')].filter(t => getComputedStyle(t).opacity !== '0').length);
+    await page.waitForTimeout(250); assert.equal(await tools(), 0, 'pasar por encima no enseña los botones');
+    const pick = async g => { await g.locator('.script-visual-card').first().click(); await page.waitForTimeout(250); };
+    await pick(first); assert.equal(await tools(), 1, 'un clic en la imagen los enseña');
+    await page.locator('#script .script-line', { hasText: 'Línea 7 del guion.' }).click(); await page.waitForTimeout(250); assert.equal(await tools(), 0, 'tocar otra línea los quita');
+    await pick(first); await page.evaluate(() => document.getElementById('script').dispatchEvent(new InputEvent('input', { bubbles: true }))); await page.waitForTimeout(250); assert.equal(await tools(), 0, 'escribir los quita');
+    await pick(first);
     for (const [align, side] of [['center', 0], ['right', 1], ['left', -1]]) {
-      await first.hover(); await first.locator('[data-align-to="' + align + '"]').click();
+      await first.locator('[data-align-to="' + align + '"]').click();
       const gap = await first.evaluate(g => { const r = g.getBoundingClientRect(), p = document.getElementById('script'), b = p.getBoundingClientRect(), cs = getComputedStyle(p); return { l: r.left - b.left - parseFloat(cs.paddingLeft), r: b.right - parseFloat(cs.paddingRight) - r.right }; });
       assert.ok(side === 0 ? Math.abs(gap.l - gap.r) < 3 && gap.l > 40 : side > 0 ? gap.r < 3 && gap.l > 40 : gap.l < 3 && gap.r > 40, align + ': ' + JSON.stringify(gap));
     }
-    await page.locator('#script .script-visual-reference').nth(1).hover(); await page.locator('#script .script-visual-reference').nth(1).locator('[data-align-to="right"]').click();
+    await pick(page.locator('#script .script-visual-reference').nth(1)); await page.locator('#script .script-visual-reference').nth(1).locator('[data-align-to="right"]').click();
     await shot('1-script');
     // Botón y pegar, en la línea del cursor.
     await caretAt(page, 'Línea 20 del guion.');
@@ -201,7 +209,7 @@ async function merge() {
   const drag = async (from, x, y) => { await page.mouse.move(from.x, from.y); await page.mouse.down(); await page.mouse.move(from.x + 12, from.y + 12, { steps: 2 }); await page.mouse.move(x, y, { steps: 8 }); await page.waitForTimeout(60); await page.mouse.up(); await page.waitForTimeout(900); };
   const lineBox = t => page.evaluate(t => { const r = [...document.querySelectorAll('#script .script-line')].find(l => l.textContent === t).getBoundingClientRect(); return { x: r.left + 40, y: r.top + r.height * .8 }; }, t);
   const card = id => page.locator('#script .script-visual-card[data-node-id="' + id + '"]');
-  const hand = async id => { await card(id).hover(); const b = await card(id).locator('.script-visual-hand').boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+  const hand = async id => { await card(id).click(); const b = await card(id).locator('.script-visual-hand').boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
   try {
     await load(page); await fill(page);
     const [first] = await page.evaluate(src => {
@@ -266,14 +274,17 @@ async function phone(type, options, label) {
   const shot = name => page.screenshot({ path: path.join(shots, label.replace(/\s/g, '-') + '-' + name + '.png') }).catch(() => {});
   try {
     await load(page); await fill(page);
-    assert.equal(await page.locator('.script-rail').count(), 0, 'la barra vertical es solo de la computadora');
+    assert.equal(await page.locator('.script-rail').count(), 0, 'la barra de escritura es solo de la computadora');
     await caretAt(page, 'Línea 3 del guion.');
     const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#guioneroMobileScriptImage').tap()]);
     await chooser.setFiles({ name: 'dibujo.png', mimeType: 'image/png', buffer: PNG }); await wait(page, 1);
     assert.equal((await state(page)).groups[0].prev, 'Línea 3 del guion.');
     const group = page.locator('#script .script-visual-reference'); await group.scrollIntoViewIfNeeded();
-    assert.equal(await group.locator('.script-visual-align').first().isVisible(), false, 'los botones de alinear no tapan la imagen');
-    await group.locator('.script-visual-card').tap(); await group.locator('[data-align-to="center"]').tap();
+    assert.equal(await group.locator('.script-visual-align').first().evaluate(b => getComputedStyle(b.parentElement).opacity !== '0'), false, 'los botones de alinear no tapan la imagen');
+    assert.equal(await group.locator('.script-visual-tools').evaluate(t => getComputedStyle(t).opacity), '0', 'ni la mano, hasta que se toca');
+    const top = () => page.evaluate(() => document.getElementById('workspace').scrollTop), was = await top();
+    await group.locator('.script-visual-card').tap(); await page.waitForTimeout(400); assert.equal(await top(), was, 'tocar la imagen no mueve la hoja');
+    await group.locator('[data-align-to="center"]').tap();
     assert.equal((await state(page)).groups[0].align, 'center'); await shot('1-script');
     await page.locator('#tabNote').tap(); await page.waitForTimeout(400);
     assert.equal(await page.locator('#nodeSelectionBar').isVisible(), false);

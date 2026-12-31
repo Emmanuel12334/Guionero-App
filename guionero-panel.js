@@ -3,7 +3,7 @@
  * El HTML del panel está en index.html y su aspecto en guionero-panel.css. Aquí se cambia de sección, se
  * abre la cuenta desde el panel y el punto de Proyecto muestra si todo está guardado.
  * Con una cuenta abierta lo que cuenta es si llegó a la cuenta (menos de un segundo después de escribir). El aviso
- * «No guardado» habla de la biblioteca del navegador, que se guarda cada 20 minutos: con cuenta solo confundía.
+ * «No guardado» habla de la biblioteca del navegador, que se guarda a los segundos de parar: con cuenta solo confundía.
  */
 (() => {
   'use strict';
@@ -87,13 +87,14 @@
     });
   }
 
-  /* Barra de escritura en computadora (2026-12-30): vive a la izquierda de la hoja, fuera de lo que se desplaza, así siempre está a la vista.
-     Lleva los mismos tipos de línea que el recuadro de Enter y, debajo, deshacer, rehacer, negrita, sombreado e imagen. */
+  /* Barra de escritura en computadora (2026-12-30): vive encima de la hoja, fuera de lo que se desplaza, así siempre está a la vista.
+     Lleva los mismos tipos de línea que el recuadro de Enter y, a la derecha, deshacer, rehacer, negrita, sombreado e imagen.
+     Su aspecto y su ancho están en guionero-distribucion.css/js. */
   const pane = $('paneScript'), sheet = $('workspace'), script = $('script'), format = $('scriptFormatToolbar');
   if (pane && sheet && script && format && !document.body.classList.contains('guionero-mobile-device')) {
     const make = (tag, props, ...kids) => { const el = Object.assign(document.createElement(tag), props); el.append(...kids); return el; };
     const rail = make('div', { id: 'scriptRail', className: 'script-rail' });
-    rail.setAttribute('role', 'toolbar'); rail.setAttribute('aria-orientation', 'vertical'); rail.setAttribute('aria-label', 'Barra de escritura');
+    rail.setAttribute('role', 'toolbar'); rail.setAttribute('aria-label', 'Barra de escritura');
     const types = make('div', { className: 'script-rail-types' });
     const lineNow = () => {
       const sel = window.getSelection();
@@ -136,6 +137,9 @@
       history('scriptUndoBtn', 'Deshacer (Ctrl+Z)', 'M8 5 4 9l4 4M4.500 9H14a5.500 5.500 0 0 1 0 11h-3', api => api.undo()),
       history('scriptRedoBtn', 'Rehacer (Ctrl+Y)', 'm16 5 4 4-4 4M19.500 9H10a5.500 5.500 0 0 0 0 11h3', api => api.redo())
     );
+    // «Incluir sombreado al exportar» va con los colores: es donde se usa.
+    const shadeLabel = $('scriptShadeExport')?.closest('label'), palette = format.querySelector('.shade-palette');
+    if (shadeLabel && palette) palette.append(shadeLabel);
     rail.append(types, format);
     const row = make('div', { className: 'script-desk' });
     pane.insertBefore(row, sheet); row.append(rail, sheet);

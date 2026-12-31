@@ -58,7 +58,7 @@ async function boot(page, label) {
 }
 
 // El panel tiene una tira de secciones a la izquierda y al lado la sección abierta, que baja entera.
-const SECTIONS = {
+const ALL = {
   proyecto:['#sidebarTitle','#newScriptBtn','.guionero-project-trigger','#projectImportBtn','#projectSaveBtn','#projectSaveAsBtn','#googleDriveBtn','#scriptSaveIndicator','#sidebarSaveFooter'],
   escenas:['#navSearch','#sceneNav .nav-item'],
   personajes:['#navSearch','#characterNav .nav-item'],
@@ -89,6 +89,9 @@ function measure(selectors) {
 
 async function checkSections(page, label, touch) {
   const press = locator => touch ? locator.tap() : locator.click();
+  // En la computadora el nombre del guion va arriba del panel, en todas las secciones, y los guiones se ven en una lista.
+  const SECTIONS = touch ? ALL : { ...ALL, proyecto:['#gdProjects .gd-project', ...ALL.proyecto.slice(1)] };
+  if (!touch) assert.equal(await page.locator('#gpMain #mainTitle').isVisible(), true, label + ': el nombre del guion está arriba del panel');
   for (const [name, selectors] of Object.entries(SECTIONS)) {
     await press(page.locator('[data-gp-tab="' + name + '"]'));
     const m = await page.evaluate(measure, selectors), info = label + ' · ' + name + ': ' + JSON.stringify(m);

@@ -1,5 +1,14 @@
 # Registro de cambios
 
+## Nadie pierde lo que escribe, nuevo reparto de la pantalla y bienvenida — 2026-12-30
+
+- **Actualizar no borra nada.** Con imágenes, el guion pasa de los 5 MB que caben en el almacén rápido del navegador y se guardaba por una vía más lenta: si se actualizaba en ese momento, se perdía lo último escrito. Ahora el texto, las páginas, las conexiones y los sitios se guardan al instante, sin esperar a las imágenes, y al abrir se juntan.
+- **Se guarda solo**, como con Ctrl+S, a los 8 segundos de parar de escribir (antes, cada 20 minutos). F5, Ctrl+R y «Actualizar» guardan primero y después recargan; si no se pudo guardar, no recargan. Al abrir, lo recuperado queda guardado también en los proyectos.
+- **Nuevo reparto en computadora:** una sola fila arriba con los menús (Archivo, Editar, Formato, Ver, Herramientas, Ayuda), Script · Node · Paint y Exportar; la barra de escritura, horizontal, pegada encima de la hoja y de su mismo ancho; y en el panel, el nombre del guion arriba, **Mis guiones** a la vista y las acciones de archivo con el guardado abajo. El panel se cierra con « para dejar la hoja sola. En el teléfono no cambia.
+- «Incluir sombreado al exportar» está ahora dentro de los colores de sombreado.
+- **Bienvenida** para quien entra por primera vez: qué va a escribir, cómo funciona Guionero, claro u oscuro, y su primer guion con nombre y, si quiere, una guía entre corchetes. Se puede omitir. El repaso queda en **Ayuda** y en **Cuenta**, sin tocar el guion.
+- **Botones de las imágenes en Script:** la mano, alinear y las flechas solo salen al hacer clic o tocar la imagen, y se van al tocar o escribir en otra parte. Tocar una imagen ya no hace saltar la hoja ni abre el teclado del teléfono.
+
 ## Tildes según la frase, otros idiomas y del nombre al diálogo — 2026-12-30
 
 - **Tildes que dependen de la frase:** «no se que hacer» → «no sé qué hacer», «tu sabes» → «tú sabes», «la casa esta lejos» → «está». Salen en azul cuando la frase se cierra con una coma o un punto, o al pasar a otra línea. **Omitir** vale para esas palabras juntas, no para la palabra en todas partes. Con la duda no se marca nada.
