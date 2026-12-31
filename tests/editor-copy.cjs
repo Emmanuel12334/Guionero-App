@@ -96,7 +96,7 @@ async function openDialog(page, phone) {
     assert.ok(box.height >= 40, 'El botón se puede tocar en el teléfono: ' + JSON.stringify(box));
     await btn.tap();
   } else {
-    await page.locator('[data-gp-tab="herramientas"]').click();
+    if (await page.evaluate(t => window.GuioneroPanel.current() !== t || !document.getElementById('gpMain').offsetParent, 'herramientas')) await page.locator('[data-gp-tab="herramientas"]').click(); // En computadora, tocar la sección abierta la pliega.
     const btn = page.locator('#editorCopyBtn');
     await btn.waitFor({ state:'visible', timeout:8000 });
     await btn.click();

@@ -1,8 +1,8 @@
 /* Guionero · cómo se reparte la pantalla en computadora (2026-12-30).
  *
- *   Izquierda  la columna de iconos y, al lado, el panel: el nombre del guion arriba, lo de cada sección en medio y las
- *              acciones de archivo con el guardado abajo del todo.
- *   Arriba     una sola fila: los menús, Script · Node · Paint, y Exportar.
+ *   Izquierda  la columna de iconos y, al lado, el panel: el nombre del guion arriba, lo de cada sección debajo (en
+ *              Proyecto: nuevo, proyectos, abrir y guardar) y el estado del guardado abajo del todo.
+ *   Arriba     una sola fila: los menús, Script · Node · Paint, y el modo claro u oscuro. Exportar está en Archivo y la cuenta, en la columna de iconos.
  *   Centro     la barra de escritura, del mismo ancho que la hoja y pegada encima (se arma en guionero-panel.js).
  *
  * No hay controles repetidos: los menús pulsan los mismos botones de siempre, y las piezas se mueven de sitio sin
@@ -31,37 +31,11 @@
   fold.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 6-6 6 6 6M18 6l-6 6 6 6"/></svg>';
   fold.addEventListener('click', () => { setPanel(false); sidebar.querySelector('.gp-tab[aria-selected="true"]')?.focus({ preventScroll: true }); });
   const top = make('div', { className: 'gd-top' });
-  sidebar.querySelector('.gp-rail')?.addEventListener('click', e => { if (e.target.closest('.gp-tab')) setPanel(true); });
-
-  /* ---------- Los guiones, a la vista ---------- */
-  const select = $('savedScriptSelect'), title = $('mainTitle');
-  const list = make('div', { className: 'gd-list', id: 'gdProjects' });
-  list.setAttribute('role', 'group'); list.setAttribute('aria-label', 'Mis guiones');
-  const listHead = make('h2', { className: 'gd-head', textContent: 'Mis guiones' });
-  for (const el of [listHead, list]) el.dataset.gpIn = 'proyecto';
-  let listFrame = 0;
-  const listSoon = () => { if (!listFrame) listFrame = requestAnimationFrame(paintList); };
-  function paintList() {
-    listFrame = 0;
-    const active = window.GuioneroProjectLibraryAPI?.activeId?.() || select?.value;
-    const rows = [...(select?.options || [])].filter(o => o.value && !o.value.startsWith('__') && o.dataset.name).map(o => ({ id: o.value, name: o.value === active && title.value.trim() || o.dataset.name, meta: o.dataset.meta || '' }));
-    const key = JSON.stringify([active, rows]);
-    if (list.dataset.key === key) return;
-    list.dataset.key = key;
-    list.replaceChildren(...rows.map(r => {
-      const b = make('button', { type: 'button', className: 'gd-project', title: r.name }, make('span', { className: 'gd-project-name', textContent: r.name }), make('small', { textContent: r.meta }));
-      b.dataset.translationProtect = 'true'; b.dataset.id = r.id;
-      if (r.id === active) b.setAttribute('aria-current', 'true');
-      b.addEventListener('click', () => { if (r.id === window.GuioneroProjectLibraryAPI?.activeId?.()) return; select.value = r.id; select.dispatchEvent(new Event('change', { bubbles: true })); });
-      return b;
-    }));
-    list.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
-  }
-  if (select) {
-    new MutationObserver(listSoon).observe(select, { childList: true, subtree: true, characterData: true, attributes: true });
-    select.addEventListener('change', listSoon); title?.addEventListener('input', listSoon);
-    window.addEventListener('guionero-script-rendered', listSoon);
-  }
+  // La sección abierta se pliega al tocarla otra vez; cualquier otra abre el panel. Va en captura: antes de que cambie la sección.
+  sidebar.querySelector('.gp-rail')?.addEventListener('click', e => {
+    const tab = e.target.closest('.gp-tab'); if (!tab) return;
+    setPanel(!body.classList.contains('guionero-desk') || isClosed() || tab.getAttribute('aria-selected') !== 'true');
+  }, true);
 
   /* ---------- Menús ---------- */
   const press = id => () => $(id)?.click();
@@ -78,7 +52,7 @@
       button('Exportar PDF', 'pdfBtn'), button('Exportar EPUB', 'epubBtn'), button('Exportar Fountain', 'fountainBtn'), null,
       button('Versiones anteriores', 'guioneroVersionesBtn')],
     Editar: () => [
-      inScript('Deshacer', press('scriptUndoBtn'), 'Ctrl+Z'), inScript('Rehacer', press('scriptRedoBtn'), 'Ctrl+Y'), null,
+      inScript('Deshacer', press('scriptUndoBtn'), 'Ctrl+Z'), inScript('Rehacer', press('scriptRedoBtn'), 'Ctrl+Shift+Z'), null,
       inScript('Buscar y reemplazar', press('guioneroBuscarBtn'), 'Ctrl+F')],
     Formato: () => [
       ...[['Escena', 'SCENE'], ['Acción', 'ACTION'], ['Personaje', 'CHARACTER'], ['Parentética', 'PARENTHETICAL'], ['Diálogo', 'DIALOGUE'], ['Transición', 'TRANSITION'], ['Intro', 'INTRO']].map(([l, k]) => inScript(l, type(k))), null,
@@ -174,14 +148,14 @@
     close();
     body.classList.toggle('guionero-desk', on);
     if (on) {
-      top.append(heading, fold); panel.prepend(top, listHead, list);
+      top.append(heading, fold); panel.prepend(top);
       topbar.prepend(bar, tabs);
       try { body.classList.toggle('guionero-panel-closed', localStorage.getItem(CLOSED) === '1'); } catch { /* sin memoria */ }
-      listSoon(); fitRail();
+      fitRail();
     } else {
       body.classList.remove('guionero-panel-closed');
       topbar.prepend(heading); topbar.after(tabs);
-      top.remove(); listHead.remove(); list.remove(); bar.remove();
+      top.remove(); bar.remove();
       if (rail) rail.style.width = rail.style.marginLeft = '';
     }
   }

@@ -1,5 +1,15 @@
 # Registro de cambios
 
+## Pantalla más limpia y varios nodos a la vez — 2026-12-31
+
+- **Panel (computadora):** otro clic en la sección abierta (Proyecto, Escenas, Personajes, Herramientas o Cuenta) lo pliega, y otro más lo abre.
+- **Sección Proyecto (computadora):** Nuevo guion, Proyectos, Abrir archivo, Guardar ahora, Guardar como y Google Drive están arriba, debajo del nombre. Se quita la lista **Mis guiones**: repetía lo que ya hace **Proyectos**. El estado del guardado sigue abajo.
+- **Rehacer** es Ctrl+Shift+Z. Ctrl+Y ya no rehace.
+- La pestaña **Proyecto** ya no lleva el punto verde. Solo sale uno rojo si algo no se pudo guardar.
+- **Varios nodos a la vez (computadora):** arrastrar desde un sitio vacío de Node elige todos los que toca el recuadro; Mayús+clic suma o quita uno. Se mueven, copian, duplican, desconectan y eliminan juntos. Al eliminar páginas pregunta una sola vez, las de alrededor quedan unidas y Ctrl+Z lo devuelve todo.
+- **Estructuras narrativas** abre directo con las tarjetas, sin el texto de introducción.
+- **Exportar** está solo en Archivo y **Cuenta** solo en la columna de la izquierda. En el teléfono no cambia.
+
 ## Ninguna página desaparece del guion en silencio — 2026-12-31
 
 - **El problema:** en Node, un toque en la línea verde entre dos páginas la quitaba sin preguntar. El guion pasaba a empezar por la página siguiente, y las de antes, con todo su texto, se quedaban sueltas en Node. Al recoger las opciones en el teléfono era fácil tocar una línea sin querer.

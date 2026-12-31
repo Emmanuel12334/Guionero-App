@@ -59,7 +59,7 @@ async function run(browserType, options, label) {
     const press = target => { const l = typeof target === 'string' ? page.locator(target) : target; return touch ? l.tap() : l.click(); };
     const panel = async (tab, open = true) => {
       if (touch && await page.locator('#sidebar').evaluate(el => el.classList.contains('open')) !== open) { await press('#mobileMenuBtn'); await page.waitForTimeout(350); }
-      if (tab) await press('[data-gp-tab="' + tab + '"]');
+      if (tab && await page.evaluate(t => window.GuioneroPanel.current() !== t || !document.getElementById('gpMain').offsetParent, tab)) await press('[data-gp-tab="' + tab + '"]'); // En computadora, tocar la sección abierta la pliega.
     };
     await page.goto('http://127.0.0.1:' + PORT + '/', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.GuioneroStudio && window.GuioneroPanel && window.GuioneroPrint && window.GuioneroStudioBooting !== true);
@@ -159,15 +159,19 @@ async function run(browserType, options, label) {
 
     // Menú Exportar.
     await panel('', false);
-    await press('#exportBtn');
-    for (const id of ['#pdfBtn', '#epubBtn', '#fountainBtn', '#exportFileBtn']) assert.ok(await page.locator(id).isVisible(), label + ': ' + id);
-    assert.ok(await page.locator('#exportMenu').evaluate(el => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }), label + ': el menú cabe');
-    const [file] = await Promise.all([page.waitForEvent('download'), press('#exportFileBtn')]);
+    // En computadora está dentro de Archivo; en el teléfono, en su botón.
+    const inBar = await page.locator('#guioneroMenubar').count() > 0, box = inBar ? '.gd-menu' : '#exportMenu';
+    const openExport = () => press(inBar ? '[data-menu="Archivo"]' : '#exportBtn'), item = (id, name) => inBar ? page.locator('.gd-menu button', { hasText: new RegExp('^' + name) }) : page.locator(id);
+    await openExport();
+    const FILE = ['#exportFileBtn', 'Guardar como'], FOUNTAIN = ['#fountainBtn', 'Exportar Fountain'];
+    for (const [id, name] of [['#pdfBtn', 'Exportar PDF'], ['#epubBtn', 'Exportar EPUB'], FOUNTAIN, FILE]) assert.ok(await item(id, name).isVisible(), label + ': ' + name);
+    assert.ok(await page.locator(box).evaluate(el => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }), label + ': el menú cabe');
+    const [file] = await Promise.all([page.waitForEvent('download'), press(item(...FILE))]);
     assert.match(file.suggestedFilename(), /\.guionero$/);
-    assert.equal(await page.locator('#exportMenu').isVisible(), false, label + ': se cierra al elegir');
+    assert.equal(await page.locator(box).isVisible(), false, label + ': se cierra al elegir');
     // Fountain: se exporta y, al importarlo, abre un proyecto nuevo sin tocar los demás.
-    await press('#exportBtn');
-    const [script] = await Promise.all([page.waitForEvent('download'), press('#fountainBtn')]);
+    await openExport();
+    const [script] = await Promise.all([page.waitForEvent('download'), press(item(...FOUNTAIN))]);
     assert.match(script.suggestedFilename(), /^Uno-de-antes\.fountain$/);
     const body = fs.readFileSync(await script.path()), known = await page.evaluate(() => window.GuioneroProjectLibraryAPI.projectIds().length);
     await page.setInputFiles('#projectFileInput', { name: 'otro.fountain', mimeType: 'text/plain', buffer: Buffer.from(body.toString('utf8').replace('Uno de antes', 'Traído')) });

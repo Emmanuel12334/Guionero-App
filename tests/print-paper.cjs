@@ -141,16 +141,17 @@ async function run(browserType, options, label, ios) {
     checkPdf(pdfText(await page.evaluate(() => Array.from(window.GuioneroPrint.buildPdf('Prueba ñ')))), pages, label);
     await page.evaluate(() => { document.getElementById('scriptShadeExport').checked = false; });
 
-    // Exportar → PDF.
+    // Exportar → PDF. En computadora está en el menú Archivo.
+    const exportPdf = async () => { if (await page.locator('#guioneroMenubar').count()) { await page.click('[data-menu="Archivo"]'); await page.locator('.gd-menu button', { hasText: 'Exportar PDF' }).click(); } else { await page.locator('#exportBtn').click(); await page.locator('#pdfBtn').click(); } };
     await page.evaluate(() => { document.getElementById('mainTitle').value = 'Mi guion: ¿parte 1/2?'; });
-    await page.locator('#exportBtn').click(); await page.locator('#pdfBtn').click();
+    await exportPdf();
     if (ios) {
       await page.waitForFunction(() => window.__shared.length === 1);
       const file = await page.evaluate(() => window.__shared[0]);
       assert.equal(file.type, 'application/pdf'); assert.equal(file.name, 'Mi guion ¿parte 1 2 .pdf'.replace(' .pdf', '.pdf'));
       checkPdf(pdfText(file.bytes), pages, label + ' compartir');
       await page.evaluate(() => { window.__cancelShare = true; });
-      await page.locator('#exportBtn').click(); await page.locator('#pdfBtn').click();
+      await exportPdf();
       await page.waitForFunction(() => window.__shared.length === 2);
       await page.waitForTimeout(400);
       assert.equal(await page.evaluate(() => window.__prints), 0, label + ': cerrar el menú no abre otra ventana');

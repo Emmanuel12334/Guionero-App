@@ -35,7 +35,7 @@ async function run(browserType, options, label, phone) {
   const pressFor = async (locator, expected) => { await press(locator); await expected.waitFor({ state:'visible', timeout:1500 }).catch(() => press(locator)); await expected.waitFor({ state:'visible' }); };
   const openList = async () => {
     if (phone && !(await page.evaluate(() => document.getElementById('sidebar').classList.contains('open')))) { await page.locator('#mobileMenuBtn').tap(); await page.waitForTimeout(500); }
-    await press(page.locator('[data-gp-tab="proyecto"]'));
+    if (await page.evaluate(t => window.GuioneroPanel.current() !== t || !document.getElementById('gpMain').offsetParent, 'proyecto')) await press(page.locator('[data-gp-tab="proyecto"]')); // En computadora, tocar la sección abierta la pliega.
     if (await page.locator('.guionero-project-menu').isHidden()) await press(page.locator('.guionero-project-trigger'));
     await page.locator('.guionero-project-list').waitFor({ state:'visible' });
   };
