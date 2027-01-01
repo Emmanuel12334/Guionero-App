@@ -150,7 +150,7 @@
 
   const scriptEl = () => $('script');
   const switching = () => !!window.__guioneroProjectSwitchInProgress;
-  function lineEls() { const s = scriptEl(); return s ? Array.from(s.children).filter(el => el.classList?.contains('script-line')) : []; }
+  function lineEls() { return window.GuioneroRapido.lineas(); }
   function lineText(el) {
     let out = '';
     const walk = node => { if (node.nodeType === 3) out += node.nodeValue || ''; else if (node.nodeType === 1) { if (node.tagName === 'BR') out += '\n'; else node.childNodes.forEach(walk); } };
@@ -367,6 +367,7 @@
     const want = new Map();
     if (activeLine && !activeLine.isConnected) activeLine = null;
     for (const el of lineEls()) {
+      if (el !== activeLine && el !== panelLine && !el.hasAttribute(ATTR)) continue;
       const open = openCount(el), total = commentsFor(el).length;
       const isActive = el === activeLine && editable;
       const isPanel = el === panelLine;

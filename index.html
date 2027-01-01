@@ -719,6 +719,67 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
 </div>
 <div class="picker" id="picker" role="dialog" aria-label="Elegir formato de línea" aria-modal="false"></div>
 <div class="toast" id="toast" role="status"></div>
+<script id="guionero-rapido">
+/* Rapidez (2027-01-01). Dos ayudas que usan las demás partes de la app:
+   · copiar / igual: copiar o comparar un proyecto sin volver a escribir sus imágenes. Un texto no se puede modificar, así que la copia
+     comparte las mismas imágenes y lo demás es nuevo. El resultado es el mismo que JSON.parse(JSON.stringify(x)).
+   · lineas: lo ya leído de cada línea del guion (texto, formato…) se guarda hasta que esa línea cambia. Un observador dice cuál cambió,
+     y se consulta justo antes de responder: nunca se da un texto viejo. */
+(()=>{'use strict';
+const skip=v=>v===undefined||typeof v==='function'||typeof v==='symbol';
+function copiar(v){
+ if(v===null||typeof v!=='object')return typeof v==='number'&&!Number.isFinite(v)?null:v;
+ if(typeof v.toJSON==='function')return copiar(v.toJSON());
+ if(Array.isArray(v)){const out=new Array(v.length);for(let i=0;i<v.length;i++)out[i]=skip(v[i])?null:copiar(v[i]);return out;}
+ const out={};for(const k of Object.keys(v)){const x=v[k];if(!skip(x))out[k]=copiar(x);}return out;
+}
+function igual(a,b){
+ if(a===b)return true;
+ if(a===null||b===null||typeof a!=='object'||typeof b!=='object'){const n=x=>typeof x==='number'&&!Number.isFinite(x)?null:x;return n(a)===n(b);}
+ if(Array.isArray(a)!==Array.isArray(b))return false;
+ if(Array.isArray(a)){if(a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(!igual(skip(a[i])?null:a[i],skip(b[i])?null:b[i]))return false;return true;}
+ const keys=o=>Object.keys(o).filter(k=>!skip(o[k])),ka=keys(a);if(ka.length!==keys(b).length)return false;
+ for(const k of ka)if(skip(b[k])||!igual(a[k],b[k]))return false;return true;
+}
+// Cuántas letras ocupan los textos de un proyecto, imágenes incluidas.
+function peso(v){if(typeof v==='string')return v.length;if(v===null||typeof v!=='object')return 0;let n=0;for(const k of Object.keys(v))n+=peso(v[k]);return n;}
+const script=document.getElementById('script'),paper=document.getElementById('paper');let list=null,others=[],memo=new WeakMap(),version=0;
+/* Medidas: dónde cae cada línea, contado desde arriba del papel. Medir el guion entero es lo más lento, y se hacía cinco o seis veces por
+   pausa. Ahora se mide una vez; después solo se comprueban las líneas tocadas, la última y el tamaño del papel: si nada se movió, vale. */
+let measured=null,moved=true;const touched=new Set(),still=/^(?:data-(?:active|page-id|comment-line|page-|visual-|signature|spot)|aria-|spellcheck)/;
+const own=new Set(['class','data-type','data-page-id','data-comment-line']);
+function take(records){
+ for(const r of records){
+  if(r.target===script){moved=true;if(r.type==='childList'){list=null;version++;for(const n of r.addedNodes)memo.delete(n);for(const n of r.removedNodes)memo.delete(n);}continue;}
+  let el=r.target;if(r.type==='attributes'&&el.parentNode===script){if(r.attributeName==='style')moved=true;else if(!still.test(r.attributeName))touched.add(el);if(!own.has(r.attributeName))continue;if(r.attributeName==='class')list=null;}
+  while(el&&el.parentNode!==script)el=el.parentNode;if(el){memo.delete(el);version++;if(r.type!=='attributes'||el!==r.target)touched.add(el);}
+ }
+}
+const seen=new MutationObserver(take);if(script)seen.observe(script,{subtree:true,childList:true,characterData:true,attributes:true});
+const flush=()=>{const r=seen.takeRecords();if(r.length)take(r);};
+function all(){flush();if(!list){list=[];others=[];for(const el of script.children)(el.classList.contains('script-line')?list:others).push(el);}return list;}
+function medidas(){
+ all();const p=paper.getBoundingClientRect(),s=script.getBoundingClientRect(),near=(a,b)=>Math.abs(a-b)<.02;
+ const ok=(k)=>{const r=measured.blocks[k].getBoundingClientRect();return near(r.top-p.top,measured.tops[k])&&near(r.height,measured.heights[k]);};
+ const m=measured;
+ if(m&&!moved&&touched.size<30&&near(p.width,m.width)&&near(s.width,m.inner)&&near(s.height,m.total)&&(!m.blocks.length||ok(m.blocks.length-1))&&[...touched].every(el=>{const k=m.at.get(el);return k===undefined||ok(k);})){touched.clear();return m;}
+ const blocks=[],tops=[],heights=[],at=new Map();
+ for(const el of script.children)if(el.classList.contains('script-line')||el.classList.contains('script-visual-reference')){const r=el.getBoundingClientRect();at.set(el,blocks.length);blocks.push(el);tops.push(r.top-p.top);heights.push(r.height);}
+ moved=false;touched.clear();return measured={blocks,tops,heights,at,width:p.width,inner:s.width,total:s.height};
+}
+function read(el,key,make){let m=memo.get(el);if(!m)memo.set(el,m={});return key in m?m[key]:m[key]=make(el);}
+// Solo se guarda lo de las líneas que están en el guion; de cualquier otra se lee siempre.
+const leido=(el,key)=>{flush();return memo.get(el)?.[key];};
+function dato(el,key,make){if(!el||el.parentNode!==script)return make(el);flush();return read(el,key,make);}
+window.GuioneroRapido=Object.freeze({copiar,igual,peso,lineas:()=>all().slice(),dato,leido,datos:(key,make)=>all().map(el=>read(el,key,make)),version:()=>{flush();return version;},medidas,
+ // Lo que hay en el guion y no es una línea: grupos de imágenes y restos que deja el navegador.
+ otros:()=>{all();return others.slice();},
+ // Solo una línea queda señalada como la activa.
+ activa:line=>{for(const el of script.querySelectorAll(':scope > [data-active]'))if(el!==line)delete el.dataset.active;if(line&&line.dataset.active!=='true')line.dataset.active='true';},
+ // La línea (o imagen) del guion que contiene este punto.
+ bloque:node=>{let el=node;while(el&&el.parentNode!==script)el=el.parentNode;return el||null;}});
+})();
+</script>
 <script>
 (() => {
   'use strict';
@@ -747,7 +808,8 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
   function escapeHtml(value) { return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
   // Sin preguntar a la página cómo se ve (obligaba a calcularla entera): las mayúsculas las ponen los mismos tipos que en el papel.
   function cleanText(line) { if(line?.classList?.contains('script-line')){const text=lineText(line).trim();return /^(SCENE|CHARACTER|TRANSITION|INTRO)$/.test(line.dataset.type)?text.toLocaleUpperCase('es'):text;} return (line?.innerText ?? line?.textContent ?? '').replace(/\u00a0/g,' ').replace(/\r/g,'').trim(); }
-  function blockElements() { return Array.from(script.children).filter(el=>el.classList?.contains('script-line')); }
+  const Rapido=window.GuioneroRapido;
+  function blockElements() { return Rapido.lineas(); }
   // Al borrar todo el texto de una línea, el navegador deja un <br> para sostener el cursor.
   // Esa línea está vacía: su texto es '' y no '\n'.
   function isLoneBreakLine(el) {
@@ -762,7 +824,8 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
   }
   // Vacía también si solo quedan espacios o caracteres invisibles que algunos teclados dejan al borrar.
   function lineIsBlank(el) { return !!el && !lineText(el).replace(/[\s\u200b\u200c\u200d\u2060\ufeff]/g,''); }
-  function lineText(el) {
+  function lineText(el) { return Rapido.dato(el,'texto',readLineText); }
+  function readLineText(el) {
     if(isLoneBreakLine(el)) return '';
     let out='';
     const walk=node=>{ if(node.nodeType===Node.TEXT_NODE) out+=node.nodeValue||''; else if(node.nodeType===Node.ELEMENT_NODE) { if(node.tagName==='BR') out+='\n'; else node.childNodes.forEach(walk); } };
@@ -793,7 +856,8 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     walk(template.content);return template.innerHTML;
   }
   function rgbaFromHex(hex,alpha=.34){const h=String(hex||'#ffe58a').replace('#','');const n=parseInt(h.length===3?h.split('').map(x=>x+x).join(''):h,16);if(!Number.isFinite(n))return `rgba(255,229,138,${alpha})`;return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${alpha})`;}
-  function lineHtml(el){return isLoneBreakLine(el)?'':sanitizeInlineHtml(el?.innerHTML||'');}
+  function lineHtml(el){return Rapido.dato(el,'html',readLineHtml);}
+  function readLineHtml(el){return isLoneBreakLine(el)?'':sanitizeInlineHtml(el?.innerHTML||'');}
   // Pega texto plano sin reescribir la línea: el formato existente (negrita, sombreado)
   // se conserva y el texto pegado toma el formato del punto donde se pega, como al escribir.
   function pastePlainTextPreservingFormat(root,range,text,createLineAfter){
@@ -1008,8 +1072,7 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
   function focusLine(el, atEnd=false) {
     if (!el || !script.contains(el)) return;
     activeLine=el;
-    blockElements().forEach(line=>{ if(line!==el) delete line.dataset.active; });
-    el.dataset.active='true';
+    Rapido.activa(el);
     script.focus({preventScroll:true});
     const range=document.createRange(); range.selectNodeContents(el); range.collapse(!atEnd);
     const sel=window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
@@ -1040,7 +1103,7 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
   function markActiveLineWithoutMovingCaret(line){
     if(!line||!script.contains(line))return;
     activeLine=line;
-    blockElements().forEach(item=>{if(item===line)item.dataset.active='true';else delete item.dataset.active;});
+    Rapido.activa(line);
   }
   function placeCaretAtLineStart(line){
     if(!line||!script.contains(line))return;
@@ -1255,11 +1318,11 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     if(pendingEnter && (event?.inputType==='insertParagraph' || event?.inputType==='insertLineBreak' || !event?.inputType)) commitPendingEnter();
     // Algunos navegadores crean DIV en lugar de P al pegar o dividir párrafos.
     // Se normaliza solo la estructura y los metadatos; no se reconstruye el texto.
-    Array.from(script.children).forEach(child=>{
+    Rapido.otros().forEach(child=>{
       if(child.nodeType===1 && !child.classList.contains('script-line') && /^(P|DIV|SECTION|H[1-6])$/.test(child.tagName)) setLineMeta(child,'ACTION');
     });
     activeLine=selectionLine();
-    blockElements().forEach(line=>{ if(line===activeLine) line.dataset.active='true'; else if(line.dataset.active) delete line.dataset.active; });
+    Rapido.activa(activeLine);
     // La primera frase deja de verse como encabezado en cuanto se nota que es una frase.
     if(event?.inputType==='insertText'&&!event.isComposing)proseToAction(activeLine);
     closePicker(); closeHistorySuggestions(); afterTyping(event);
@@ -1303,7 +1366,7 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
   script.addEventListener('keyup',event=>{if(event.key==='Enter')shiftEnterPending=false;});
   script.addEventListener('input',onEditorInput);
   script.addEventListener('paste',onEditorPaste);
-  const markActiveFromSelection=()=>{ activeLine=selectionLine(); if(activeLine) { blockElements().forEach(line=>{if(line===activeLine)line.dataset.active='true';else delete line.dataset.active;}); } };
+  const markActiveFromSelection=()=>{ activeLine=selectionLine(); if(activeLine) Rapido.activa(activeLine); };
   script.addEventListener('click',event=>{ placeCaretInTappedLine(event); tapScrollMemo=null; markActiveFromSelection(); });
   document.addEventListener('pointerdown',event=>{ if(!script.contains(event.target)) tapScrollMemo=null; },true);
   // Si la hoja se movió entre el principio y el final del toque, el click cae fuera del guion
@@ -1512,6 +1575,7 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
     const chars=new Set(blockElements().filter(el=>el.dataset.type==='CHARACTER' && cleanText(el)).map(el=>charKey(cleanText(el))));
     $('characterCount').textContent=chars.size;
   }
+  let navShown=null;
   function refreshNavigation() {
     const query=$('navSearch').value.trim().toLocaleLowerCase('es');
     const lines=blockElements();
@@ -1521,13 +1585,18 @@ body[data-theme="dark"] .primary-button{background:var(--guionero-primary-button
       if(line.dataset.type==='SCENE' && text) scenes.push({line,index,text});
       if(line.dataset.type==='CHARACTER' && text) { const key=charKey(text); if(!charSeen.has(key)){charSeen.add(key);characters.push(key);} }
     });
+    const cards=scenes.map((s,i)=>({...s,number:String(i+1),excerpt:sceneExcerpt(lines,s.index),time:sceneTime(lines,s.index)}));
+    // Si las tarjetas salen iguales no se tocan: antes se hacían todas de nuevo en cada pausa.
+    const shown=navShown,now=[query,characters,cards.map(c=>[c.text,c.excerpt,c.time]),cards.map(c=>c.line)];
+    if(shown&&document.contains(shown.mark)&&shown.now[0]===query&&Rapido.igual(shown.now[1],characters)&&Rapido.igual(shown.now[2],now[2])&&now[3].every((l,i)=>l===shown.now[3][i])) { if(openCharacters.size) refreshCharacterPages(); return; }
     $('sceneNav').innerHTML=''; $('characterNav').innerHTML='';
-    const filteredScenes=scenes.filter(s=>!query || s.text.toLocaleLowerCase('es').includes(query));
+    const filteredScenes=cards.filter(s=>!query || s.text.toLocaleLowerCase('es').includes(query));
     const filteredChars=characters.filter(c=>!query || c.toLocaleLowerCase('es').includes(query));
     if(!filteredScenes.length) $('sceneNav').innerHTML=`<div class="nav-empty">${query?'No hay escenas que coincidan.':'Tus escenas aparecerán aquí cuando escribas sus encabezados.'}</div>`;
-    filteredScenes.forEach(s=>addNavItem($('sceneNav'),s.line,String(scenes.indexOf(s)+1),s.text,sceneExcerpt(lines,s.index),sceneTime(lines,s.index)));
+    filteredScenes.forEach(s=>addNavItem($('sceneNav'),s.line,s.number,s.text,s.excerpt,s.time));
     if(!filteredChars.length) $('characterNav').innerHTML=`<div class="nav-empty">${query?'No hay personajes que coincidan.':'Los nombres aparecerán aquí cuando añadas personajes.'}</div>`;
     filteredChars.forEach(addCharacterItem);
+    navShown={now,mark:$('sceneNav').firstElementChild};
     if(openCharacters.size) refreshCharacterPages();
   }
   /* Personajes: cada nombre se abre y se cierra, y dentro salen las hojas donde está, una vez cada una.
@@ -1829,10 +1898,17 @@ if(Array.isArray(model.links)){
 }
 function makeId(prefix='id'){return prefix+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8)}
 function paintMediaDatabase(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('IndexedDB no está disponible'));return;}const req=indexedDB.open('GuioneroPaintVault',1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains('projects'))db.createObjectStore('projects',{keyPath:'id'});};req.onerror=()=>reject(req.error||new Error('No se pudo abrir IndexedDB'));req.onsuccess=()=>resolve(req.result);});}
-function saveFullStateToIndexedDB(snapshot){const write=snapshot=>paintMediaDatabase().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction('projects','readwrite');tx.objectStore('projects').put({id:'active',savedAt:Date.now(),state:snapshot});tx.oncomplete=()=>{db.close();resolve(true);};tx.onerror=tx.onabort=()=>{const err=tx.error||new Error('No se pudo guardar en IndexedDB');db.close();reject(err);};}));/* Si ya hay una copia esperando turno, se cambia por esta, que es más nueva: guardar cada pausa con todas las imágenes hacía cola. */
+function saveFullStateToIndexedDB(snapshot){const write=snapshot=>paintMediaDatabase().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction('projects','readwrite');tx.objectStore('projects').put({id:'active',savedAt:Date.now(),state:snapshot});const media=mediaOf(snapshot);mediaKept=null;tx.oncomplete=()=>{mediaKept=media;db.close();resolve(true);};tx.onerror=tx.onabort=()=>{const err=tx.error||new Error('No se pudo guardar en IndexedDB');db.close();reject(err);};}));/* Si ya hay una copia esperando turno, se cambia por esta, que es más nueva: guardar cada pausa con todas las imágenes hacía cola. */
  if(idbQueued){idbQueued.snapshot=snapshot;return idbQueued.done;}
  const job={snapshot};job.done=idbWriteChain.catch(()=>{}).then(()=>{if(idbQueued===job)idbQueued=null;return write(job.snapshot);});idbQueued=job;idbWriteChain=job.done;return job.done;}
 let idbQueued=null;
+/* Qué imágenes y dibujos tiene la última copia completa de IndexedDB (null: no se sabe). Mientras sean los mismos del proyecto no hace falta
+   volver a escribirlos: cada letra guardaba otra vez todas las imágenes, y eso era casi todo lo que tardaba. */
+let mediaKept=null,localOnlyText=false;
+function mediaOf(state){const out=[];const walk=(o,at)=>{for(const k of Object.keys(o)){const v=o[k];if(typeof v==='string'){if(k==='id'||v.length>400)out.push(at+k,v);}else if(v&&typeof v==='object'){if(Array.isArray(v))out.push(at+k,v.length);walk(v,at+k+'|');}}};walk({images:state.images||[],boards:state.boards||[]},'');return out;}
+function mediaSize(media){let n=0;for(const v of media)if(typeof v==='string')n+=v.length;return n;}
+const MEDIA_SPLIT=300000;
+function mediaSafe(media){return !!mediaKept&&mediaKept.length===media.length&&media.every((v,i)=>v===mediaKept[i]);}
 function loadFullStateFromIndexedDB(){return paintMediaDatabase().then(db=>new Promise((resolve,reject)=>{const req=db.transaction('projects','readonly').objectStore('projects').get('active');req.onsuccess=()=>{const v=req.result;db.close();resolve(v?.state||null);};req.onerror=()=>{const err=req.error||new Error('No se pudo leer IndexedDB');db.close();reject(err);};}));}
 /* Con imágenes, el guion no cabe en el almacén rápido (unos 5 MB) y va a IndexedDB, que tarda: si se actualizaba en ese momento se perdía lo
    último escrito. Por eso el texto, las páginas, las conexiones y los sitios se guardan al instante sin las imágenes, con su hora, y al abrir
@@ -1855,35 +1931,45 @@ function joinMedia(shell,copies){
 // La copia de este guion en la biblioteca: por si la última copia completa no llegó a tener una imagen.
 function libraryCopy(){return new Promise(resolve=>{try{const id=window.__guioneroSafeStorage.getItem('guionero_active_project_id');if(!id||!('indexedDB' in window)){resolve(null);return;}const req=indexedDB.open('GuioneroProjectLibrary');req.onupgradeneeded=()=>{req.transaction.abort();};req.onerror=()=>resolve(null);req.onsuccess=()=>{const db=req.result;try{const get=db.transaction('projects','readonly').objectStore('projects').get(id);get.onsuccess=()=>{db.close();resolve(get.result?.studio||null);};get.onerror=()=>{db.close();resolve(null);};}catch(_){db.close();resolve(null);}};}catch(_){resolve(null);}});}
 async function recoverFullState(){
- const raw=await loadFullStateFromIndexedDB().catch(err=>{if(!bootShell?.__savedAt)throw err;return null;}),shell=bootShell;bootShell=null;
+ const raw=await loadFullStateFromIndexedDB().catch(err=>{if(!bootShell?.__savedAt)throw err;return null;}),shell=bootShell;bootShell=null;if(raw)mediaKept=mediaOf(raw);
  if(!shell?.__savedAt||(Number(raw?.__savedAt)||0)>shell.__savedAt){if(raw)delete raw.__savedAt;return raw;}
  let joined=joinMedia(shell,[raw]);if(joined.missing)joined=joinMedia(shell,[raw,await libraryCopy()]);
  return joined.state;
 }
-function scheduleIndexedDBMirror(saved){clearTimeout(idbSaveTimer);idbSaveTimer=setTimeout(()=>{saveFullStateToIndexedDB(JSON.parse(saved)).catch(()=>{/* window.__guioneroSafeStorage remains the primary save while it has room */});},700);}
+function scheduleIndexedDBMirror(){clearTimeout(idbSaveTimer);idbSaveTimer=setTimeout(()=>{idbSaveTimer=null;saveFullStateToIndexedDB(Rapido.copiar(model)).catch(()=>{/* window.__guioneroSafeStorage remains the primary save while it has room */});},700);}
 /* Copiar el guion para subirlo también pasa por persist(), pero no es un cambio: si avisara, la cuenta volvería a copiar y a subir sin parar. */
 let exportingState=false;
 /* Mover, acercar o arrastrar en Node solo cambia la vista: se guarda una vez, al terminar, y no en cada paso (copiaba el proyecto entero
    con todas sus imágenes y por eso el zoom iba a tirones). Al salir de la página se guarda lo que falte. */
 let persistTimer=0;
 function persistSoon(){clearTimeout(persistTimer);persistTimer=setTimeout(()=>{persistTimer=0;persist();},450);}
-function flushPersist(){if(scriptSyncTimer){clearTimeout(scriptSyncTimer);scriptSyncTimer=0;try{syncScriptToPages();}catch(_){}}if(persistTimer)persist();}
+function flushPersist(){if(scriptSyncTimer){clearTimeout(scriptSyncTimer);scriptSyncTimer=0;try{syncScriptToPages();}catch(_){}}if(persistTimer)persist();packLocal();}
+// Al salir, si el proyecto cabe entero en el almacén rápido, se deja ahí: la próxima vez abre de una.
+function packLocal(){if(!localOnlyText||window.__guioneroStudioHydrating)return;const size=mediaSize(mediaOf(model));if(size>=tooBig)return;try{window.__guioneroSafeStorage.setItem(STORE,JSON.stringify(model));localOnlyText=false;}catch(_){tooBig=Math.min(tooBig,size);}}
 window.addEventListener('pagehide',flushPersist);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushPersist();});
+// Desde qué tamaño de imágenes ya se sabe que el proyecto no cabe entero en el almacén rápido de este navegador.
+let tooBig=6e6;
 function persist(notifyCloud=true){
  if(persistTimer&&!exportingState){clearTimeout(persistTimer);persistTimer=0;notifyCloud=true;}
- const isChange=!exportingState;clearTimeout(idbSaveTimer);const serial=++persistSerial;model.version=7;model.camera={zoom,pan:{...pan}};const saved=JSON.stringify(model);
- try{window.__guioneroSafeStorage.setItem(STORE,saved);scheduleIndexedDBMirror(saved);if(!window.GuioneroStudioBooting)window.GuioneroSetSaveIndicator?.('dirty','No guardado');if(isChange)window.dispatchEvent(new CustomEvent('guionero-studio-mutated'));if(notifyCloud)window.dispatchEvent(new CustomEvent('guionero-studio-change'));}
- catch(e){if(!window.GuioneroStudioBooting)window.GuioneroSetSaveIndicator?.('dirty','No guardado');const at=Date.now(),shell=JSON.stringify(reducedLocalState(model,at));let kept=false;try{window.__guioneroSafeStorage.setItem(STORE,shell);kept=true;}catch(_){/* Se intenta otra vez al terminar la copia completa. */}
-  const snapshot=JSON.parse(saved);snapshot.__savedAt=at;saveFullStateToIndexedDB(snapshot).then(()=>{if(serial!==persistSerial)return;try{if(!kept)window.__guioneroSafeStorage.setItem(STORE,shell);}catch(_){/* IndexedDB contains the confirmed full copy; startup will recover it if window.__guioneroSafeStorage is unavailable. */}if(isChange)window.dispatchEvent(new CustomEvent('guionero-studio-mutated'));if(notifyCloud)window.dispatchEvent(new CustomEvent('guionero-studio-change'));}).catch(err=>{if(serial!==persistSerial)return;window.GuioneroSetSaveIndicator?.('error','No guardado');toast('No se pudo guardar Paint ni el proyecto. Exporta el proyecto ahora. '+(err?.message||''));});}
+ const isChange=!exportingState;clearTimeout(idbSaveTimer);const serial=++persistSerial;model.version=7;model.camera={zoom,pan:{...pan}};const media=mediaOf(model);
+ const told=()=>{if(isChange)window.dispatchEvent(new CustomEvent('guionero-studio-mutated'));if(notifyCloud)window.dispatchEvent(new CustomEvent('guionero-studio-change'));};
+ // Las imágenes ya están a salvo y no cambiaron: se guarda al instante todo lo demás.
+ if(mediaSize(media)>MEDIA_SPLIT&&mediaSafe(media)&&!idbQueued)try{window.__guioneroSafeStorage.setItem(STORE,JSON.stringify(reducedLocalState(model,Date.now())));localOnlyText=true;if(!window.GuioneroStudioBooting)window.GuioneroSetSaveIndicator?.('dirty','No guardado');told();return;}catch(_){/* Como siempre, abajo. */}
+ try{if(mediaSize(media)>=tooBig)throw new Error('No cabe');const saved=JSON.stringify(model);window.__guioneroSafeStorage.setItem(STORE,saved);localOnlyText=false;scheduleIndexedDBMirror();if(!window.GuioneroStudioBooting)window.GuioneroSetSaveIndicator?.('dirty','No guardado');told();}
+ catch(e){if(mediaSize(media)>MEDIA_SPLIT)tooBig=Math.min(tooBig,mediaSize(media));if(!window.GuioneroStudioBooting)window.GuioneroSetSaveIndicator?.('dirty','No guardado');const at=Date.now(),shell=JSON.stringify(reducedLocalState(model,at));let kept=false;try{window.__guioneroSafeStorage.setItem(STORE,shell);kept=localOnlyText=true;}catch(_){/* Se intenta otra vez al terminar la copia completa. */}
+  const snapshot=Rapido.copiar(model);snapshot.__savedAt=at;saveFullStateToIndexedDB(snapshot).then(()=>{if(serial!==persistSerial)return;try{if(!kept)window.__guioneroSafeStorage.setItem(STORE,shell);}catch(_){/* IndexedDB contains the confirmed full copy; startup will recover it if window.__guioneroSafeStorage is unavailable. */}told();}).catch(err=>{if(serial!==persistSerial)return;window.GuioneroSetSaveIndicator?.('error','No guardado');toast('No se pudo guardar Paint ni el proyecto. Exporta el proyecto ahora. '+(err?.message||''));});}
 }
 function toast(msg){const t=$('toast');if(!t)return;t.textContent=msg;t.classList.add('show');clearTimeout(toast._timer);toast._timer=setTimeout(()=>t.classList.remove('show'),2500)}
 function safeText(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function sanitizeScriptHtml(html){if(!/[<>&\u00a0\r\0]/.test(html||''))return String(html||'');const template=document.createElement('template');template.innerHTML=String(html||'');const allowed=new Set(['B','STRONG','I','EM','U','S','DEL','BR','SPAN']);const walk=parent=>Array.from(parent.childNodes).forEach(node=>{if(node.nodeType===Node.TEXT_NODE)return;if(node.nodeType!==Node.ELEMENT_NODE){node.remove();return;}walk(node);if(!allowed.has(node.tagName)){node.replaceWith(...Array.from(node.childNodes));return;}if(node.tagName==='SPAN'){const isShade=node.classList.contains('script-shade')||node.hasAttribute('data-script-shade');if(isShade){const c=/^#[0-9a-f]{6}$/i.test(node.dataset.scriptShade||'')?node.dataset.scriptShade.toLowerCase():'#ffe58a';const exp=node.dataset.export==='true'?'true':'false';Array.from(node.attributes).forEach(a=>node.removeAttribute(a.name));node.className='script-shade';node.dataset.scriptShade=c;node.dataset.export=exp;node.style.backgroundColor=hexRgba(c,.34);node.style.color='inherit';}else{Array.from(node.attributes).forEach(a=>node.removeAttribute(a.name));}}else Array.from(node.attributes).forEach(a=>node.removeAttribute(a.name));});walk(template.content);return template.innerHTML;}
 function hexRgba(hex,alpha=.34){const h=String(hex||'#ffe58a').replace('#','');const n=parseInt(h.length===3?h.split('').map(x=>x+x).join(''):h,16);return Number.isFinite(n)?`rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${alpha})`:`rgba(255,229,138,${alpha})`;}
 function isLoneBreakLine(el){if(!el)return false;let breaks=0;for(const n of el.childNodes){if(n.nodeType===Node.TEXT_NODE){if(n.nodeValue)return false;}else if(n.nodeType===Node.ELEMENT_NODE&&n.tagName==='BR')breaks++;else return false;}return breaks===1;}
-function lineHtml(el){return isLoneBreakLine(el)?'':sanitizeScriptHtml(el?.innerHTML||'');}
-function readDOMBlocks(){return [...$('script').children].filter(e=>e.classList?.contains('script-line')).map(e=>({type:e.dataset.type||'ACTION',text:lineText(e),html:lineHtml(e)}));}
-function lineText(el){if(isLoneBreakLine(el))return '';let out='';const walk=n=>{if(n.nodeType===Node.TEXT_NODE)out+=n.nodeValue||'';else if(n.nodeType===Node.ELEMENT_NODE){if(n.tagName==='BR')out+='\n';else n.childNodes.forEach(walk)}};el.childNodes.forEach(walk);return out.replace(/\u00a0/g,' ').replace(/\r/g,'')}
+const Rapido=window.GuioneroRapido;
+function lineHtml(el){return Rapido.dato(el,'htmlStudio',readLineHtml);}
+function readLineHtml(el){return isLoneBreakLine(el)?'':sanitizeScriptHtml(el?.innerHTML||'');}
+function readDOMBlocks(){return Rapido.lineas().map(e=>({type:e.dataset.type||'ACTION',text:lineText(e),html:lineHtml(e)}));}
+function lineText(el){return Rapido.dato(el,'texto',readLineText);}
+function readLineText(el){if(isLoneBreakLine(el))return '';let out='';const walk=n=>{if(n.nodeType===Node.TEXT_NODE)out+=n.nodeValue||'';else if(n.nodeType===Node.ELEMENT_NODE){if(n.tagName==='BR')out+='\n';else n.childNodes.forEach(walk)}};el.childNodes.forEach(walk);return out.replace(/\u00a0/g,' ').replace(/\r/g,'')}
 function normalizeBlocks(arr){return(Array.isArray(arr)?arr:[]).filter(b=>b&&typeof b==='object').map(b=>({type:Object.prototype.hasOwnProperty.call(TYPES,b.type)?b.type:'ACTION',text:String(b.text??''),html:typeof b.html==='string'?sanitizeScriptHtml(b.html):undefined}))}
 function splitIntoPages(blocks){const result=[];let chunk=[],chars=0,lines=0;for(const b of blocks){const visualLines=Math.max(1,Math.ceil((b.text||'').length/70));if(chunk.length&&(lines+visualLines>33||chars>1700)){result.push(chunk);chunk=[];chars=0;lines=0;}chunk.push({type:b.type||'ACTION',text:String(b.text??''),html:typeof b.html==='string'?sanitizeScriptHtml(b.html):undefined});chars+=b.text.length;lines+=visualLines+(b.type==='SCENE'?1:0);}if(chunk.length||!result.length)result.push(chunk);return result;}
 function splitPagesRespectingVisual(p){
@@ -1933,18 +2019,29 @@ function initializePages(){
  if(mainBranch.length){for(const p of mainBranch){if(!p.scriptSequenceId)p.scriptSequenceId=model.scriptSequenceId;if(p.scriptManaged===undefined)p.scriptManaged=true;}}
  else if(!model.pages.some(p=>p.scriptSequenceId)){const first=model.pages[0];if(first){first.scriptSequenceId=model.scriptSequenceId;first.scriptManaged=true;}}
 }
-function page(id){return model.pages.find(p=>p.id===id)}
-function image(id){return model.images.find(p=>p.id===id)}
+// Dónde estaba cada página o imagen la última vez: se comprueba, y solo si ya no está ahí se busca en toda la lista.
+const pageSpots=new Map(),imageSpots=new Map();
+function byId(list,spots,id){const at=spots.get(id);if(at!==undefined&&list[at]?.id===id)return list[at];const k=list.findIndex(x=>x.id===id);if(k<0){spots.delete(id);return undefined;}spots.set(id,k);return list[k];}
+function page(id){return byId(model.pages,pageSpots,id)}
+function image(id){return byId(model.images,imageSpots,id)}
+function edgesBy(key,type='write'){const map=new Map();for(const c of model.connections)if(c.type===type){const l=map.get(c[key]);if(l)l.push(c);else map.set(c[key],[c]);}return map;}
 function position(id,def={x:60,y:60}){if(!model.positions[id])model.positions[id]={...def};return model.positions[id]}
 // Visible numbering follows the graph's writing sequence, not the array's creation order.
 function logicalPageSequences(){
  const sequences=[],seen=new Set(),flow=typeof getViewerFlow==='function'?getViewerFlow():null;
  for(const seq of (flow?.sequences||[])){if(!seq.valid||!seq.pages?.length)continue;const ids=seq.pages.map(p=>p.id).filter(id=>page(id)&&!seen.has(id));if(ids.length){sequences.push(ids);ids.forEach(id=>seen.add(id));}}
- const remaining=new Set(model.pages.map(p=>p.id).filter(id=>!seen.has(id))),pageIndex=id=>model.pages.findIndex(p=>p.id===id);
- while(remaining.size){const roots=[...remaining].filter(id=>!incoming(id,'write').some(e=>page(e.fromNode)&&remaining.has(e.fromNode)));let current=(roots.length?roots:[...remaining].sort((a,b)=>pageIndex(a)-pageIndex(b)))[0],path=[],localSeen=new Set();while(current&&remaining.has(current)&&!localSeen.has(current)){localSeen.add(current);remaining.delete(current);path.push(current);const next=outgoing(current,'write').map(e=>e.toNode).filter(id=>page(id)&&remaining.has(id)).sort((a,b)=>pageIndex(a)-pageIndex(b))[0];current=next||null;}if(path.length){sequences.push(path);path.forEach(id=>seen.add(id));}}
+ const remaining=new Set(model.pages.map(p=>p.id).filter(id=>!seen.has(id)));
+ if(remaining.size){
+  const order=new Map(model.pages.map((p,i)=>[p.id,i])),into=edgesBy('toNode'),from=edgesBy('fromNode');
+  while(remaining.size){let current=null,first=null;for(const id of remaining){first??=id;if(!(into.get(id)||[]).some(e=>remaining.has(e.fromNode))){current=id;break;}}current??=first;const path=[];
+   while(current&&remaining.has(current)){remaining.delete(current);path.push(current);current=(from.get(current)||[]).map(e=>e.toNode).filter(id=>remaining.has(id)).sort((a,b)=>order.get(a)-order.get(b))[0]||null;}
+   sequences.push(path);path.forEach(id=>seen.add(id));}
+ }
  for(const p of model.pages)if(!seen.has(p.id)){sequences.push([p.id]);seen.add(p.id);}return sequences;
 }
-function pageNumberInfo(id){const seqs=logicalPageSequences();for(let si=0;si<seqs.length;si++){const idx=seqs[si].indexOf(id);if(idx>=0)return{number:idx+1,sequenceIndex:si,sequenceCount:seqs.length};}return{number:Math.max(1,model.pages.findIndex(p=>p.id===id)+1),sequenceIndex:0,sequenceCount:seqs.length||1};}
+// Mientras se dibuja Node, el número de cada página sale de una sola cuenta.
+let numbersNow=null;
+function pageNumberInfo(id){if(numbersNow){const hit=numbersNow.get(id);if(hit)return hit;}const seqs=logicalPageSequences();if(numbersNow)seqs.forEach((seq,si)=>seq.forEach((x,i)=>{if(!numbersNow.has(x))numbersNow.set(x,{number:i+1,sequenceIndex:si,sequenceCount:seqs.length});}));for(let si=0;si<seqs.length;si++){const idx=seqs[si].indexOf(id);if(idx>=0)return{number:idx+1,sequenceIndex:si,sequenceCount:seqs.length};}return{number:Math.max(1,model.pages.findIndex(p=>p.id===id)+1),sequenceIndex:0,sequenceCount:seqs.length||1};}
 function pageNumber(id){return pageNumberInfo(id).number}
 function pageDisplayLabel(id){const info=pageNumberInfo(id);return'Página '+info.number+(info.sequenceCount>1&&info.sequenceIndex>0?' · Versión '+(info.sequenceIndex+1):'');}
 function orderedPageIds(){return logicalPageSequences().flat();}
@@ -1989,16 +2086,18 @@ function getViewerFlow(){
  const finalEdges=incoming('viewer','write').slice().sort((a,b)=>inputPortIndex(a.toPort)-inputPortIndex(b.toPort)||model.connections.indexOf(a)-model.connections.indexOf(b));
  if(!finalEdges.length)return{valid:false,pages:[],sequences:[],reason:'El Viewer no está conectado'};
  const uniquePages=(list)=>{const seen=new Set();return list.filter(p=>p&&p.enabled!==false&&!seen.has(p.id)&&(seen.add(p.id),true));};
- function resolveNode(id,activePath=new Set()){
-  if(activePath.has(id))return{valid:false,pages:[],reason:'El flujo contiene un ciclo'};
-  const path=new Set(activePath);path.add(id);let result={valid:true,pages:[],reason:''};
-  if(page(id)){
-   const p=page(id),ins=incoming(id,'write');
-   if(ins.length>1)result={valid:false,pages:[],reason:'Una página recibe más de una entrada de escritura'};
-   else if(ins.length){const e=ins[0];if(e.toPort!=='write-in'||e.fromPort!=='write-out'||!isWriteNode(e.fromNode))result={valid:false,pages:[],reason:'Conexión de escritura inválida'};else result=resolveNode(e.fromNode,path);}
-   if(result.valid)result.pages=uniquePages([...result.pages,...(p.enabled!==false?[p]:[])]);
-  }else result={valid:false,pages:[],reason:'El flujo contiene un nodo no válido'};
-  return result;
+ const into=edgesBy('toNode');
+ // Del Viewer hacia atrás, página por página.
+ function resolveNode(start){
+  const bad=reason=>({valid:false,pages:[],reason}),chain=[],path=new Set();
+  for(let id=start;;){
+   if(path.has(id))return bad('El flujo contiene un ciclo');path.add(id);
+   const p=page(id);if(!p)return bad('El flujo contiene un nodo no válido');
+   const ins=into.get(id)||[];if(ins.length>1)return bad('Una página recibe más de una entrada de escritura');
+   chain.push(p);if(!ins.length)break;
+   const e=ins[0];if(e.toPort!=='write-in'||e.fromPort!=='write-out'||!isWriteNode(e.fromNode))return bad('Conexión de escritura inválida');id=e.fromNode;
+  }
+  return{valid:true,pages:uniquePages(chain.reverse()),reason:''};
  }
  const sequences=[],problems=[],all=[],seenAll=new Set(),usedViewerSlots=new Set();
  for(const edge of finalEdges){
@@ -2112,7 +2211,7 @@ function edgeSpot(c){return typeof c.spot==='string'?c.spot:'';}
 function visualSpotsOf(p){return [...new Set(pageVisualItems(p).map(it=>edgeSpot(it.edge)))];}
 function setVisualAnchor(p,spot,index){if(!p)return;if(!spot)p.visualAfterBlockIndex=index;else{if(!p.visualSpots||typeof p.visualSpots!=='object')p.visualSpots={};p.visualSpots[spot]=index;}}
 function isVisualGroup(el){return !!el?.classList?.contains('script-visual-reference');}
-function visualGroups(){return [...$('script').children].filter(isVisualGroup);}
+function visualGroups(){return Rapido.otros().filter(isVisualGroup);}
 function groupKey(group){return group.dataset.pageId+'|'+(group.dataset.spot||'');}
 // Lleva unas imágenes a otra página y Node cambia con ellas: la conexión de cada una pasa a la página nueva. Si allí ya hay un grupo igual, este conserva su sitio aparte.
 function moveItemsToPage(items,spot,from,to){
@@ -2185,16 +2284,31 @@ function renderScriptFromViewer(){
  persist();
 }
 function actualScriptPageHeight(){const paper=$('paper');if(!paper)return 1122;const value=getComputedStyle(paper).backgroundSize||'';const sizes=value.match(/[0-9]+(?:\.[0-9]+)?px/g)||[];const px=sizes.length?parseFloat(sizes[sizes.length-1]):0;return px>300?px:(window.innerWidth<=760?900:1122);}
-function scriptBandForElement(el,paperTop,pageHeight,kind='line'){const r=el.getBoundingClientRect(),y=Math.max(0,r.top-paperTop+(kind==='visual'?2:Math.min(4,Math.max(1,r.height*.15))));return Math.max(0,Math.floor(y/pageHeight));}
-function alignVisualGroupsToPageBands(script,paperTop,pageHeight){for(const group of [...script.children].filter(el=>el.classList?.contains('script-visual-reference'))){const r=group.getBoundingClientRect(),height=r.height;if(!(height>0)||height>pageHeight-12)continue;let base=Number(group.dataset.visualBaseMargin);if(!Number.isFinite(base)){base=parseFloat(getComputedStyle(group).marginTop)||0;group.dataset.visualBaseMargin=String(base);}const extra=Number(group.dataset.visualBreakExtra)||0,top=Math.max(0,r.top-paperTop-extra),bottom=top+height,startBand=Math.floor(top/pageHeight),endBand=Math.floor(Math.max(top,bottom-1)/pageHeight);let nextExtra=0;if(endBand>startBand)nextExtra=(startBand+1)*pageHeight-top+4;if(Math.abs(nextExtra-extra)>1){group.style.marginTop=(base+nextExtra)+'px';if(nextExtra>0)group.dataset.visualBreakExtra=String(nextExtra);else delete group.dataset.visualBreakExtra;}}}
+function scriptBandForElement(m,el,pageHeight,kind='line'){const k=m.at.get(el),y=Math.max(0,m.tops[k]+(kind==='visual'?2:Math.min(4,Math.max(1,m.heights[k]*.15))));return Math.max(0,Math.floor(y/pageHeight));}
+/* Una imagen que no cabe en lo que queda de la hoja pasa a la siguiente. Se calcula en números dónde queda cada grupo y se escriben todos los
+   márgenes juntos; después se mide una vez. Si algo no quedó donde decía la cuenta, se hace uno por uno, midiendo cada vez. */
+function alignVisualGroupsToPageBands(script,paperTop,pageHeight){
+ const groups=visualGroups();if(!groups.length)return;
+ const base=g=>{let n=Number(g.dataset.visualBaseMargin);if(!Number.isFinite(n)){n=parseFloat(getComputedStyle(g).marginTop)||0;g.dataset.visualBaseMargin=String(n);}return n;};
+ const extraFor=(top,height)=>{const band=Math.floor(top/pageHeight);return Math.floor(Math.max(top,top+height-1)/pageHeight)>band?(band+1)*pageHeight-top+4:0;};
+ const write=(g,extra)=>{g.style.marginTop=(base(g)+extra)+'px';if(extra>0)g.dataset.visualBreakExtra=String(extra);else delete g.dataset.visualBreakExtra;};
+ const m=Rapido.medidas(),changes=[];let shift=0;
+ for(const g of groups){const k=m.at.get(g),height=m.heights[k],extra=Number(g.dataset.visualBreakExtra)||0,start=base(g);let top=m.tops[k]+shift;
+  if(height>0&&height<=pageHeight-12){const next=extraFor(Math.max(0,top-extra),height);if(Math.abs(next-extra)>1){const before=g.previousElementSibling,gap=before?parseFloat(getComputedStyle(before).marginBottom)||0:0,d=Math.max(gap,start+next)-Math.max(gap,start+extra);shift+=d;top+=d;changes.push([g,next]);}}
+  changes.expected=(changes.expected||[]).concat(top);}
+ if(!changes.length)return;
+ for(const [g,extra] of changes)write(g,extra);
+ const after=Rapido.medidas();if(groups.every((g,i)=>Math.abs(after.tops[after.at.get(g)]-changes.expected[i])<.6))return;
+ for(const g of groups){const r=g.getBoundingClientRect(),extra=Number(g.dataset.visualBreakExtra)||0;if(!(r.height>0)||r.height>pageHeight-12)continue;const next=extraFor(Math.max(0,r.top-paperTop-extra),r.height);if(Math.abs(next-extra)>1)write(g,next);}
+}
 function canUseMeasuredPageFlow(flow){const seqs=(flow?.sequences||[]).filter(s=>s.valid&&s.pages?.length);if(seqs.length!==1||!flow.valid||!flow.pages.length)return false;const pages=flow.pages;if(pages.some(p=>p.scriptManaged===false))return false;for(let i=0;i<pages.length;i++){const outs=outgoing(pages[i].id,'write'),expected=i+1<pages.length?pages[i+1].id:'viewer';if(outs.length!==1||outs[0].toNode!==expected||outs[0].fromPort!=='write-out')return false;}return true;}
 function pageLineData(el){const type=String(el.dataset.type||'ACTION');return{type:Object.prototype.hasOwnProperty.call(TYPES,type)?type:'ACTION',text:lineText(el),html:lineHtml(el)};}
 function safeToRemoveTrailingManagedPage(p,previousId){if(!p||p.autoGenerated!==true||p.scriptManaged!==true)return false;const ins=incoming(p.id,'write'),outs=outgoing(p.id,'write'),other=model.connections.filter(c=>(c.fromNode===p.id||c.toNode===p.id)&&c.type!=='write');return ins.length===1&&outs.length===1&&!other.length&&ins[0].fromNode===previousId&&outs[0].fromNode===p.id;}
 function removeTrailingManagedPage(p,previousId){const ins=incoming(p.id,'write'),outs=outgoing(p.id,'write'),inEdge=ins[0],outEdge=outs[0];model.connections=model.connections.filter(c=>c.id!==inEdge.id&&c.id!==outEdge.id);model.connections.push({...outEdge,fromNode:previousId,fromPort:'write-out'});model.pages=model.pages.filter(x=>x.id!==p.id);if(model.positions)delete model.positions[p.id];if(model.manuallyMovedPages)delete model.manuallyMovedPages[p.id];}
 function addManagedTailPages(orderedPages,count){if(count<=orderedPages.length)return orderedPages;let previous=orderedPages[orderedPages.length-1],edge=outgoing(previous.id,'write')[0];if(!edge)return null;model.connections=model.connections.filter(c=>c.id!==edge.id);const pages=orderedPages.slice();for(let i=pages.length;i<count;i++){const id=makeId('page'),seqId=previous.scriptSequenceId||model.scriptSequenceId||makeId('script-sequence'),np={id,blocks:[{type:'ACTION',text:'',html:''}],created:Date.now(),enabled:true,scriptSequenceId:seqId,scriptManaged:true,autoGenerated:true};model.pages.push(np);model.positions[id]=findNewPagePosition(i);model.connections.push({id:makeId('edge'),type:'write',fromNode:previous.id,fromPort:'write-out',toNode:id,toPort:'write-in'});pages.push(np);previous=np;}model.connections.push({...edge,fromNode:previous.id,fromPort:'write-out'});return pages;}
 function syncMeasuredScriptPages(flow,notifyCloud=true){
- const script=$('script'),paper=$('paper'),paperRect=paper.getBoundingClientRect(),height=actualScriptPageHeight();alignVisualGroupsToPageBands(script,paperRect.top,height);const lines=[...script.children].filter(el=>el.classList?.contains('script-line'));if(!lines.length)return false;
- const lineBands=new Map(lines.map(el=>[el,scriptBandForElement(el,paperRect.top,height,'line')])),groups=[...script.children].filter(el=>el.classList?.contains('script-visual-reference')),groupBands=new Map(groups.map(el=>[el,scriptBandForElement(el,paperRect.top,height,'visual')])),maxBand=Math.max(0,...lineBands.values(),...groupBands.values()),needed=maxBand+1;
+ const script=$('script'),paper=$('paper'),paperRect=paper.getBoundingClientRect(),height=actualScriptPageHeight();alignVisualGroupsToPageBands(script,paperRect.top,height);const lines=Rapido.lineas(),m=Rapido.medidas();if(!lines.length)return false;
+ const lineBands=new Map(lines.map(el=>[el,scriptBandForElement(m,el,height,'line')])),groups=visualGroups(),groupBands=new Map(groups.map(el=>[el,scriptBandForElement(m,el,height,'visual')])),maxBand=[...lineBands.values(),...groupBands.values()].reduce((a,b)=>Math.max(a,b),0),needed=maxBand+1;
  let ordered=flow.pages.slice();
  if(needed<ordered.length){const original=ordered.slice(),trailing=original.slice(needed);let canShrink=trailing.every((p,j)=>safeToRemoveTrailingManagedPage(p,original[original.length-trailing.length+j-1]?.id));if(!canShrink)return syncScriptToPagesLegacy(notifyCloud);for(let i=original.length-1;i>=needed;i--)removeTrailingManagedPage(original[i],original[i-1].id);ordered=original.slice(0,needed);}
  if(needed>ordered.length){const expanded=addManagedTailPages(ordered,needed);if(!expanded)return syncScriptToPagesLegacy(notifyCloud);ordered=expanded;}
@@ -2202,10 +2316,10 @@ function syncMeasuredScriptPages(flow,notifyCloud=true){
  const groupEdges=new Map(groups.map(g=>[g,spotLinks(g.dataset.pageId,g.dataset.spot||'')]));
  // De la última a la primera: así un grupo que pasa a la hoja siguiente encuentra su sitio libre si el de allí también se movió.
  for(const group of groups.slice().reverse()){const band=Math.min(groupBands.get(group)||0,ordered.length-1),target=ordered[band];if(!target)continue;const oldId=group.dataset.pageId;if(oldId!==target.id){group.dataset.spot=moveItemsToPage(groupEdges.get(group),group.dataset.spot||'',oldId,target.id);group.dataset.pageId=target.id;}}
- for(const el of lines){const band=Math.min(lineBands.get(el)||0,ordered.length-1);el.dataset.pageId=ordered[band].id;delete el.dataset.visualContinuation;}
- const linesByPage=new Map();for(const el of lines){const id=el.dataset.pageId;if(!linesByPage.has(id))linesByPage.set(id,[]);linesByPage.get(id).push(el);}
- for(const p of ordered){const owned=(linesByPage.get(p.id)||[]).map(pageLineData);p.blocks=owned.length?owned:[{type:'ACTION',text:'',html:''}];if(!p.scriptSequenceId)p.scriptSequenceId=model.scriptSequenceId||ordered[0].scriptSequenceId||makeId('script-sequence');p.scriptManaged=true;delete p.leftOut;delete p.wasBefore;delete p.visualAfterBlockIndex;delete p.visualSpots;}
- for(const group of groups)setVisualAnchor(page(group.dataset.pageId),group.dataset.spot||'',linesBeforeGroup(group));
+ for(const el of lines){const band=Math.min(lineBands.get(el)||0,ordered.length-1);if(el.dataset.pageId!==ordered[band].id)el.dataset.pageId=ordered[band].id;if(el.dataset.visualContinuation)delete el.dataset.visualContinuation;}
+ const linesByPage=new Map(),read=Rapido.datos('pagina',pageLineData);lines.forEach((el,i)=>{const id=el.dataset.pageId;if(!linesByPage.has(id))linesByPage.set(id,[]);linesByPage.get(id).push({...read[i]});});
+ for(const p of ordered){const owned=linesByPage.get(p.id)||[];p.blocks=owned.length?owned:[{type:'ACTION',text:'',html:''}];if(!p.scriptSequenceId)p.scriptSequenceId=model.scriptSequenceId||ordered[0].scriptSequenceId||makeId('script-sequence');p.scriptManaged=true;delete p.leftOut;delete p.wasBefore;delete p.visualAfterBlockIndex;delete p.visualSpots;}
+ const above=linesBeforeGroups();for(const group of groups)setVisualAnchor(page(group.dataset.pageId),group.dataset.spot||'',above.get(group));
  model.pageIds=model.pages.map(p=>p.id);pageCache=model.pages;persist(notifyCloud);return true;
 }
 function canMeasureScriptPageBands(){const pane=$('paneScript'),paper=$('paper'),script=$('script');if(!pane||!paper||!script||!pane.classList.contains('active'))return false;const pr=paper.getBoundingClientRect(),sr=script.getBoundingClientRect();return pr.width>0&&pr.height>0&&sr.width>0&&sr.height>0;}
@@ -2257,9 +2371,10 @@ function syncScriptToPagesLegacy(notifyCloud=true){
 function captureVisualAnchorsFromDOM(flow=getViewerFlow()){
  const script=$('script');if(!flow?.valid)return;
  const shown=new Set(flow.pages.map(p=>p.id));
- for(const group of visualGroups())if(shown.has(group.dataset.pageId))setVisualAnchor(page(group.dataset.pageId),group.dataset.spot||'',linesBeforeGroup(group));
+ const above=linesBeforeGroups();for(const group of visualGroups())if(shown.has(group.dataset.pageId))setVisualAnchor(page(group.dataset.pageId),group.dataset.spot||'',above.get(group));
 }
 // Cuántas líneas de su misma página tiene encima un grupo de imágenes.
+function linesBeforeGroups(){const count=new Map(),out=new Map();for(const el of $('script').children){const id=el.dataset.pageId;if(isVisualGroup(el))out.set(el,count.get(id)||0);else if(el.classList.contains('script-line'))count.set(id,(count.get(id)||0)+1);}return out;}
 function linesBeforeGroup(group){let count=0;for(const el of $('script').children){if(el===group)break;if(el.classList?.contains('script-line')&&el.dataset.pageId===group.dataset.pageId)count++;}return count;}
 // Node se vuelve a dibujar al abrirlo: mientras se escribe en Script no hace falta.
 function refreshNote(){if($('paneNote').classList.contains('active'))renderNote();}
@@ -2276,7 +2391,9 @@ function syncScriptQuietly(){const before=exportingState;exportingState=true;try
 // contaba como cambio sin guardar y, al entrar en la cuenta, salía la pregunta en vez del guion.
 let resizeSyncTimer=0;window.addEventListener('resize',()=>{clearTimeout(resizeSyncTimer);resizeSyncTimer=setTimeout(()=>{if(renderingScript||scriptSyncTimer||window.__guioneroProjectSwitchInProgress)return;syncScriptQuietly();refreshNote();repositionInlineRefsIfNeeded();},330);},{passive:true});$('tabScript')?.addEventListener('click',()=>setTimeout(scheduleScriptSync,80));
 for(const tabId of ['tabNote','tabPaint'])$(tabId)?.addEventListener('click',()=>{if(!canMeasureScriptPageBands())return;clearTimeout(scriptSyncTimer);try{saveScriptSpot();syncScriptToPages(false);if(tabId==='tabNote')renderNote();repositionInlineRefsIfNeeded();}catch(e){toast('No se pudo sincronizar Script antes del cambio de pestaña. '+(e?.message||''));}},true);
-function visualDataFingerprint(value){const text=String(value||'');let h=2166136261,step=Math.max(1,Math.floor(text.length/2048));for(let i=0;i<text.length;i+=step)h=Math.imul(h^text.charCodeAt(i),16777619);return text.length+':'+(h>>>0).toString(36);}
+const fingerprints=new Map();
+function visualDataFingerprint(value){const text=String(value||''),known=fingerprints.get(text.length);if(known?.text===text)return known.print;const print=readFingerprint(text);if(fingerprints.size>300)fingerprints.clear();fingerprints.set(text.length,{text,print});return print;}
+function readFingerprint(text){let h=2166136261,step=Math.max(1,Math.floor(text.length/2048));for(let i=0;i<text.length;i+=step)h=Math.imul(h^text.charCodeAt(i),16777619);return text.length+':'+(h>>>0).toString(36);}
 // Todas las imágenes de una página, en el orden en que salen en Script.
 // El orden, el sitio y la alineación se guardan en la conexión de cada imagen, así viajan con ella y Node y Script enseñan lo mismo.
 function allVisualItems(pageId){
@@ -2408,7 +2525,7 @@ function createReferenceGroup(p,spot=''){
  paintPickedVisual(group);
  return group;
 }
-function scriptLineSiblings(){return [...$('script').children].filter(el=>el.classList?.contains('script-line'));}
+function scriptLineSiblings(){return Rapido.lineas();}
 function lineBeforeGroup(group){let el=group.previousElementSibling;while(el&&!el.classList?.contains('script-line'))el=el.previousElementSibling;return el||null;}
 function lineAfterGroup(group){let el=group.nextElementSibling;while(el&&!el.classList?.contains('script-line'))el=el.nextElementSibling;return el||null;}
 function isEmptyScriptLine(el){return !!el&&el.classList?.contains('script-line')&&!lineText(el).trim();}
@@ -2535,8 +2652,8 @@ function openScriptVisualViewer(kind,id,name){
  try{close.focus({preventScroll:true});}catch(_){}
 }
 
-function ensureVisualContinuation(group,p){if(!group||!p)return;const after=[...$('script').children].slice([...$('script').children].indexOf(group)+1);// Solo hace falta una línea para seguir escribiendo si la imagen es lo último del guion; si no, quedaban líneas vacías de más.
-const hasLineAfter=after.some(el=>el.classList?.contains('script-line'));if(hasLineAfter)return;const line=makeScriptFlowLine(p,{type:'ACTION',text:''});line.dataset.visualContinuation='true';group.after(line);}
+function ensureVisualContinuation(group,p){if(!group||!p)return;let after=group.nextElementSibling;while(after&&!after.classList.contains('script-line'))after=after.nextElementSibling;// Solo hace falta una línea para seguir escribiendo si la imagen es lo último del guion; si no, quedaban líneas vacías de más.
+if(after)return;const line=makeScriptFlowLine(p,{type:'ACTION',text:''});line.dataset.visualContinuation='true';group.after(line);}
 function repositionInlineRefsIfNeeded(){
  const script=$('script'),flow=getViewerFlow();if(!flow.valid||!flow.pages.length)return;
  captureVisualAnchorsFromDOM(flow);
@@ -2552,7 +2669,7 @@ function repositionInlineRefsIfNeeded(){
 }
 // El <br> de la línea donde está el cursor se deja: al borrar todo el texto el navegador lo usa para sostener
 // el cursor, y quitarlo dejaba la línea sin cursor (en iPhone, Enter ya no hacía nada).
-$('script').addEventListener('input',()=>{if(renderingScript)return;const sel=window.getSelection();const caretLine=sel?.rangeCount?(sel.anchorNode===$('script')?($('script').childNodes[sel.anchorOffset]||$('script').childNodes[sel.anchorOffset-1]||null):directBlockFromNode(sel.anchorNode)):null;for(const el of [...$('script').children].filter(e=>e.classList?.contains('script-line'))){if(el===caretLine)continue;if(!el.textContent.trim()&&(el.innerHTML==='<br>'||el.innerHTML==='<br />'))el.innerHTML='';}scheduleScriptSync();});
+$('script').addEventListener('input',()=>{if(renderingScript)return;const sel=window.getSelection();const caretLine=sel?.rangeCount?(sel.anchorNode===$('script')?($('script').childNodes[sel.anchorOffset]||$('script').childNodes[sel.anchorOffset-1]||null):directBlockFromNode(sel.anchorNode)):null;const all=Rapido.lineas();Rapido.datos('soloSalto',el=>!el.textContent.trim()&&/^<br ?\/?>$/.test(el.innerHTML)).forEach((alone,i)=>{if(alone&&all[i]!==caretLine)all[i].innerHTML='';});scheduleScriptSync();});
 // Inline formatting belongs to Script text. The selected range is cached because toolbar controls can take focus.
 let cachedScriptRange=null,formatTypingBold=false,formatToolbarRestore=false;
 // This Studio script runs in its own closure, so it needs its own DOM-selection helpers.
@@ -2687,7 +2804,9 @@ function updateNodeSelectionBar(){const bar=$('nodeSelectionBar');if(bar)bar.hid
 // Las imágenes ya cargadas se reutilizan: volver a dibujar Node no las abre otra vez una por una.
 const nodeImageEls=new Map();
 function nodeImageEl(im){const old=nodeImageEls.get(im.id);let el=old?.data===im.data?old.el:null;if(!el){el=document.createElement('img');el.decoding='async';el.draggable=false;el.src=im.data;nodeImageEls.set(im.id,{data:im.data,el});}el.alt=im.name||'Referencia visual';return el;}
-function renderNote(){
+/* Con Node cerrado no se dibuja: al abrirlo se dibuja siempre. Dibujarlo escondido abría otra vez todas las imágenes. */
+function renderNote(){if(!$('paneNote').classList.contains('active')){ensureInitialPageNodeLayout();pageCache=model.pages;return;}const before=numbersNow;numbersNow=new Map();try{drawNote();}finally{numbersNow=before;}}
+function drawNote(){
  portSpots=null;for(const id of [...nodeImageEls.keys()])if(!image(id))nodeImageEls.delete(id);
  ensureInitialPageNodeLayout();pageCache=model.pages;const world=$('noteWorld'),bgHost=$('noteBackgrounds'),host=$('noteNodes');bgHost.innerHTML='';host.innerHTML='';const orderedIds=orderedPageIds();
  $('noteWorld').style.transform=`translate(${pan.x}px,${pan.y}px) scale(${zoom})`;
@@ -2699,12 +2818,13 @@ function renderNote(){
   const help=document.createElement('div');help.className='background-help';help.textContent='Contenedor visual · no altera las conexiones';const resize=document.createElement('button');resize.className='background-resize';resize.title='Redimensionar Background';resize.setAttribute('aria-label','Redimensionar Background');resize.textContent='◢';resize.addEventListener('pointerdown',e=>startBackgroundResize(e,bg,el));el.append(head,help,resize);el.addEventListener('click',e=>{if(!e.target.closest('.background-resize'))selectNode(bg.id,el)});bgHost.appendChild(el);
  });
  // Page nodes persist by id. Their position is never derived from document order after creation.
+ const orderOf=new Map(orderedIds.map((id,i)=>[id,i])),into=edgesBy('toNode'),from=edgesBy('fromNode'),seen=edgesBy('toNode','visual');
  model.pages.forEach((p,i)=>{
-  const orderIndex=Math.max(0,orderedIds.indexOf(p.id));const pos=position(p.id,{x:45+(orderIndex%4)*300,y:45+Math.floor(orderIndex/4)*225});
+  const orderIndex=orderOf.get(p.id)||0;const pos=position(p.id,{x:45+(orderIndex%4)*300,y:45+Math.floor(orderIndex/4)*225});
   const el=document.createElement('article');el.className='note-node page-node'+(p.enabled===false?' disabled':'');el.dataset.nodeId=p.id;el.style.left=pos.x+'px';el.style.top=pos.y+'px';
-  const incomingCount=incoming(p.id,'write').length,visualCount=allVisualItems(p.id).length;
-  const head=document.createElement('div');head.className='note-node-head';const lbl=document.createElement('span');const pageInfo=pageNumberInfo(p.id);lbl.textContent='▤ '+pageDisplayLabel(p.id).toUpperCase();lbl.title='Página '+pageInfo.number+' dentro de su secuencia de escritura';const state=document.createElement('span');state.textContent=outgoing(p.id,'write').length?'↗':'·';head.append(lbl,state);el.addEventListener('pointerdown',e=>startNodeDrag(e,el,p.id));head.addEventListener('dblclick',e=>{e.stopPropagation();openNodeEditor(p.id);});
-  const body=document.createElement('div');body.className='note-node-body';body.textContent=p.blocks.map(nodeLineText).join('\n').trim()||'Página vacía';
+  const incomingCount=(into.get(p.id)||[]).length,visualCount=(seen.get(p.id)||[]).filter(c=>image(c.fromNode)).length;
+  const head=document.createElement('div');head.className='note-node-head';const lbl=document.createElement('span');const pageInfo=pageNumberInfo(p.id);lbl.textContent='▤ '+pageDisplayLabel(p.id).toUpperCase();lbl.title='Página '+pageInfo.number+' dentro de su secuencia de escritura';const state=document.createElement('span');state.textContent=from.has(p.id)?'↗':'·';head.append(lbl,state);el.addEventListener('pointerdown',e=>startNodeDrag(e,el,p.id));head.addEventListener('dblclick',e=>{e.stopPropagation();openNodeEditor(p.id);});
+  const body=document.createElement('div');body.className='note-node-body';body.textContent=nodePageText(p);
   const foot=document.createElement('div');foot.className='node-foot';foot.textContent=`${p.blocks.length} líneas · ${visualCount} ref. visual${incomingCount?' · entrada conectada':''}`;
   el.append(head,body,foot);addPort(el,p.id,'write-in','Entrada de escritura · amarillo','port-in');addPort(el,p.id,'write-out','Salida de escritura · verde','port-out');addPort(el,p.id,'visual-in','Entrada de referencias visuales · azul','port-image');
   el.addEventListener('click',e=>{if(e.target.closest('.node-port'))return;selectNode(p.id,el)});el.addEventListener('dblclick',e=>{if(!e.target.closest('.node-port'))openNodeEditor(p.id)});host.appendChild(el);
@@ -3101,8 +3221,10 @@ function openInspector(id){restorePaintEditor();const area=$('inspectorContent')
 function makeField(labelText,value,type='text'){const label=document.createElement('label');label.textContent=labelText;const input=document.createElement('input');input.type=type;input.value=value;input.style.width='100%';input.style.boxSizing='border-box';input.style.background='var(--app)';input.style.color='var(--ink)';input.style.border='1px solid var(--line)';input.style.borderRadius='7px';input.style.padding='8px';return{label,input};}
 function makeCheck(text,checked){const label=document.createElement('label');label.style.display='flex';label.style.alignItems='center';label.style.gap='8px';const input=document.createElement('input');input.type='checkbox';input.checked=checked;label.append(input,document.createTextNode(text));return{label,input};}
 const NODE_LINE_NAMES={SCENE:'ESCENA',ACTION:'ACCIÓN',CHARACTER:'PERSONAJE',PARENTHETICAL:'PARENTÉTICA',DIALOGUE:'DIÁLOGO',TRANSITION:'TRANSICIÓN',INTRO:'INTRO'};
+// En el recuadro de un nodo caben unos siete renglones: no se le pone la página entera.
+function nodePageText(p){let out='';for(const b of p.blocks){out+=(out?'\n':'')+nodeLineText(b);if(out.length>900)break;}return out.trim()||'Página vacía';}
 function nodeLineText(b){return'['+(document.documentElement.lang==='en'?b.type||'ACTION':NODE_LINE_NAMES[b.type]||'ACCIÓN')+'] '+b.text;}
-function updateNodePreview(id){const p=page(id),im=image(id),node=document.querySelector(`.note-node[data-node-id="${id}"]`);if(!node)return;if(p){const body=node.querySelector('.note-node-body');if(body)body.textContent=p.blocks.map(nodeLineText).join('\n').trim()||'Página vacía';const foot=node.querySelector('.node-foot');if(foot)foot.textContent=`${p.blocks.length} líneas · ${incoming(p.id,'visual').length} ref. visual${incoming(p.id,'write').length?' · entrada conectada':''}`;}else if(im){const body=node.querySelector('.image-preview');if(body){body.innerHTML='';const imgEl=document.createElement('img');imgEl.src=im.data;imgEl.alt=im.name||'Referencia visual';body.appendChild(imgEl);}}}
+function updateNodePreview(id){const p=page(id),im=image(id),node=document.querySelector(`.note-node[data-node-id="${id}"]`);if(!node)return;if(p){const body=node.querySelector('.note-node-body');if(body)body.textContent=nodePageText(p);const foot=node.querySelector('.node-foot');if(foot)foot.textContent=`${p.blocks.length} líneas · ${incoming(p.id,'visual').length} ref. visual${incoming(p.id,'write').length?' · entrada conectada':''}`;}else if(im){const body=node.querySelector('.image-preview');if(body){body.innerHTML='';const imgEl=document.createElement('img');imgEl.src=im.data;imgEl.alt=im.name||'Referencia visual';body.appendChild(imgEl);}}}
 // Background resize listener has its own global handlers and persists world-space dimensions.
 
 // Paint Suite: editable raster layers and independent image objects; view state is kept per board.
@@ -3238,7 +3360,7 @@ $('newScriptBtn').addEventListener('click',()=>setTimeout(()=>{const b=readDOMBl
 $('mainTitle').addEventListener('input',persist);$('sidebarTitle').addEventListener('input',persist);
 // Public bridge used by the project library and the account sync; visual state is included without rebuilding the editor.
 function importStudioState(raw,options={}){if(!raw||!Array.isArray(raw.pages)||!Array.isArray(raw.connections))throw new Error('Proyecto Studio incompatible.');clearTimeout(persistTimer);persistTimer=0;nodeTrash.length=0;scriptImageTrash.length=0;if(!options.live)scriptSpotLine=null;stopZoomGlide();delete model.scriptSpot;model={...model,...raw};model.scriptHistory=normalizeScriptHistory(model.scriptHistory);/* Marca de un formato que ya no existe. */delete model.guionMode;if(!Object.prototype.hasOwnProperty.call(raw,'pageLayoutInitialized'))delete model.pageLayoutInitialized;needsIdbHydration=raw.__indexedDBFallback===true;selectedPaintObjectId=null;paintSnapshot=null;paintDrawing=false;paintPanning=false;paintObjectDrag=null;paintLineStart=null;delete model.__indexedDBFallback;model.pages=Array.isArray(raw.pages)?raw.pages:[];model.images=Array.isArray(raw.images)?raw.images:[];model.boards=Array.isArray(raw.boards)&&raw.boards.length?raw.boards:[{id:'board-1',name:'Lienzo 1',data:null}];model.backgrounds=Array.isArray(raw.backgrounds)?raw.backgrounds:[];model.utilityNodes=Array.isArray(raw.utilityNodes)?raw.utilityNodes:[];model.utilityNodes.forEach(n=>{if(n.enabled===undefined)n.enabled=true;});model.orphanConnections=Array.isArray(raw.orphanConnections)?raw.orphanConnections:[];model.positions=raw.positions&&typeof raw.positions==='object'?raw.positions:{};model.connections=Array.isArray(raw.connections)?raw.connections:[];if(Array.isArray(model.links)){for(const l of model.links){if(l?.imageId&&l?.pageId&&!model.connections.some(c=>c.type==='visual'&&c.fromNode===l.imageId&&c.toNode===l.pageId))model.connections.push({id:makeId('edge'),type:'visual',fromNode:l.imageId,fromPort:'visual-out',toNode:l.pageId,toPort:'visual-in'});}delete model.links;}model.activeBoard=model.boards.some(b=>b.id===raw.activeBoard)?raw.activeBoard:model.boards[0].id;initializePages();migrateLegacyShadingNodes();if(!options.live){/* Lo que se mira en este dispositivo no lo mueve el otro. */zoom=model.camera?.zoom||.8;pan={...(model.camera?.pan||{x:55,y:50})};paintZoom=model.paintCamera?.zoom||.38;paintPan={...(model.paintCamera?.pan||{x:24,y:20})};}loadBoard();applyPaintCamera();persist(options.notifyCloud!==false);renderNote();renderScriptFromViewer();}
-window.GuioneroStudio={/* Como exportState, pero sin copiar el proyecto. No avisa: guardar el texto no es un cambio nuevo, y la cuenta volvería a guardar sin parar. */syncScriptNow:syncScriptQuietly,undoScriptImageDelete,chooseScriptImage,scriptSpot,addScriptImages,getScriptHistory:()=>JSON.parse(JSON.stringify(normalizeScriptHistory(model.scriptHistory))),setScriptHistory:(value,save=true)=>{model.scriptHistory=normalizeScriptHistory(value);if(save)persist(false);return JSON.parse(JSON.stringify(model.scriptHistory));},exportState:()=>{const before=exportingState;exportingState=true;try{if($('panePaint')?.classList.contains('active'))saveBoard(false);syncScriptToPages(false);}finally{exportingState=before;}return JSON.parse(JSON.stringify(model));},flushPersistence:()=>{clearTimeout(idbSaveTimer);const snapshot=JSON.parse(JSON.stringify(model));snapshot.version=7;snapshot.camera={zoom,pan:{...pan}};return saveFullStateToIndexedDB(snapshot);},importState:(raw,options={})=>importStudioState(raw,options),getActiveBoardId:()=>model.activeBoard,getPaintView:()=>({zoom:paintZoom,pan:{...paintPan}}),resetPaintView:()=>{const v=$('paintViewport')||paintWork;paintZoom=1;paintPan={x:(v.clientWidth-canvas.width)/2,y:(v.clientHeight-canvas.height)/2};applyPaintCamera();persist(false);},composePaintBoard:()=>composeBoardData(board()),composePaintLayer:layerId=>composeBoardData(board(),layerId),recordPaintUndo,undoPaintAction,redoPaintAction,fitPaintView:()=>{$('paintFit').click();},getPages:()=>JSON.parse(JSON.stringify(model.pages)),
+window.GuioneroStudio={/* Como exportState, pero sin copiar el proyecto. No avisa: guardar el texto no es un cambio nuevo, y la cuenta volvería a guardar sin parar. */syncScriptNow:syncScriptQuietly,undoScriptImageDelete,chooseScriptImage,scriptSpot,addScriptImages,getScriptHistory:()=>JSON.parse(JSON.stringify(normalizeScriptHistory(model.scriptHistory))),setScriptHistory:(value,save=true)=>{model.scriptHistory=normalizeScriptHistory(value);if(save)persist(false);return JSON.parse(JSON.stringify(model.scriptHistory));},exportState:()=>{const before=exportingState;exportingState=true;try{if($('panePaint')?.classList.contains('active'))saveBoard(false);syncScriptToPages(false);}finally{exportingState=before;}return Rapido.copiar(model);},flushPersistence:()=>{clearTimeout(idbSaveTimer);if(localOnlyText&&!idbQueued&&mediaSafe(mediaOf(model)))return Promise.resolve(true);const snapshot=Rapido.copiar(model);snapshot.version=7;snapshot.camera={zoom,pan:{...pan}};return saveFullStateToIndexedDB(snapshot);},importState:(raw,options={})=>importStudioState(raw,options),getActiveBoardId:()=>model.activeBoard,getPaintView:()=>({zoom:paintZoom,pan:{...paintPan}}),resetPaintView:()=>{const v=$('paintViewport')||paintWork;paintZoom=1;paintPan={x:(v.clientWidth-canvas.width)/2,y:(v.clientHeight-canvas.height)/2};applyPaintCamera();persist(false);},composePaintBoard:()=>composeBoardData(board()),composePaintLayer:layerId=>composeBoardData(board(),layerId),recordPaintUndo,undoPaintAction,redoPaintAction,fitPaintView:()=>{$('paintFit').click();},getPages:()=>JSON.parse(JSON.stringify(model.pages)),
 listPaintBoards:()=>{try{if($('panePaint')?.classList.contains('active'))saveBoard(false);}catch(_){}return (model.boards||[]).map((b,index)=>({id:b.id,name:b.name||'Lienzo',data:b.data||b.layers?.find(l=>l.data)?.data||null,updatedAt:Number(b.updatedAt)||Number(b.createdAt)||0,index,active:b.id===model.activeBoard}));},
 openPaintBoard:id=>{if(!model.boards.some(b=>b.id===id))return false;if(model.activeBoard!==id){saveBoard(false);model.activeBoard=id;selectedPaintObjectId=null;loadBoard();persist(false);}return true;},
 setPaintView:(nextZoom,nextPan)=>{paintZoom=Math.max(.04,Math.min(2,Number(nextZoom)||paintZoom));if(nextPan&&Number.isFinite(nextPan.x)&&Number.isFinite(nextPan.y))paintPan={x:nextPan.x,y:nextPan.y};applyPaintCamera();},
@@ -3350,7 +3472,7 @@ const AUTOSAVE_PAUSE=8000,PROJECT_AUTOSAVE_MAX_AGE=60*1000;
 async function autosave(){if(!dirty||switchingProject||window.GuioneroProjectLibraryAPI?.isBusy())return;try{await libraryReady;await saveCurrent();}catch(e){status('Error de guardado',true);window.GuioneroSetSaveIndicator?.('error','No guardado');toast('Falló el guardado automático: '+(e?.message||e));}}
 const status=(msg,error=false)=>{const el=$('projectLibraryStatus');if(el){el.textContent=msg;el.classList.toggle('error',!!error);el.title=msg;}};
 const toast=msg=>{const el=$('toast');if(el){el.textContent=msg;el.classList.add('show');clearTimeout(el._timer);el._timer=setTimeout(()=>el.classList.remove('show'),3600);}else console.log(msg);};
-const clone=x=>JSON.parse(JSON.stringify(x));
+const Rapido=window.GuioneroRapido,clone=Rapido.copiar;
 // Los guiones de las otras cuentas usadas en este dispositivo viven en el mismo almacén, con claves que empiezan por
 // PRIVATE_KEY: quedan después de todos los guiones y la biblioteca no los lee. Ver switchLibraryAccount.
 const PRIVATE_KEY='\uffff',OWNER_RECORD=PRIVATE_KEY+'cuenta',shelfPrefix=uid=>PRIVATE_KEY+'guardado|'+uid+'|';
@@ -3362,10 +3484,12 @@ function fallbackLibrary(){try{const d=JSON.parse(window.__guioneroSafeStorage.g
 function saveFallback(record){const records=fallbackLibrary().filter(x=>x.id!==record.id);records.push(record);try{window.__guioneroSafeStorage.setItem(FALLBACK_KEY,JSON.stringify(records));return true;}catch(_){return false;}}
 function deleteFallback(id){try{window.__guioneroSafeStorage.setItem(FALLBACK_KEY,JSON.stringify(fallbackLibrary().filter(r=>r.id!==id)));}catch(_){}}
 async function refreshLibrary(){let indexed=[];try{indexed=await dbGetAll();}catch(_){}const combined=new Map();for(const r of [...indexed,...fallbackLibrary()]){if(!r?.id)continue;const prior=combined.get(r.id);if(!prior||(Number(r.updatedAt)||0)>(Number(prior.updatedAt)||0)||((Number(r.updatedAt)||0)===(Number(prior.updatedAt)||0)&&indexed.includes(r)))combined.set(r.id,r);}libraryCache=[...combined.values()];return libraryCache;}
-function getLocalState(){let local={};try{local=JSON.parse(window.__guioneroSafeStorage.getItem(LOCAL_KEY)||'{}')||{};}catch(_){}const script=$('script');if(script){local.blocks=[...script.children].filter(e=>e.classList?.contains('script-line')).map(el=>({type:el.dataset.type||'ACTION',text:(el.innerText||el.textContent||'').replace(/\r/g,''),html:el.innerHTML}));}local.title=($('mainTitle')?.value||local.title||'Mi guion').trim()||'Mi guion';local.theme=document.body.dataset.theme==='dark'?'dark':'light';return local;}
+function getLocalState(){let local={};try{local=JSON.parse(window.__guioneroSafeStorage.getItem(LOCAL_KEY)||'{}')||{};}catch(_){}const script=$('script');if(script){/* Escondido (con Node o Paint abiertos), el navegador da el texto sin saltos de línea: vale lo leído cuando se veía. */const shown=!!script.offsetParent,read=el=>({text:(el.innerText||el.textContent||'').replace(/\r/g,''),html:el.innerHTML});local.blocks=Rapido.lineas().map(el=>({type:el.dataset.type||'ACTION',...(shown?Rapido.dato(el,'visto',read):Rapido.leido(el,'visto')||Rapido.dato(el,'escondido',read))}));}local.title=($('mainTitle')?.value||local.title||'Mi guion').trim()||'Mi guion';local.theme=document.body.dataset.theme==='dark'?'dark':'light';return local;}
 function mergeHistoryList(old,used){const seen=new Set(),out=[];for(const raw of [...(Array.isArray(old)?old:[]),...(Array.isArray(used)?used:[])]){const value=String(raw??'').trim();if(!value)continue;const key=value.toLocaleLowerCase('es');if(seen.has(key))continue;seen.add(key);out.push(value);}return out.slice(-100);}
 function currentSnapshot(id){let local=getLocalState(),studio=null;capturingSnapshot=true;try{studio=window.GuioneroStudio?.exportState?.()||null;}catch(e){console.error('No se pudo capturar el estado de Studio',e);throw new Error('No se pudieron capturar los datos de Node/Paint: '+(e?.message||e));}finally{capturingSnapshot=false;}delete local.studio;if(studio){const old=studio.scriptHistory||{},blocks=Array.isArray(local.blocks)?local.blocks:[];studio.scriptHistory={scenes:mergeHistoryList(old.scenes,blocks.filter(b=>b.type==='SCENE').map(b=>b.text)),characters:mergeHistoryList(old.characters,blocks.filter(b=>b.type==='CHARACTER').map(b=>b.text))};}return{format:'guionero-project',schemaVersion:1,id:id||window.__guioneroSafeStorage.getItem(ACTIVE_KEY)||makeId('project'),title:local.title,theme:local.theme,createdAt:Date.now(),updatedAt:Date.now(),localState:local,studio:studio||local.studio||null};}
-function snapshotContentKey(s){return JSON.stringify({title:s?.title||'',theme:s?.theme||'light',localState:s?.localState||{},studio:s?.studio||null});}
+const snapshotContent=s=>({title:s?.title||'',theme:s?.theme||'light',localState:s?.localState||{},studio:s?.studio||null});
+function snapshotContentKey(s){return JSON.stringify(snapshotContent(s));}
+const sameContent=(a,b)=>Rapido.igual(snapshotContent(a),snapshotContent(b));
 function makeId(prefix='project'){return prefix+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);}
 function makeBlankStudio(blocks){const sequenceId='script-main',pageId=makeId('page'),layerId=makeId('layer'),boardId=makeId('board');const firstBlocks=Array.isArray(blocks)&&blocks.length?blocks.map(b=>({type:String(b.type||'SCENE'),text:String(b.text??''),html:typeof b.html==='string'?b.html:''})):[{type:'SCENE',text:'',html:''}];return{version:7,scriptSequenceId:sequenceId,viewerManuallyDisconnected:false,scriptHistory:{scenes:[],characters:[]},images:[],boards:[{id:boardId,name:'Lienzo 1',width:2400,height:1600,backgroundColor:'#ffffff',data:null,layers:[{id:layerId,name:'Capa 1',visible:true,opacity:1,data:null,width:2400,height:1600,undo:[],redo:[]}],activeLayerId:layerId,objects:[],view:{zoom:.38,pan:{x:24,y:20},selectedObjectId:null},toolState:{tool:'pen',color:'#202124',size:5,mode:'draw',panMode:false,layerId,fontFamily:'Arial',fontSize:36,textColor:'#202124'}}],activeBoard:boardId,positions:{[pageId]:{x:80,y:100},viewer:{x:430,y:100}},connections:[{id:makeId('edge'),type:'write',fromNode:pageId,fromPort:'write-out',toNode:'viewer',toPort:'write-in'}],orphanConnections:[],pages:[{id:pageId,blocks:firstBlocks,created:Date.now(),enabled:true,scriptSequenceId:sequenceId,scriptManaged:true,autoGenerated:true}],pageIds:[pageId],backgrounds:[],utilityNodes:[],camera:{zoom:.8,pan:{x:55,y:50}},paintCamera:{zoom:.38,pan:{x:24,y:20}}};}
 function normalizeProject(raw){
@@ -3443,11 +3567,11 @@ async function applyProjectToStorage(project,activeId){
 }
 async function saveCurrent(force=false){
  clearTimeout(saveTimer);saveTimer=null;const id=window.__guioneroSafeStorage.getItem(ACTIVE_KEY)||makeId('project'),savedVersion=changeVersion,existing=libraryCache.find(p=>p.id===id),snap=currentSnapshot(id);
- if(!force&&existing&&snapshotContentKey(snap)===snapshotContentKey(existing)){if(changeVersion===savedVersion){dirty=!setConfirmedSaveState();lastSuccessfulSaveAt=Date.now();status('');}return existing;}
+ if(!force&&existing&&sameContent(snap,existing)){if(changeVersion===savedVersion){dirty=!setConfirmedSaveState();lastSuccessfulSaveAt=Date.now();status('');}return existing;}
  snap.createdAt=existing?.createdAt||snap.createdAt;snap.updatedAt=Date.now();await flushStudioPersistence();
- try{await dbPut(snap);}catch(e){if(!saveFallback(snap))throw new Error('No se pudo guardar el proyecto en IndexedDB ni en el almacenamiento alternativo. El proyecto activo no se ha cambiado. '+(e?.message||e));}
+ let inDb=true;try{await dbPut(snap);}catch(e){inDb=false;if(!saveFallback(snap))throw new Error('No se pudo guardar el proyecto en IndexedDB ni en el almacenamiento alternativo. El proyecto activo no se ha cambiado. '+(e?.message||e));}
  if(snap.studio?.scriptHistory&&window.GuioneroStudio?.setScriptHistory){capturingSnapshot=true;try{window.GuioneroStudio.setScriptHistory(snap.studio.scriptHistory,true);}finally{capturingSnapshot=false;}}
- lastSuccessfulSaveAt=Date.now();await refreshLibrary();renderSelect(id);
+ lastSuccessfulSaveAt=Date.now();/* Antes se volvían a leer todos los proyectos con todas sus imágenes. */if(inDb)libraryCache=[...libraryCache.filter(p=>p.id!==id),snap];else await refreshLibrary();renderSelect(id);
  if(changeVersion===savedVersion){dirty=!setConfirmedSaveState();status('');}else{dirty=true;window.GuioneroSetSaveIndicator?.('dirty','No guardado');}return snap;
 }
 function setConfirmedSaveState(){const temporary=!!window.__guioneroStorageFallback;window.GuioneroSetSaveIndicator?.(temporary?'error':'saved',temporary?'No guardado':'Guardado');return !temporary;}
@@ -3578,7 +3702,7 @@ async function switchLibraryAccount(from,to,isEmpty=()=>false){
  }finally{switchingProject=false;window.__guioneroProjectSwitchInProgress=false;}
 }
 // Small read/write surface for optional integrations (Google Drive). It never bypasses the library's own save paths.
-window.GuioneroProjectLibraryAPI=Object.freeze({ready:()=>libraryReady,activeId:()=>window.__guioneroSafeStorage.getItem(ACTIVE_KEY),isBusy:()=>!!(switchingProject||window.__guioneroProjectSwitchInProgress||window.GuioneroStudioBooting||window.__guioneroStudioHydrating),snapshot:()=>{const id=window.__guioneroSafeStorage.getItem(ACTIVE_KEY);const snap=currentSnapshot(id);const existing=libraryCache.find(p=>p.id===snap.id);snap.createdAt=existing?.createdAt||snap.createdAt;return snap;},contentKey:raw=>snapshotContentKey(raw),projectIds:()=>libraryCache.map(p=>p.id),storedProject:id=>{const r=libraryCache.find(p=>p.id===id);return r?JSON.parse(JSON.stringify(r)):null;},openProject:id=>openProjectRecord(id),importProject:(raw,options)=>importProjectSource(null,raw,options||{}),replaceActiveProject:raw=>replaceActiveProjectData(raw),isDirty:()=>dirty,saveNow:async()=>{await libraryReady;window.GuioneroSaveScriptState?.();return saveCurrent();},saveCloudRecord:raw=>saveCloudRecord(raw),applyLive:raw=>applyActiveLive(raw),removeProject:id=>removeStoredProject(id),deleteProjects:(ids,options)=>deleteStoredProjects(ids,options),askDelete:ids=>askDeleteProjects(ids),findProject:id=>findStoredProject(id),libraryAccount:()=>libraryAccount(),setLibraryAccount:uid=>setLibraryAccount(uid),switchAccount:(from,to,isEmpty)=>switchLibraryAccount(from,to,isEmpty)});
+window.GuioneroProjectLibraryAPI=Object.freeze({ready:()=>libraryReady,activeId:()=>window.__guioneroSafeStorage.getItem(ACTIVE_KEY),isBusy:()=>!!(switchingProject||window.__guioneroProjectSwitchInProgress||window.GuioneroStudioBooting||window.__guioneroStudioHydrating),snapshot:()=>{const id=window.__guioneroSafeStorage.getItem(ACTIVE_KEY);const snap=currentSnapshot(id);const existing=libraryCache.find(p=>p.id===snap.id);snap.createdAt=existing?.createdAt||snap.createdAt;return snap;},contentKey:raw=>snapshotContentKey(raw),projectIds:()=>libraryCache.map(p=>p.id),storedProject:id=>{const r=libraryCache.find(p=>p.id===id);return r?clone(r):null;},openProject:id=>openProjectRecord(id),importProject:(raw,options)=>importProjectSource(null,raw,options||{}),replaceActiveProject:raw=>replaceActiveProjectData(raw),isDirty:()=>dirty,saveNow:async()=>{await libraryReady;window.GuioneroSaveScriptState?.();return saveCurrent();},saveCloudRecord:raw=>saveCloudRecord(raw),applyLive:raw=>applyActiveLive(raw),removeProject:id=>removeStoredProject(id),deleteProjects:(ids,options)=>deleteStoredProjects(ids,options),askDelete:ids=>askDeleteProjects(ids),findProject:id=>findStoredProject(id),libraryAccount:()=>libraryAccount(),setLibraryAccount:uid=>setLibraryAccount(uid),switchAccount:(from,to,isEmpty)=>switchLibraryAccount(from,to,isEmpty)});
 async function createNewProject(){if(switchingProject)return;await libraryReady;const answer=await chooseDialog({title:'Crear un nuevo guion',message:'El guion abierto se guarda en tus proyectos.',buttons:[{label:'Crear guion',value:'create',primary:true},{label:'Cancelar',value:'cancel'}]});if(answer!=='create')return;const previousId=window.__guioneroSafeStorage.getItem(ACTIVE_KEY);let previous=libraryCache.find(x=>x.id===previousId);switchingProject=true;window.__guioneroProjectSwitchInProgress=true;oldNew&&(oldNew.disabled=true);showBusy('Guardando el proyecto actual y creando uno nuevo…');clearTimeout(saveTimer);saveTimer=null;let blank=null;try{markCloudBindingBeforeSwitch(previousId);const savedPrevious=await saveCurrent();if(savedPrevious)previous=savedPrevious;await flushStudioPersistence();blank=makeBlankProject();try{await dbPut(blank);}catch(e){if(!saveFallback(blank))throw new Error('No se pudo guardar el nuevo proyecto en la biblioteca. '+(e?.message||e));}try{
    await applyProjectToStorage(blank,blank.id);
    await activateProjectInMemory(blank,blank.id);
@@ -3608,12 +3732,13 @@ $('savedScriptSelect')?.addEventListener('change',e=>{const id=e.target.value;if
 $('projectSaveAsBtn')?.addEventListener('click',saveAsFile);$('projectImportBtn')?.addEventListener('click',openDevicePicker);$('projectFileInput')?.addEventListener('change',e=>{const f=e.target.files?.[0];if(f)importFile(f);else e.target.value='';});
 // Capture the click before legacy Script/Node listeners. This is the single authoritative new-project path.
 if(oldNew&&!oldNew.dataset.safeNewProject){oldNew.dataset.safeNewProject='1';oldNew.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();if(oldNew.dataset.creatingProject==='1')return;oldNew.dataset.creatingProject='1';createNewProject().finally(()=>{if(!switchingProject){oldNew.dataset.creatingProject='0';oldNew.disabled=false;}});},true);}
-const emergencySave=()=>{if(dirty&&!switchingProject){try{const snap=currentSnapshot(window.__guioneroSafeStorage.getItem(ACTIVE_KEY));saveFallback(snap);}catch(_){}}};
+// Al cerrar se avisa dos veces: la segunda solo cuenta si hubo otro cambio. Y si con las imágenes no cabe en el almacén de respaldo, no se intenta.
+let rescued=-1;const emergencySave=()=>{if(dirty&&!switchingProject&&rescued!==changeVersion){try{const snap=currentSnapshot(window.__guioneroSafeStorage.getItem(ACTIVE_KEY));if(Rapido.peso(snap)<6e6)saveFallback(snap);rescued=changeVersion;}catch(_){}}};
 window.addEventListener('beforeunload',emergencySave);window.addEventListener('pagehide',emergencySave);
 libraryReady=initLibrary().then(result=>{const failed=$('projectLibraryStatus')?.classList.contains('error');if(failed||window.__guioneroStorageFallback||window.__guioneroStudioHydrating){dirty=true;window.GuioneroSetSaveIndicator?.('error','No guardado');}else window.GuioneroSetSaveIndicator?.('saved','Guardado');return result;});
 window.setInterval(()=>{if(Date.now()-lastSuccessfulSaveAt>=PROJECT_AUTOSAVE_MAX_AGE)autosave();},15000);
 // Al abrir: lo que se recuperó de la última vez (se actualizó o se cerró sin guardar) queda guardado también en los proyectos.
-(async()=>{await libraryReady;for(let i=0;i<200&&window.GuioneroProjectLibraryAPI.isBusy();i++)await new Promise(r=>setTimeout(r,150));if(window.GuioneroProjectLibraryAPI.isBusy()||window.__guioneroStorageFallback)return;try{const id=window.__guioneroSafeStorage.getItem(ACTIVE_KEY),stored=libraryCache.find(p=>p.id===id);if(stored&&snapshotContentKey(currentSnapshot(id))!==snapshotContentKey(stored))await saveCurrent();}catch(e){dirty=true;console.warn('Guionero: no se pudo guardar al abrir',e);}})();
+(async()=>{await libraryReady;for(let i=0;i<200&&window.GuioneroProjectLibraryAPI.isBusy();i++)await new Promise(r=>setTimeout(r,150));if(window.GuioneroProjectLibraryAPI.isBusy()||window.__guioneroStorageFallback)return;try{const id=window.__guioneroSafeStorage.getItem(ACTIVE_KEY),stored=libraryCache.find(p=>p.id===id);if(stored&&!sameContent(currentSnapshot(id),stored))await saveCurrent();}catch(e){dirty=true;console.warn('Guionero: no se pudo guardar al abrir',e);}})();
 })();
 </script>
 <script>
@@ -3709,8 +3834,11 @@ const enEs=Object.fromEntries(Object.entries(esEn).map(([a,b])=>[b,a]));
 const exactEnLower=new Map();for(const [en,es] of Object.entries(enEs)){const k=en.toLocaleLowerCase('en');if(!exactEnLower.has(k))exactEnLower.set(k,es);}
 const exactEsLower=new Map(Object.entries(esEn).map(([a,b])=>[a.toLocaleLowerCase('es'),b]));
 function translationCase(original,translated){if(original&&original===original.toLocaleUpperCase()&&/[A-ZÁÉÍÓÚÑ]/.test(original))return translated.toLocaleUpperCase('en');if(original&&original[0]===original[0].toLocaleUpperCase('es'))return translated.charAt(0).toLocaleUpperCase('en')+translated.slice(1);return translated;}
-function localizeString(value,lang=prefs.language){const s=String(value??'');if(lang==='es'){
- const trimmed=s.trim(),low=trimmed.toLocaleLowerCase('en');const es=exactEnLower.get(low);if(es!==undefined){const prefix=s.match(/^\s*/)?.[0]||'',suffix=s.match(/\s*$/)?.[0]||'';return prefix+translationCase(trimmed,es)+suffix;}
+const localized=new Map();
+function localizeString(value,lang=prefs.language){const s=String(value??'');if(s.length>400)return localizeText(s,lang);const key=lang+s;let out=localized.get(key);if(out===undefined){out=localizeText(s,lang);if(localized.size>4000)localized.clear();localized.set(key,out);}return out;}
+function localizeText(s,lang){if(lang==='es'){
+ const trimmed=s.trim(),low=trimmed.toLowerCase();const es=exactEnLower.get(low);if(es!==undefined){const prefix=s.match(/^\s*/)?.[0]||'',suffix=s.match(/\s*$/)?.[0]||'';return prefix+translationCase(trimmed,es)+suffix;}
+ if(!/word|scene|page/i.test(s))return s;
  let m=s.match(/^(\s*)(\d+)\s+words?(\s*)$/i);if(m)return m[1]+m[2]+(m[2]==='1'?' palabra':' palabras')+m[3];
  m=s.match(/^(\s*)(\d+)\s+scenes?(\s*)$/i);if(m)return m[1]+m[2]+(m[2]==='1'?' escena':' escenas')+m[3];
  m=s.match(/^(\s*(?:▤\s*)?)Page\s+(\d+)(?:\s*·\s*Version\s+(\d+))?(\s*)$/i);if(m){const words=m[0].trim().replace(/^▤\s*/,'').split(/\s+/);return m[1]+translationCase(words[0],'Página')+' '+m[2]+(m[3]?' · '+translationCase(words[3]||'Version','Versión')+' '+m[3]:'')+m[4];}
@@ -3729,8 +3857,9 @@ function localizeString(value,lang=prefs.language){const s=String(value??'');if(
  return s;
 }
 function isProtectedTextElement(el){if(!el)return true;if(el.closest('#script .script-line, #scriptReferences .script-visual-card, .note-node-body, .node-page-editor, .paint-text-content, [data-translation-protect="true"]'))return true;if(el.closest('#savedScriptSelect')){const opt=el.closest('option');return !!(opt&&opt.value&&opt.value!=='__search_project_files__');}if(el.closest('.paint-layer-row .layer-name,.paint-object-list .layer-name'))return true;return false;}
-function applyTranslationToRoot(root){if(!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const nodes=[];let n;while((n=w.nextNode()))nodes.push(n);for(const node of nodes){if(isProtectedTextElement(node.parentElement))continue;const old=node.nodeValue||'';if(!old.trim())continue;const repl=localizeString(old,prefs.language);if(repl!==old)node.nodeValue=repl;}
- const els=[];if(root.nodeType===1)els.push(root);els.push(...root.querySelectorAll('*'));for(const el of els){if(isProtectedTextElement(el))continue;for(const attr of ['title','aria-label','placeholder','aria-description']){if(!el.hasAttribute?.(attr))continue;const val=el.getAttribute(attr);if(!val)continue;const next=localizeString(val,prefs.language);if(next!==val)el.setAttribute(attr,next);}}
+function translateText(node){const old=node.nodeValue||'';if(old.length>1500||!old.trim())return;const repl=localizeString(old,prefs.language);if(repl!==old&&!isProtectedTextElement(node.parentElement))node.nodeValue=repl;}
+function applyTranslationToRoot(root){if(!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const nodes=[];let n;while((n=w.nextNode()))nodes.push(n);/* Primero se mira si el texto cambia (casi nunca) y solo entonces si es texto de la persona. */for(const node of nodes)translateText(node);
+ const attrs=['title','aria-label','placeholder','aria-description'],marked=attrs.map(a=>'['+a+']').join(),els=[];if(root.nodeType===1&&root.matches(marked))els.push(root);els.push(...root.querySelectorAll(marked));for(const el of els)for(const attr of attrs){const val=el.getAttribute(attr);if(!val)continue;const next=localizeString(val,prefs.language);if(next!==val&&!isProtectedTextElement(el))el.setAttribute(attr,next);}
 }
 function refreshProjectPicker(){const host=$('guioneroProjectPicker');if(host&&typeof host._refresh==='function')host._refresh();}
 function setLocale(){document.documentElement.lang=prefs.language==='en'?'en':'es';document.title=prefs.language==='en'?'Guionero — Screenplay editor':'Guionero — Editor de guiones · Formato de texto';applyTranslationToRoot(document.body);updateDialogLocale();refreshProjectPicker();makeLocaleText();}
@@ -3921,7 +4050,7 @@ function bootstrap(){
  if(failures.length){window.__guioneroEnhancementStartupErrors=failures;try{const status=$('saveStatus')||$('projectLibraryStatus');if(status)status.textContent='Guionero abrió con funciones opcionales limitadas: '+failures.join(' · ');}catch(_){} }
 }
 try{bootstrap();}catch(err){console.error('[Guionero startup] Fatal enhancement error',err);window.__guioneroEnhancementStartupError=String(err?.message||err);} 
-const appTextObserver=new MutationObserver(mutations=>{const translateRoots=new Set(),scaleRoots=new Set(),paperText=$('script');for(const m of mutations){/* Lo que se escribe en el guion no se traduce ni se escala. */if(m.type!=='attributes'&&m.target!==paperText&&paperText?.contains(m.target))continue;if(m.type==='childList'){for(const n of m.addedNodes){if(n.nodeType===1){translateRoots.add(n);scaleRoots.add(n);}else if(n.nodeType===3&&n.parentElement)translateRoots.add(n.parentElement);}}else if(m.type==='characterData'&&m.target.parentElement){translateRoots.add(m.target.parentElement);}else if(m.type==='attributes'&&['title','aria-label','placeholder'].includes(m.attributeName)){translateRoots.add(m.target);}}for(const root of translateRoots)applyTranslationToRoot(root);for(const root of scaleRoots)scaleUiTree(root);});
+const appTextObserver=new MutationObserver(mutations=>{const texts=new Set(),translateRoots=new Set(),scaleRoots=new Set(),paperText=$('script');for(const m of mutations){/* Lo que se escribe en el guion no se traduce ni se escala. */if(m.type!=='attributes'&&m.target!==paperText&&paperText?.contains(m.target))continue;if(m.type==='childList'){for(const n of m.addedNodes){if(n.nodeType===1){if(m.target!==paperText)translateRoots.add(n);else if(!n.classList.contains('script-line'))translateRoots.add(n);scaleRoots.add(n);}else if(n.nodeType===3)texts.add(n);}}else if(m.type==='characterData')texts.add(m.target);else if(m.type==='attributes'&&['title','aria-label','placeholder'].includes(m.attributeName)){translateRoots.add(m.target);}}/* Un texto suelto se traduce solo: antes se repasaba todo lo que lo rodea, a veces la página entera. */for(const n of texts)if(n.parentElement)translateText(n);for(const root of translateRoots)if(!root.matches('script,style'))applyTranslationToRoot(root);for(const root of scaleRoots)scaleUiTree(root);});
 appTextObserver.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['title','aria-label','placeholder']});
 })();
 </script>
@@ -4824,26 +4953,26 @@ body.android-device #paintToolbar {scrollbar-width:thin}
 <!-- ?v= evita que el navegador use una copia vieja de estos archivos: cámbialo cuando cambien. -->
 <script src="./guionero-fountain.js?v=20261230a" defer></script>
 <script src="./guionero-buscar.js?v=20261230b" defer></script>
-<script src="./guionero-versiones.js?v=20261230b" defer></script>
-<script src="./guionero-script-pages.js?v=20261230f" defer></script>
+<script src="./guionero-versiones.js?v=20270101a" defer></script>
+<script src="./guionero-script-pages.js?v=20270101a" defer></script>
 <script src="./guionero-print.js?v=20261230f" defer></script>
 <script src="./guionero-script-paste.js?v=20261230a" defer></script>
 <script src="./guionero-writing-aids.js?v=20261230g" defer></script>
-<script src="./guionero-undo.js?v=20261231b" defer></script>
+<script src="./guionero-undo.js?v=20270101a" defer></script>
 <script src="./guionero-mobile-crossplatform.js?v=20261230f" defer></script>
 <script src="./guionero-brushes.js?v=20261228a" defer></script>
 <script src="./guionero-paint-freeform.js?v=20261231a" defer></script>
 <script src="./guionero-config.js?v=20261220d" defer></script>
 <script src="./guionero-google-drive.js?v=20261223a" defer></script>
-<script src="./guionero-account.js?v=20261230h" defer></script>
+<script src="./guionero-account.js?v=20270101a" defer></script>
 <script src="./guionero-production.js?v=20261230b" defer></script>
 <script src="./guionero-editor-copy.js?v=20261227a" defer></script>
-<script src="./guionero-comments.js?v=20261230h" defer></script>
+<script src="./guionero-comments.js?v=20270101a" defer></script>
 <script src="./guionero-panel.js?v=20261231b" defer></script>
 <script src="./guionero-distribucion.js?v=20261231b" defer></script>
 <script src="./guionero-bienvenida.js?v=20261231b" defer></script>
 <script src="./guionero-tildes.js?v=20261230h" defer></script>
-<script src="./guionero-ortografia.js?v=20261230h" defer></script>
+<script src="./guionero-ortografia.js?v=20270101a" defer></script>
 <script src="./guionero-app.js?v=20261230i" defer></script>
 </body>
 </html>

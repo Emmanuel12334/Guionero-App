@@ -34,10 +34,10 @@
   }
   const list = pid => tx('readonly', (s, done) => { const r = s.index('pid').getAll(pid); r.onsuccess = () => done(r.result.sort((a, b) => b.at - a.at)); });
 
-  const scriptLines = () => [...($('script')?.children || [])].filter(el => el.classList.contains('script-line'));
+  const fast = window.GuioneroRapido;
   function capture() {
-    const lines = scriptLines().map(el => ({ t: el.dataset.type || 'ACTION', h: el.innerHTML, c: el.getAttribute(COMMENT_ATTR) || '' }));
-    const text = scriptLines().map(el => el.textContent.trim()).filter(Boolean).join(' ');
+    const lines = fast.datos('version', el => ({ t: el.dataset.type || 'ACTION', h: el.innerHTML, c: el.getAttribute(COMMENT_ATTR) || '' }));
+    const text = fast.datos('solo', el => el.textContent.trim()).filter(Boolean).join(' ');
     return { pid: api()?.activeId?.() || '', lines, key: lines.map(l => l.t + l.h).join('\n'), words: text ? text.split(/\s+/).length : 0 };
   }
   // Las 20 últimas, y de las anteriores la más nueva de cada día.
@@ -64,7 +64,7 @@
 
   function changed() {
     if (!ready()) return;
-    const words = scriptLines().reduce((n, el) => n + (el.textContent.trim() ? el.textContent.trim().split(/\s+/).length : 0), 0);
+    const words = fast.datos('solo', el => el.textContent.trim()).reduce((n, text) => n + (text ? text.split(/\s+/).length : 0), 0);
     // Se borró más de un tercio de golpe: se guarda cómo estaba justo antes.
     if (before && before.pid === api().activeId() && before.words > 40 && words < before.words * 0.65) store(before, 'cut');
     if (!before || before.pid !== api().activeId() || Math.abs(words - before.words) > 5 || words < before.words) before = capture();

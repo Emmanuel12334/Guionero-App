@@ -9,12 +9,14 @@
   const LIMIT = 200, PAUSE_MS = 1200, COMMENT_ATTR = 'data-comment-line';
   let script = null, now = null, undo = [], redo = [], lastKind = '', lastAt = 0, kind = '', restoring = false;
 
-  const lines = () => [...script.children].filter(el => el.classList?.contains('script-line'));
+  // Cada línea se lee una vez y vale hasta que cambia (GuioneroRapido, en index.html).
+  const fast = window.GuioneroRapido, lines = () => fast.lineas();
+  const readLine = el => ({ t: el.dataset.type || 'ACTION', h: el.innerHTML, p: el.dataset.pageId || '', c: el.getAttribute(COMMENT_ATTR) || '' });
   const same = (a, b) => a.t === b.t && a.h === b.h;
   function caret() {
     const sel = window.getSelection();
     if (!sel?.rangeCount || !script.contains(sel.anchorNode)) return null;
-    const list = lines(), i = list.findIndex(l => l.contains(sel.anchorNode));
+    const list = lines(), i = list.indexOf(fast.bloque(sel.anchorNode));
     if (i < 0) return null;
     const r = document.createRange();
     r.selectNodeContents(list[i]); r.setEnd(sel.anchorNode, sel.anchorOffset);
@@ -22,9 +24,9 @@
   }
   function capture() {
     const old = now?.lines || [];
-    const list = lines().map((el, i) => {
-      const line = { t: el.dataset.type || 'ACTION', h: el.innerHTML, p: el.dataset.pageId || '', c: el.getAttribute(COMMENT_ATTR) || '' };
+    const list = fast.datos('deshacer', readLine).map((line, i) => {
       const prev = old[i];
+      if (prev === line) return line;
       return prev && same(prev, line) && prev.p === line.p && prev.c === line.c ? prev : line; // Sin repetir en memoria lo que no cambió.
     });
     return { lines: list, caret: caret() };
