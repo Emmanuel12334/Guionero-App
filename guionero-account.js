@@ -101,7 +101,7 @@
     const media = new Map();
     const strings = [];
     const body = { title: record.title || '', theme: record.theme || 'light', localState: record.localState || {}, studio: record.studio || null };
-    const clone = JSON.parse(JSON.stringify(body));
+    const clone = (window.GuioneroRapido?.copiar || (x => JSON.parse(JSON.stringify(x))))(body); // Las imágenes se comparten: no cambian.
     for (const b of clone.studio?.boards || []) for (const l of b.layers || []) { l.undo = []; l.redo = []; }
     (function walk(node) {
       if (!node || typeof node !== 'object') return;

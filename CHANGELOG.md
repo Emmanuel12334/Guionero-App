@@ -1,5 +1,16 @@
 # Registro de cambios
 
+## La app va mucho más rápida con guiones largos — 2027-01-01
+
+Medido aquí con un guion de 101 páginas y 25 imágenes, en un procesador frenado cuatro veces, antes y después. Nada cambia de sitio, de color ni de forma de usarse.
+
+- **Guardado automático al parar de escribir:** 10 veces menos trabajo (de 8.5 s a 0.8 s). Las imágenes ya no se vuelven a escribir en el almacén rápido si no cambiaron; el texto sí se guarda al instante, como siempre.
+- **El peor tirón al escribir:** 6 veces más corto. Lo leído y medido de cada línea se recuerda hasta que esa línea cambia.
+- **Abrir Node:** 6 veces más rápido. **Guardar ahora:** 5 veces. **Abrir Paint:** casi 4 veces.
+- **Abrir la app:** el guion se ve 4 veces antes y queda lista en menos de la mitad del tiempo.
+- En guiones cortos, que ya iban bien, se nota menos.
+- **Nada se pierde:** una prueba nueva compara lo que la app recuerda con una lectura completa después de escribir, pulsar Enter, unir líneas, deshacer y cambiar el ancho, y otra tumba el navegador de golpe dos veces y comprueba que vuelven el texto y las imágenes.
+
 ## Pantalla más limpia y varios nodos a la vez — 2026-12-31
 
 - **Panel (computadora):** otro clic en la sección abierta (Proyecto, Escenas, Personajes, Herramientas o Cuenta) lo pliega, y otro más lo abre.

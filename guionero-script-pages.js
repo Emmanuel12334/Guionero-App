@@ -107,8 +107,9 @@
       const y0 = pr.top + paper.clientTop;
       const n = blocks.length;
       const isLine = blocks.map(el => el.classList.contains('script-line'));
-      const rects = blocks.map(el => el.getBoundingClientRect());
-      const h = rects.map(r => r.height);
+      // Una sola medida para toda la app; solo se repite si algo se movió.
+      const seen = window.GuioneroRapido.medidas(), h = seen.heights;
+      const rects = seen.tops.map((t, k) => ({ top: pr.top + t, bottom: pr.top + t + h[k] }));
       const natural = new Array(n).fill(0);
       let stale = false;
       for (let k = 0; k < n; k++) {
@@ -207,7 +208,7 @@
       const keyParts = [];
       for (const lab of labels) {
         const speaker = blocks[lab.speaker], cs = getComputedStyle(speaker);
-        const left = rects[lab.speaker].left - pr.left - paper.clientLeft + (parseFloat(cs.paddingLeft) || 0);
+        const left = speaker.getBoundingClientRect().left - pr.left - paper.clientLeft + (parseFloat(cs.paddingLeft) || 0);
         const name = text(speaker).toLocaleUpperCase('es');
         const items = [[MORE, bottoms[lab.last], false], [/\bCONT['’]?D\b|\bCONT\.\)/i.test(name) ? name : name + ' ' + CONTD, contentTop(lab.dest), true]];
         for (const [value, y, bold] of items) {
@@ -249,8 +250,8 @@
   function sheetEnd() {
     const paper = $('paper'), script = $('script');
     if (!paper || !script) return null;
-    const blocks = [...script.children].filter(el => el.classList?.contains('script-line') || el.classList?.contains('script-visual-reference'));
-    const last = blocks[blocks.length - 1];
+    let last = script.lastElementChild;
+    while (last && !last.classList.contains('script-line') && !last.classList.contains('script-visual-reference')) last = last.previousElementSibling;
     const H = pageHeight(paper), gapPx = cssPx(paper, '--guionero-page-gap', 0);
     if (!last || !(H > 300)) return null;
     const lastBottom = last.getBoundingClientRect().bottom - paper.getBoundingClientRect().top - paper.clientTop;
@@ -281,7 +282,8 @@
     const paper = $('paper'), script = $('script');
     if (!canRun(paper, script)) return null;
     const H = pageHeight(paper), y0 = paper.getBoundingClientRect().top + paper.clientTop;
-    return lines.map(el => Math.max(0, Math.floor((el.getBoundingClientRect().top - y0 + 1) / H)) + 1);
+    const m = window.GuioneroRapido.medidas(), top = paper.getBoundingClientRect().top;
+    return lines.map(el => { const k = m.at.get(el), y = k === undefined ? el.getBoundingClientRect().top : top + m.tops[k]; return Math.max(0, Math.floor((y - y0 + 1) / H)) + 1; });
   }
 
   window.GuioneroScriptPages = { layout, schedule, trimSheetEnd, pagesOf };

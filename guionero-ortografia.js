@@ -272,7 +272,7 @@
   const marks = new Map(); // línea → [{ range, token }]
   const pending = new Set();
   let working = 0, editing = null;
-  const lines = () => [...script.children].filter(el => el.classList.contains('script-line'));
+  const fast = root.GuioneroRapido, lines = () => fast.lineas();
 
   function readLine(line) {
     const nodes = [], walker = doc.createTreeWalker(line, NodeFilter.SHOW_TEXT); let text = '', n;
@@ -307,32 +307,44 @@
     if (found.length) marks.set(line, found);
   }
   // Primero lo que se ve; el resto, a ratos, para no frenar el teclado.
+  let near = [], ranked = false;
   function work() {
     working = 0;
     if (!engine) return;
-    const start = performance.now(), h = root.innerHeight;
-    const near = pending.size > 40 ? [...pending].filter(l => { const r = l.getBoundingClientRect(); return r.bottom > -200 && r.top < h + 400; }) : [];
-    for (const line of [...near, ...pending]) { if (!pending.delete(line)) continue; checkLine(line); if (performance.now() - start > 9) break; }
-    if (pending.size) plan(16);
+    const start = performance.now();
+    // Lo que se ve se busca una vez por tanda: preguntarlo en cada rato por todas las líneas tardaba más que revisarlas.
+    if (!ranked && pending.size > 40) { const h = root.innerHeight; near = [...pending].filter(l => { const r = l.getBoundingClientRect(); return r.bottom > -200 && r.top < h + 400; }); ranked = true; }
+    const check = line => { if (pending.delete(line)) checkLine(line); return performance.now() - start <= 9; };
+    while (near.length && check(near.shift()));
+    if (!near.length) for (const line of pending) if (!check(line)) break;
+    if (pending.size) plan(16); else ranked = false;
   }
   function plan(ms = 60) { if (!working) working = root.setTimeout(work, ms); }
-  function checkAll() { for (const l of [...marks.keys()]) if (!l.isConnected) clearLine(l); for (const l of lines()) pending.add(l); plan(0); }
+  function checkAll() { for (const l of [...marks.keys()]) if (!l.isConnected) clearLine(l); for (const l of lines()) pending.add(l); ranked = false; near = []; plan(0); }
   function refreshWords() { env.ignored = new Set(omitted()); if (engine) checkAll(); renderOmitted(); }
   // Los nombres del guion no son faltas: ni en el diálogo ni al empezar una frase.
   let castKey = '', castTimer = 0;
+  // Los nombres que aporta cada línea se leen una vez; si aparece o se va un nombre, solo se repasan las líneas donde está escrito.
+  const VOS = /(?:^|[^\p{L}])(?:vos|sos|tenés|querés|podés|sabés|boludo)(?![\p{L}])/iu;
+  const NONE = Object.freeze([]);
+  const lineNames = l => {
+    const type = l.dataset.type || '', text = l.textContent;
+    if (type === 'CHARACTER') return { names: words(text).map(t => lower(t.word)), vos: false };
+    if (!TYPES.test(type)) return { names: NONE, vos: false };
+    const names = words(text).filter(t => !t.first && !isCaps(t.word) && t.word.charAt(0) !== lower(t.word).charAt(0)).map(t => lower(t.word));
+    return { names: names.length ? names : NONE, vos: VOS.test(text) };
+  };
   function readCast() {
     castTimer = 0;
     const names = new Set(); let vos = false;
-    for (const l of lines()) {
-      const text = l.textContent;
-      if (l.dataset.type === 'CHARACTER') for (const t of words(text)) names.add(lower(t.word));
-      else if (TYPES.test(l.dataset.type || '')) {
-        if (!vos && /(?:^|[^\p{L}])(?:vos|sos|tenés|querés|podés|sabés|boludo)(?![\p{L}])/iu.test(text)) vos = true;
-        for (const t of words(text)) if (!t.first && !isCaps(t.word) && t.word.charAt(0) !== lower(t.word).charAt(0)) names.add(lower(t.word));
-      }
-    }
-    const key = [...names].sort().join(' ') + vos;
-    if (key !== castKey) { castKey = key; env.names = names; env.vos = vos; checkAll(); }
+    for (const d of fast.datos('nombres', lineNames)) { for (const n of d.names) names.add(n); vos = vos || d.vos; }
+    const before = env.names, fresh = castKey !== 'listo', other = vos !== env.vos;
+    const changed = [...names].filter(n => !before.has(n)).concat([...before].filter(n => !names.has(n)));
+    if (!fresh && !other && !changed.length) return;
+    castKey = 'listo'; env.names = names; env.vos = vos;
+    if (fresh || other || changed.length > 40) { checkAll(); return; }
+    for (const l of lines()) { const text = lower(tidy(l.textContent)); if (changed.some(n => text.includes(n))) pending.add(l); }
+    plan(0);
   }
   const planCast = () => { root.clearTimeout(castTimer); castTimer = root.setTimeout(readCast, 700); };
 
