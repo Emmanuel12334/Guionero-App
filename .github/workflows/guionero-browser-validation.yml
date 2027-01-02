@@ -48,6 +48,7 @@ jobs:
           node --check tests/paginas-fuera.cjs
           node --check tests/varios-nodos.cjs
           node --check tests/rapidez.cjs
+          node --check tests/node-a-la-vista.cjs
           node --check tests/script-images.cjs
           node --check guionero-script-paste.js
           node --check tests/script-paste-parse.cjs
@@ -225,6 +226,9 @@ jobs:
       - name: Run speed tests (cached reads match the page, browser crash loses nothing)
         if: ${{ !cancelled() }}
         run: node tests/rapidez.cjs
+      - name: Run Node in sight tests (never opens on an empty area; iPhone, Android, desktop)
+        if: ${{ !cancelled() }}
+        run: node tests/node-a-la-vista.cjs
       - name: Run desktop layout and welcome tests (desktop, Android, iPhone SE)
         if: ${{ !cancelled() }}
         run: node tests/distribucion.cjs

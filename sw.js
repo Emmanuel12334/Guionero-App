@@ -6,7 +6,7 @@
  * - La versión nueva espera. guionero-app.js la activa al abrir Guionero o cuando se toca «Actualizar».
  */
 'use strict';
-const VERSION = '2027-01-01-ec36834d';
+const VERSION = '2027-01-02-168d9b93';
 const FILES = {
   "./guionero-account.js?v=20270101a": "f62d0530b9e23a8155ee1808cf5a45368325f4c37a37fb5f40a644feffaa773e",
   "./guionero-app.js?v=20261230i": "5fd74bbaadfba7acbe24143d0b6de7366f16317a61b516f64a8434102fbc7dd3",
@@ -41,7 +41,7 @@ const FILES = {
   "./guionero-versiones.js?v=20270101a": "0e6d1f98b8185904fc2b7566c4f23188f73337ea834fe246e29a7e1a1f7e0b56",
   "./guionero-writing-aids.js?v=20261230g": "722aca9f537515235ab31ed49c7436cf34b9b467784ae219f0e7871d04333a48",
   "./iconos/icono-192.png": "b91323c2a908f74fa93040fb253d09216b5d657201d2eaa65afeb66fbd3642d0",
-  "./index.html": "3898bbae6e47781f0d5604f1e3d752cb8b8ca3ee895953e59ae0d921ffe3d55f",
+  "./index.html": "ad7f4fb668f76b9659da76b3b1865b8fcb23026f35fff640a6c1043aac8f1603",
   "./manifest.webmanifest": "8ac1a75c8b21ded836e591a0b6d5886413ee12ae1e677955d4a4dc007ba34e71",
   "./ortografia/en.bin": "9f82e7962d237fc1bca24644cb9a2862b35654500ba648a501691545f80905c4",
   "./ortografia/es.bin": "ff5d3d2598d5df904af540a60a917b0241886d0c5628b307c007aff8e7825aa8",
