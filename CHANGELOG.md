@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## Node ya no se abre vacío — 2027-01-02
+
+- **El problema:** la vista de Node se guarda con el guion. Si en la computadora se dejaba mirando a otra parte, en el teléfono esa misma vista caía donde no hay nodos y Node parecía roto, aunque todo seguía ahí.
+- **Ahora**, si al abrir Node no se ve ningún nodo, la vista vuelve sola al principio del guion. También si llegan cambios de otro dispositivo con Node abierto, al girar el teléfono o si la vista guardada está dañada. Una vista donde sí se ve algo no se toca.
+
 ## La app va mucho más rápida con guiones largos — 2027-01-01
 
 Medido aquí con un guion de 101 páginas y 25 imágenes, en un procesador frenado cuatro veces, antes y después. Nada cambia de sitio, de color ni de forma de usarse.
